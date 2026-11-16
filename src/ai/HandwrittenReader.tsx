@@ -9,7 +9,7 @@ import {
   Trash2,
   XCircle,
 } from 'lucide-react'
-import { analyzeHandwrittenLedger, logAudit } from './aiService'
+import { analyzeHandwrittenLedger, cleanAiErrorMessage, logAudit } from './aiService'
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, type VisionLedgerEntry } from './types'
 
 const taka = (n: number) => '৳' + Number(n || 0).toLocaleString('bn-BD')
@@ -239,7 +239,7 @@ export default function HandwrittenReader({ supabase, member, user, onSaved }: a
         setPages(prev =>
           prev.map(x =>
             x.id === pg.id
-              ? { ...x, status: 'error', error: err?.message || 'স্ক্যান ব্যর্থ' }
+              ? { ...x, status: 'error', error: cleanAiErrorMessage(err?.message || '', 'স্ক্যান ব্যর্থ') }
               : x
           )
         )

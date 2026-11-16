@@ -2,10 +2,32 @@ import { GoogleGenAI, Type } from '@google/genai'
 import { createClient } from '@supabase/supabase-js'
 
 export const GEMINI_MODEL = 'gemini-4-hydrogen'
+export const GEMINI_FALLBACK_MODEL = 'gemini-3.1-flash-lite'
 
-function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY
-  if (!apiKey || !apiKey.trim()) return null
+const modelKeyCooldownUntil = new Map<string, number>()
+const activeKeyIndexByModel = new Map<string, number>()
+
+export function getConfiguredGeminiKeys(): string[] {
+  const candidates: string[] = []
+  const pushVal = (raw?: string) => {
+    if (!raw) return
+    for (const part of String(raw).split(/[\s,;]+/)) {
+      const k = part.trim()
+      if (k && !candidates.includes(k)) {
+        candidates.push(k)
+      }
+    }
+  }
+
+  pushVal(process.env.GEMINI_API_KEY)
+  for (let i = 1; i <= 10; i++) {
+    pushVal(process.env[`GEMINI_API_KEY_${i}`])
+  }
+  pushVal(process.env.GEMINI_API_KEYS)
+  return candidates
+}
+
+function createGeminiClientForKey(apiKey: string): GoogleGenAI {
   return new GoogleGenAI({
     apiKey: apiKey.trim(),
     httpOptions: {
@@ -14,6 +36,213 @@ function getGeminiClient(): GoogleGenAI | null {
       },
     },
   })
+}
+
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯']
+const toBnNum = (n: number) =>
+  String(Math.round(n)).replace(/\d/g, d => BN_DIGITS[Number(d)] || d)
+const fmtTaka = (n: number) => '৳' + Number(n || 0).toLocaleString('bn-BD')
+
+function formatRetryDelayBn(delayStr?: string): string {
+  if (!delayStr) return ''
+  const secOnly = delayStr.match(/^(\d+(?:\.\d+)?)s$/i)
+  let totalSec = 0
+  if (secOnly) {
+    totalSec = Math.round(Number(secOnly[1]))
+  } else {
+    const h = delayStr.match(/(\d+)h/i)?.[1]
+    const m = delayStr.match(/(\d+)m/i)?.[1]
+    const s = delayStr.match(/(\d+(?:\.\d+)?)s/i)?.[1]
+    totalSec =
+      (h ? Number(h) * 3600 : 0) +
+      (m ? Number(m) * 60 : 0) +
+      (s ? Math.round(Number(s)) : 0)
+  }
+  if (!(totalSec > 0)) return ''
+  if (totalSec >= 3600) {
+    const hrs = Math.ceil(totalSec / 3600)
+    return `প্রায় ${toBnNum(hrs)} ঘণ্টা`
+  }
+  if (totalSec >= 60) {
+    const mins = Math.ceil(totalSec / 60)
+    return `প্রায় ${toBnNum(mins)} মিনিট`
+  }
+  return `প্রায় ${toBnNum(totalSec)} সেকেন্ড`
+}
+
+function extractRetryDelay(parsed: any, rawMsg: string): string {
+  const details = parsed?.error?.details || parsed?.details
+  if (Array.isArray(details)) {
+    for (const d of details) {
+      if (d?.retryDelay) return String(d.retryDelay)
+    }
+  }
+  const m1 = rawMsg.match(/retryDelay["']?\s*[:=]\s*["']?([0-9.hms]+)/i)
+  if (m1?.[1]) return m1[1]
+  const m2 = rawMsg.match(/Please retry in\s+([0-9.hms]+)/i)
+  if (m2?.[1]) return m2[1]
+  return ''
+}
+
+export function formatGeminiApiError(err: any, defaultMsg?: string): {
+  status: number
+  code: string
+  isQuota: boolean
+  retryText: string
+  message: string
+} {
+  const raw = String(err?.message || err || '')
+  let parsed: any = null
+  const jsonStart = raw.indexOf('{')
+  if (jsonStart >= 0) {
+    try {
+      parsed = JSON.parse(raw.slice(jsonStart))
+    } catch {}
+  }
+
+  const codeNum = Number(parsed?.error?.code || err?.status || 500) || 500
+  const statusStr = String(parsed?.error?.status || err?.code || '').toUpperCase()
+  const isQuota =
+    codeNum === 429 ||
+    statusStr === 'RESOURCE_EXHAUSTED' ||
+    /RESOURCE_EXHAUSTED|quota exceeded|rate.?limit/i.test(raw)
+
+  const retryText = formatRetryDelayBn(extractRetryDelay(parsed, raw))
+
+  if (isQuota) {
+    return {
+      status: 429,
+      code: 'RESOURCE_EXHAUSTED',
+      isQuota: true,
+      retryText,
+      message: `আজকের ফ্রি AI ব্যবহারের দৈনিক কোটা পূর্ণ হয়েছে${retryText ? ` (পুনরায় চালু: ${retryText} পর)` : ''}। উচ্চ কোটার জন্য Settings > Secrets প্যানেল থেকে বিলিং-যুক্ত API কী ব্যবহার করতে পারেন অথবা কিছুক্ষণ পর আবার চেষ্টা করুন।`,
+    }
+  }
+
+  if (
+    codeNum === 403 ||
+    statusStr === 'PERMISSION_DENIED' ||
+    /API_KEY_INVALID|api key not valid|permission.?denied/i.test(raw)
+  ) {
+    return {
+      status: 403,
+      code: 'PERMISSION_DENIED',
+      isQuota: false,
+      retryText: '',
+      message: 'AI API কী সঠিক নয় বা অনুমতি নেই। অনুগ্রহ করে Settings > Secrets প্যানেল থেকে API কী যাচাই করুন।',
+    }
+  }
+
+  if (codeNum === 404 || statusStr === 'NOT_FOUND') {
+    return {
+      status: 404,
+      code: 'NOT_FOUND',
+      isQuota: false,
+      retryText: '',
+      message: 'নির্বাচিত AI মডেলটি এই মুহূর্তে পাওয়া যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।',
+    }
+  }
+
+  if (codeNum === 503 || statusStr === 'UNAVAILABLE') {
+    return {
+      status: 503,
+      code: 'UNAVAILABLE',
+      isQuota: false,
+      retryText: '',
+      message: 'AI সার্ভার বর্তমানে ব্যস্ত রয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
+    }
+  }
+
+  const cleanText = raw && jsonStart < 0 && raw.length < 220 ? raw : ''
+  return {
+    status: codeNum >= 400 && codeNum < 600 ? codeNum : 500,
+    code: statusStr || 'AI_ERROR',
+    isQuota: false,
+    retryText: '',
+    message: cleanText || defaultMsg || 'মানবসেবা AI সার্ভার থেকে উত্তর আনতে সমস্যা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
+  }
+}
+
+function extractRetryDelaySeconds(err: any): number {
+  const raw = String(err?.message || err || '')
+  const m1 = raw.match(/retryDelay["']?\s*[:=]\s*["']?(\d+(?:\.\d+)?)s/i)
+  if (m1?.[1]) return Math.max(60, Math.round(Number(m1[1])))
+  const hMatch = raw.match(/(\d+)h(\d+)m/i)
+  if (hMatch) return Number(hMatch[1]) * 3600 + Number(hMatch[2]) * 60
+  return 0
+}
+
+async function generateContentWithFallback(
+  request: { contents: any; config?: any }
+): Promise<{ response: any; usedModel: string; usedKeySlot: number }> {
+  const keys = getConfiguredGeminiKeys()
+  if (keys.length === 0) {
+    throw new Error('GEMINI_API_KEY কনফিগার করা নেই।')
+  }
+
+  const models = [GEMINI_MODEL, GEMINI_FALLBACK_MODEL]
+  let lastErr: any = null
+
+  for (const model of models) {
+    const startIdx = (activeKeyIndexByModel.get(model) ?? 0) % keys.length
+    const orderedSlots = Array.from({ length: keys.length }, (_, offset) => (startIdx + offset) % keys.length)
+    const now = Date.now()
+
+    const freshSlots = orderedSlots.filter(slot => (modelKeyCooldownUntil.get(`${keys[slot]}::${model}`) ?? 0) <= now)
+    // If all keys for this model are currently in cooldown, probe only the soonest-to-recover slot in case daily reset already occurred
+    const slotsToTry = freshSlots.length > 0
+      ? freshSlots
+      : [
+          orderedSlots.reduce((best, slot) => {
+            const bestUntil = modelKeyCooldownUntil.get(`${keys[best]}::${model}`) ?? 0
+            const slotUntil = modelKeyCooldownUntil.get(`${keys[slot]}::${model}`) ?? 0
+            return slotUntil < bestUntil ? slot : best
+          }, orderedSlots[0]),
+        ]
+
+    for (const slot of slotsToTry) {
+      const apiKey = keys[slot]
+      try {
+        const ai = createGeminiClientForKey(apiKey)
+        const response = await ai.models.generateContent({
+          model,
+          contents: request.contents,
+          config: request.config,
+        })
+        activeKeyIndexByModel.set(model, slot)
+        modelKeyCooldownUntil.delete(`${apiKey}::${model}`)
+        return { response, usedModel: model, usedKeySlot: slot + 1 }
+      } catch (err: any) {
+        lastErr = err
+        const info = formatGeminiApiError(err)
+        const isRotatableError =
+          info.isQuota ||
+          info.status === 429 ||
+          info.status === 403 ||
+          info.status === 503 ||
+          info.status === 404
+
+        if (isRotatableError) {
+          if (info.isQuota || info.status === 429 || info.status === 403) {
+            const retrySec = extractRetryDelaySeconds(err)
+            const cooldownMs =
+              info.status === 403
+                ? 30 * 60_000
+                : Math.min(Math.max((retrySec || 900) * 1000, 5 * 60_000), 12 * 3600_000)
+            modelKeyCooldownUntil.set(`${apiKey}::${model}`, Date.now() + cooldownMs)
+            activeKeyIndexByModel.set(model, (slot + 1) % keys.length)
+          }
+          console.warn(
+            `Gemini key #${slot + 1} failed on ${model} (${info.code}); rotating to next key/model`
+          )
+          continue
+        }
+        throw err
+      }
+    }
+  }
+
+  throw lastErr
 }
 
 interface VerifiedActor {
@@ -148,11 +377,200 @@ function stripJsonFence(s: string): string {
   return t
 }
 
+const BN_MONTHS = [
+  'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+  'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+]
+
+function buildDatabaseContextFallbackReply(
+  lastQuery: string,
+  ctx: any,
+  actor: VerifiedActor,
+  caps: ReturnType<typeof actorCapabilities>,
+  retryText: string
+): { reply: string; suggestedFollowUps: string[]; hasActionProposal: false } {
+  const q = String(lastQuery || '').toLowerCase()
+  const org = ctx?.orgName || 'মানবসেবা ফাউন্ডেশন'
+  const fs = ctx?.financeSummary || {}
+  const mp = ctx?.memberProfile || null
+  const projects: any[] = Array.isArray(ctx?.projects) ? ctx.projects : []
+  const notices: any[] = Array.isArray(ctx?.recentNotices) ? ctx.recentNotices : []
+  const dirMembers: any[] = Array.isArray(ctx?.authorizedDirectory?.members) ? ctx.authorizedDirectory.members : []
+  const dueMembers: any[] = Array.isArray(ctx?.authorizedDirectory?.topDueMembers)
+    ? ctx.authorizedDirectory.topDueMembers
+    : []
+  const quotaNote = `- **নোট:** এই মুহূর্তে দৈনিক AI কোটা পূর্ণ থাকায় সরাসরি লাইভ ডাটাবেজ থেকে উত্তর দেওয়া হলো${retryText ? ` (AI কোটা রিসেট: ${retryText} পর)` : ''}।`
+
+  if (/বকেয়া|কার.*চাঁদা|বাকি আছে|due/i.test(q) && /কার|কে কে|সদস্য|তালিকা|list|all/i.test(q)) {
+    if (!caps.canViewAllFinance) {
+      const ownDue = mp
+        ? `- **আপনার বকেয়া (চলতি বছর):** ${fmtTaka(mp.estimatedDueAmountThisYear || 0)}`
+        : '- **ব্যক্তিগত তথ্য:** লগইন করলে আপনার নিজের বকেয়া দেখতে পারবেন।'
+      return {
+        reply: [
+          'অন্যান্য সদস্যদের বকেয়া তালিকা দেখার অনুমতি আপনার বর্তমান ভূমিকায় নেই।',
+          ownDue,
+          quotaNote,
+        ].join('\n'),
+        suggestedFollowUps: ['আমার হিসাব দেখাও', 'তহবিলের মোট অবস্থা', 'চলমান প্রকল্পসমূহ'],
+        hasActionProposal: false,
+      }
+    }
+    const top5 = dueMembers.slice(0, 5)
+    if (top5.length === 0) {
+      return {
+        reply: [
+          'চলতি বছরে কোনো সক্রিয় সদস্যের বকেয়া নেই।',
+          quotaNote,
+        ].join('\n'),
+        suggestedFollowUps: ['এই মাসের আয় ও ব্যয়', 'মোট তহবিল স্থিতি'],
+        hasActionProposal: false,
+      }
+    }
+    return {
+      reply: [
+        `চলতি বছরে বকেয়া থাকা শীর্ষ ${toBnNum(top5.length)} জন সদস্যের তালিকা:`,
+        ...top5.map(
+          m => `- **${m.full_name}${m.member_code ? ` (${m.member_code})` : ''}:** ${fmtTaka(m.due_amount)} (${toBnNum(m.due_months || 0)} মাস বাকি)`
+        ),
+        quotaNote,
+      ].join('\n'),
+      suggestedFollowUps: ['এই মাসের আয় ও ব্যয়', 'মোট তহবিল স্থিতি'],
+      hasActionProposal: false,
+    }
+  }
+
+  if (/আমার|নিজের|নিজস্ব|my /i.test(q)) {
+    if (!mp) {
+      return {
+        reply: [
+          'আপনার ব্যক্তিগত হিসাব ও চাঁদার তথ্য দেখতে অনুগ্রহ করে সদস্য অ্যাকাউন্টে লগইন করুন।',
+          `- **মোট তহবিল স্থিতি:** ${fmtTaka(fs.netBalance || 0)}`,
+          quotaNote,
+        ].join('\n'),
+        suggestedFollowUps: ['তহবিলের মোট অবস্থা', 'চলমান প্রকল্পসমূহ', 'সর্বশেষ নোটিশ'],
+        hasActionProposal: false,
+      }
+    }
+    const paidList = Array.isArray(mp.paidMonthsThisYear)
+      ? mp.paidMonthsThisYear.map((m: number) => BN_MONTHS[m - 1] || String(m)).join(', ')
+      : ''
+    return {
+      reply: [
+        `${mp.fullName}-এর চলতি বছরের ব্যক্তিগত হিসাব:`,
+        `- **সদস্য কোড ও পদবি:** ${mp.memberCode || 'প্রযোজ্য নয়'} · ${mp.role || 'সদস্য'}`,
+        `- **মোট ব্যক্তিগত অনুদান:** ${fmtTaka(mp.totalDonations || 0)}`,
+        `- **পরিশোধিত মাস:** ${paidList || 'এখনও পরিশোধ নেই'}`,
+        `- **আনুমানিক বকেয়া:** ${fmtTaka(mp.estimatedDueAmountThisYear || 0)}`,
+        quotaNote,
+      ].join('\n'),
+      suggestedFollowUps: ['তহবিলের মোট অবস্থা', 'চলমান প্রকল্পসমূহ'],
+      hasActionProposal: false,
+    }
+  }
+
+  if (/প্রকল্প|প্রজেক্ট|project|কাজ|কার্যক্রম/i.test(q)) {
+    const active = projects.filter(p => p.status !== 'completed').slice(0, 5)
+    if (active.length === 0) {
+      return {
+        reply: [`বর্তমানে ${org}-এর নথিভুক্ত কোনো সক্রিয় প্রকল্প নেই।`, quotaNote].join('\n'),
+        suggestedFollowUps: ['তহবিলের মোট অবস্থা', 'সর্বশেষ নোটিশ'],
+        hasActionProposal: false,
+      }
+    }
+    return {
+      reply: [
+        `${org}-এর বর্তমানে ${toBnNum(active.length)}টি সক্রিয় প্রকল্প চলমান রয়েছে:`,
+        ...active.map(
+          p => `- **${p.title}:** ${p.area || 'সারাদেশ'}${p.goal ? ` (লক্ষ্য: ${fmtTaka(p.goal)})` : ''}`
+        ),
+        quotaNote,
+      ].join('\n'),
+      suggestedFollowUps: ['তহবিলের মোট অবস্থা', 'সর্বশেষ নোটিশ'],
+      hasActionProposal: false,
+    }
+  }
+
+  if (/নোটিশ|বিজ্ঞপ্তি|ঘোষণা|notice|সভা/i.test(q)) {
+    const topN = notices.slice(0, 4)
+    if (topN.length === 0) {
+      return {
+        reply: ['বর্তমানে নতুন কোনো নোটিশ প্রকাশিত হয়নি।', quotaNote].join('\n'),
+        suggestedFollowUps: ['চলমান প্রকল্পসমূহ', 'তহবিলের মোট অবস্থা'],
+        hasActionProposal: false,
+      }
+    }
+    return {
+      reply: [
+        `${org}-এর সাম্প্রতিক নোটিশসমূহ:`,
+        ...topN.map(n => `- **${n.is_urgent ? '[জরুরি] ' : ''}${n.title}**`),
+        quotaNote,
+      ].join('\n'),
+      suggestedFollowUps: ['চলমান প্রকল্পসমূহ', 'তহবিলের মোট অবস্থা'],
+      hasActionProposal: false,
+    }
+  }
+
+  if (/ব্যাংক|বিকাশ|নগদ|হটলাইন|যোগাযোগ|কিভাবে অনুদান|donate|contact/i.test(q)) {
+    return {
+      reply: [
+        `${org}-এ অনুদান ও যোগাযোগের তথ্য:`,
+        `- **হটলাইন:** ${ctx?.hotline || 'তথ্য যুক্ত নেই'}`,
+        `- **ব্যাংক/পেমেন্ট বিবরণ:** ${ctx?.bankDetails || 'অ্যাপের অনুদান পেজ দেখুন'}`,
+        `- **স্লোগান:** ${ctx?.slogan || 'মানবতার সেবায় নিবেদিত'}`,
+        quotaNote,
+      ].join('\n'),
+      suggestedFollowUps: ['তহবিলের মোট অবস্থা', 'চলমান প্রকল্পসমূহ'],
+      hasActionProposal: false,
+    }
+  }
+
+  if (/আয়|আয়|ব্যয়|ব্যয়|তহবিল|ফান্ড|হিসাব|অনুদান|খরচ|স্থিতি|মোট|চাঁদা|সদস্য/i.test(q)) {
+    const lines = [
+      `${org}-এর বর্তমান আর্থিক ও সাংগঠনিক সারসংক্ষেপ:`,
+      `- **মোট আয় ও অনুদান:** ${fmtTaka(fs.totalIncome || 0)}`,
+      `- **মোট ব্যয়:** ${fmtTaka(fs.totalExpense || 0)}`,
+      `- **বর্তমান নিট স্থিতি:** ${fmtTaka(fs.netBalance || 0)}`,
+      `- **চলতি মাসের আয় / ব্যয়:** ${fmtTaka(fs.thisMonthIncome || 0)} / ${fmtTaka(fs.thisMonthExpense || 0)}`,
+    ]
+    if (caps.canViewAllFinance && dirMembers.length > 0) {
+      lines.push(`- **সক্রিয় সদস্য:** ${toBnNum(dirMembers.length)} জন`)
+    }
+    lines.push(quotaNote)
+    return {
+      reply: lines.join('\n'),
+      suggestedFollowUps: ['চলমান প্রকল্পসমূহ', 'সর্বশেষ নোটিশ', 'আমার হিসাব দেখাও'],
+      hasActionProposal: false,
+    }
+  }
+
+  const greetingName = actor.fullName ? `, ${actor.fullName}` : ''
+  return {
+    reply: [
+      `আসসালামু আলাইকুম${greetingName}! ${org}-এর লাইভ তথ্য নিচে তুলে ধরা হলো:`,
+      `- **মোট তহবিল স্থিতি:** ${fmtTaka(fs.netBalance || 0)} (আয় ${fmtTaka(fs.totalIncome || 0)}, ব্যয় ${fmtTaka(fs.totalExpense || 0)})`,
+      `- **চলমান প্রকল্প:** ${toBnNum(projects.filter(p => p.status !== 'completed').length)}টি`,
+      notices[0] ? `- **সর্বশেষ নোটিশ:** ${notices[0].title}` : `- **হটলাইন:** ${ctx?.hotline || 'প্রযোজ্য নয়'}`,
+      quotaNote,
+    ].join('\n'),
+    suggestedFollowUps: ['তহবিলের মোট অবস্থা', 'চলমান প্রকল্পসমূহ', 'সর্বশেষ নোটিশ'],
+    hasActionProposal: false,
+  }
+}
+
 export async function handleHealth(_req: any, res: any) {
+  const keys = getConfiguredGeminiKeys()
+  const now = Date.now()
+  const availableKeyCount = keys.filter(
+    k => (modelKeyCooldownUntil.get(`${k}::${GEMINI_MODEL}`) ?? 0) <= now
+  ).length
   res.status(200).json({
     ok: true,
-    geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
+    geminiConfigured: keys.length > 0,
+    configuredKeyCount: keys.length,
+    availableKeyCount,
     model: GEMINI_MODEL,
+    fallbackModel: GEMINI_FALLBACK_MODEL,
   })
 }
 
@@ -177,8 +595,7 @@ export async function handleHealthSummary(req: any, res: any) {
   const fallbackSummary = `${orgName} বর্তমানে ${Number(activeMembers || totalMembers).toLocaleString('bn-BD')} জন সক্রিয় সদস্য এবং ${Number(activeProjects).toLocaleString('bn-BD')}টি চলমান প্রকল্প নিয়ে মানবসেবায় সচল রয়েছে${targetGoal > 0 ? ` (লক্ষ্যমাত্রার ${pct.toLocaleString('bn-BD')}% অর্জিত)` : ''}।`
 
   try {
-    const ai = getGeminiClient()
-    if (!ai) {
+    if (getConfiguredGeminiKeys().length === 0) {
       res.status(200).json({ summary: fallbackSummary, source: 'computed' })
       return
     }
@@ -194,10 +611,7 @@ Generate ONE short, insightful 1–2 sentence Bengali summary (max 38 words) eva
 Tone: warm, inspiring, realistic, objective Bengali (using ৳ and Bengali numerals where natural). Do NOT use bullet points or markdown headers; return only the concise Bengali statement.
 `.trim()
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-    })
+    const { response } = await generateContentWithFallback({ contents: prompt })
 
     const summary = (response.text || '').trim().replace(/^["']|["']$/g, '')
     res.status(200).json({
@@ -205,7 +619,7 @@ Tone: warm, inspiring, realistic, objective Bengali (using ৳ and Bengali numer
       source: summary ? 'gemini' : 'computed',
     })
   } catch (err: any) {
-    console.warn('/api/ai/health-summary fallback triggered:', err?.message || err)
+    console.warn('/api/ai/health-summary fallback triggered:', formatGeminiApiError(err).code)
     res.status(200).json({
       summary: fallbackSummary,
       source: 'fallback',
@@ -218,16 +632,21 @@ export async function handleChat(req: any, res: any) {
     res.status(405).json({ error: 'Method not allowed' })
     return
   }
-  try {
-    const ai = getGeminiClient()
-    if (!ai) {
-      res.status(503).json({
-        error: 'GEMINI_API_KEY কনফিগার করা নেই। Vercel বা সার্ভারের Environment Variables-এ GEMINI_API_KEY যোগ করুন।',
-      })
-      return
-    }
 
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})
+  let body: any = {}
+  let actor: VerifiedActor = {
+    verified: false,
+    authUserId: null,
+    memberId: null,
+    fullName: null,
+    role: 'public',
+    perms: [],
+    isActive: true,
+  }
+  let caps = actorCapabilities(actor)
+
+  try {
+    body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})
     const {
       messages = [],
       systemContext = {},
@@ -238,7 +657,7 @@ export async function handleChat(req: any, res: any) {
       accessToken = null,
     } = body
 
-    const actor = await resolveVerifiedActor(accessToken, claimedMember)
+    actor = await resolveVerifiedActor(accessToken, claimedMember)
     if (!actor.isActive) {
       res.status(403).json({
         error: 'আপনার সদস্যপদ বর্তমানে নিষ্ক্রিয় করা হয়েছে। অনুগ্রহ করে ফাউন্ডেশন অ্যাডমিনের সাথে যোগাযোগ করুন।',
@@ -246,7 +665,14 @@ export async function handleChat(req: any, res: any) {
       return
     }
 
-    const caps = actorCapabilities(actor)
+    caps = actorCapabilities(actor)
+
+    if (getConfiguredGeminiKeys().length === 0) {
+      res.status(503).json({
+        error: 'GEMINI_API_KEY বা GEMINI_API_KEY_1..5 কনফিগার করা নেই। Vercel বা সার্ভারের Environment Variables-এ যোগ করুন।',
+      })
+      return
+    }
 
     const systemInstruction = `
 You are "মানবসেবা AI (Manobseba AI)", the official smart assistant for "${systemContext?.orgName || 'মানবসেবা ফাউন্ডেশন'}".
@@ -312,8 +738,7 @@ ${JSON.stringify(systemContext, null, 2)}
       text: `Preferred UI Language: ${lang === 'en' ? 'English' : 'Bengali'}\n\nConversation:\n${conversationTranscript || 'User: আসসালামু আলাইকুম'}`,
     })
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
+    const { response, usedModel, usedKeySlot } = await generateContentWithFallback({
       contents: { parts },
       config: {
         systemInstruction,
@@ -387,11 +812,36 @@ ${JSON.stringify(systemContext, null, 2)}
       ...parsed,
       verifiedRole: actor.role,
       capabilities: caps,
+      usedModel,
+      usedKeySlot,
     })
   } catch (err: any) {
-    console.error('/api/ai/chat error:', err)
-    res.status(err?.status || 500).json({
-      error: err?.message || 'মানবসেবা AI সার্ভার থেকে উত্তর আনতে ব্যর্থ হয়েছে।',
+    const info = formatGeminiApiError(err, 'মানবসেবা AI সার্ভার থেকে উত্তর আনতে ব্যর্থ হয়েছে।')
+    console.error('/api/ai/chat error:', info.code, info.status)
+
+    // When daily free-tier AI quota is exhausted on text questions, answer from real Supabase context
+    if ((info.isQuota || info.status === 503) && !body?.imageBase64) {
+      const msgs = Array.isArray(body?.messages) ? body.messages : []
+      const lastUser = [...msgs].reverse().find((m: any) => m?.role === 'user')?.content || ''
+      const fallback = buildDatabaseContextFallbackReply(
+        lastUser,
+        body?.systemContext || {},
+        actor,
+        caps,
+        info.retryText
+      )
+      res.status(200).json({
+        ...fallback,
+        verifiedRole: actor.role,
+        capabilities: caps,
+        usedModel: 'database-context-fallback',
+      })
+      return
+    }
+
+    res.status(info.status).json({
+      error: info.message,
+      code: info.code,
     })
   }
 }
@@ -402,10 +852,9 @@ export async function handleVisionLedger(req: any, res: any) {
     return
   }
   try {
-    const ai = getGeminiClient()
-    if (!ai) {
+    if (getConfiguredGeminiKeys().length === 0) {
       res.status(503).json({
-        error: 'GEMINI_API_KEY কনফিগার করা নেই। Vercel বা সার্ভারের Environment Variables-এ GEMINI_API_KEY যোগ করুন।',
+        error: 'GEMINI_API_KEY বা GEMINI_API_KEY_1..5 কনফিগার করা নেই।',
       })
       return
     }
@@ -448,8 +897,7 @@ CRITICAL ACCURACY RULES:
 6. Convert Bengali digits (০-৯) accurately into standard numbers for "amount", "year", "month". Dates should be YYYY-MM-DD when known, or empty string if unclear.
 `.trim()
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
+    const { response } = await generateContentWithFallback({
       contents: {
         parts: [
           {
@@ -505,9 +953,11 @@ CRITICAL ACCURACY RULES:
     const raw = stripJsonFence(response.text || '{}')
     res.status(200).json(JSON.parse(raw))
   } catch (err: any) {
-    console.error('/api/ai/vision-ledger error:', err)
-    res.status(err?.status || 500).json({
-      error: err?.message || 'হাতে লেখা খাতা বিশ্লেষণে ত্রুটি হয়েছে।',
+    const info = formatGeminiApiError(err, 'হাতে লেখা খাতা বিশ্লেষণে ত্রুটি হয়েছে।')
+    console.error('/api/ai/vision-ledger error:', info.code, info.status)
+    res.status(info.status).json({
+      error: info.message,
+      code: info.code,
     })
   }
 }
@@ -518,10 +968,9 @@ export async function handleLegacyParse(req: any, res: any) {
     return
   }
   try {
-    const ai = getGeminiClient()
-    if (!ai) {
+    if (getConfiguredGeminiKeys().length === 0) {
       res.status(503).json({
-        error: 'GEMINI_API_KEY কনফিগার করা নেই। Vercel বা সার্ভারের Environment Variables-এ GEMINI_API_KEY যোগ করুন।',
+        error: 'GEMINI_API_KEY বা GEMINI_API_KEY_1..5 কনফিগার করা নেই।',
       })
       return
     }
@@ -571,8 +1020,7 @@ ${rawText}
 `.trim(),
     })
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
+    const { response } = await generateContentWithFallback({
       contents: { parts },
       config: {
         responseMimeType: 'application/json',
@@ -622,9 +1070,11 @@ ${rawText}
     const raw = stripJsonFence(response.text || '{}')
     res.status(200).json(JSON.parse(raw))
   } catch (err: any) {
-    console.error('/api/ai/legacy-parse error:', err)
-    res.status(err?.status || 500).json({
-      error: err?.message || 'পুরোনো সদস্য তথ্য বিশ্লেষণে ত্রুটি হয়েছে।',
+    const info = formatGeminiApiError(err, 'পুরোনো সদস্য তথ্য বিশ্লেষণে ত্রুটি হয়েছে।')
+    console.error('/api/ai/legacy-parse error:', info.code, info.status)
+    res.status(info.status).json({
+      error: info.message,
+      code: info.code,
     })
   }
 }

@@ -9,7 +9,7 @@ import {
   UserPlus,
   XCircle,
 } from 'lucide-react'
-import { logAudit, parseLegacyMembers } from './aiService'
+import { cleanAiErrorMessage, logAudit, parseLegacyMembers } from './aiService'
 import type { LegacyMemberDraft } from './types'
 
 const norm = (s: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ')
@@ -120,7 +120,7 @@ export default function LegacyImport({ supabase, member, user, onSaved }: any) {
       setDrafts(rows)
       setMsg(`${rows.length} জন পুরোনো সদস্যের তথ্য প্রস্তুত হয়েছে। অনুগ্রহ করে যাচাই ও অনুমোদন করুন।`)
     } catch (err: any) {
-      setMsg('পার্স ব্যর্থ: ' + (err?.message || 'ত্রুটি'))
+      setMsg(cleanAiErrorMessage(err?.message || '', 'পুরোনো সদস্য তথ্য পার্স করা যায়নি।'))
     } finally {
       setBusyParse(false)
     }

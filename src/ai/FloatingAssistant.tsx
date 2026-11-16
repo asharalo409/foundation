@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
+  AlertTriangle,
   Camera,
   CheckCircle2,
   ChevronRight,
@@ -23,6 +24,7 @@ import {
 import { buildFoundationAiContext } from './aiContext'
 import {
   checkAiHealth,
+  cleanAiErrorMessage,
   createConversation,
   deleteAllConversations,
   deleteConversation,
@@ -242,6 +244,7 @@ export default function FloatingAssistant({
   const [drawer, setDrawer] = useState<'none' | 'history' | 'settings'>('none')
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
   const [aiReady, setAiReady] = useState<boolean | null>(null)
+  const [aiKeyCount, setAiKeyCount] = useState<number>(0)
 
   const [convs, setConvs] = useState<AiConversation[]>([])
   const [activeConvId, setActiveConvId] = useState<string | null>(null)
@@ -496,7 +499,10 @@ export default function FloatingAssistant({
   useEffect(() => {
     if (open) {
       loadConversations(supabase, user).then(list => setConvs(list))
-      checkAiHealth().then(h => setAiReady(h.ok && h.geminiConfigured))
+      checkAiHealth().then(h => {
+        setAiReady(h.ok && h.geminiConfigured)
+        setAiKeyCount(Number(h.configuredKeyCount || 0))
+      })
     }
   }, [open, user?.id])
 
@@ -829,13 +835,11 @@ export default function FloatingAssistant({
       if (res.reply) speakText(res.reply)
     } catch (err: any) {
       playSound('error')
-      const msg = err?.message || 'AI থেকে উত্তর আনতে সমস্যা হয়েছে।'
+      const msg = cleanAiErrorMessage(
+        err?.message || '',
+        'AI থেকে উত্তর আনতে সমস্যা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।'
+      )
       setErrMsg(msg)
-      const fallbackErr = await saveMessage(supabase, user, convId, {
-        role: 'assistant',
-        content: `দুঃখিত: ${msg}`,
-      })
-      setMessages(prev => [...prev, fallbackErr])
     } finally {
       setBusy(false)
     }
@@ -1324,7 +1328,9 @@ export default function FloatingAssistant({
                   {aiReady === null
                     ? 'যাচাই হচ্ছে...'
                     : aiReady
-                      ? 'Gemini 4 Hydrogen সংযুক্ত'
+                      ? aiKeyCount > 1
+                        ? `Gemini 4 Hydrogen (${aiKeyCount.toLocaleString('bn-BD')}টি কী অটো-রোটেশন)`
+                        : 'Gemini 4 Hydrogen (+ 3.1 Flash Lite)'
                       : 'GEMINI_API_KEY প্রয়োজন'}
                 </span>
               </div>
@@ -1401,7 +1407,11 @@ export default function FloatingAssistant({
                         <span>{m.attachments.map(a => a.name).join(', ')}</span>
                       </div>
                     )}
-                    {m.role === 'assistant' ? <FormattedAiReply text={m.content} /> : m.content}
+                    {m.role === 'assistant' ? (
+                      <FormattedAiReply text={cleanAiErrorMessage(m.content)} />
+                    ) : (
+                      m.content
+                    )}
                     <div className="flex justify-end mt-1 opacity-55 group-hover:opacity-100 transition-opacity">
                       <button
                         type="button"
@@ -1546,7 +1556,20 @@ export default function FloatingAssistant({
             }
           >
             {errMsg && (
-              <p className="text-[11px] text-rose-600 dark:text-rose-400 px-1">{errMsg}</p>
+              <div className="flex items-start justify-between gap-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-700 dark:text-rose-300 max-h-24 overflow-y-auto">
+                <div className="flex items-start gap-2 min-w-0">
+                  <AlertTriangle size={14} className="shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
+                  <p className="leading-snug break-words">{errMsg}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setErrMsg('')}
+                  aria-label="ত্রুটি বার্তা বন্ধ করুন"
+                  className="p-0.5 rounded-full hover:bg-rose-200/60 dark:hover:bg-rose-900/50 shrink-0"
+                >
+                  <X size={13} />
+                </button>
+              </div>
             )}
 
             {attachedImg && (

@@ -24,7 +24,61 @@ async function getAccessToken(supabase: any): Promise<string | null> {
   }
 }
 
-export async function checkAiHealth(): Promise<{ ok: boolean; geminiConfigured: boolean; model?: string }> {
+export function cleanAiErrorMessage(
+  raw: string,
+  fallback = 'মানবসেবা AI সার্ভার থেকে উত্তর আনতে সমস্যা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।'
+): string {
+  const txt = String(raw || '').trim()
+  if (!txt) return fallback
+
+  if (
+    /RESOURCE_EXHAUSTED|quota exceeded|generate_content_free_tier_requests|"code"\s*:\s*429/i.test(txt)
+  ) {
+    const m1 = txt.match(/retryDelay["']?\s*[:=]\s*["']?(\d+(?:\.\d+)?)s/i)
+    const m2 = txt.match(/Please retry in\s+(\d+)h/i)
+    let waitNote = ''
+    if (m2?.[1]) {
+      waitNote = ` (প্রায় ${Number(m2[1]).toLocaleString('bn-BD')} ঘণ্টা পর)`
+    } else if (m1?.[1]) {
+      const sec = Number(m1[1])
+      if (sec >= 3600) {
+        waitNote = ` (প্রায় ${Math.ceil(sec / 3600).toLocaleString('bn-BD')} ঘণ্টা পর)`
+      } else if (sec >= 60) {
+        waitNote = ` (প্রায় ${Math.ceil(sec / 60).toLocaleString('bn-BD')} মিনিট পর)`
+      }
+    }
+    return `আজকের ফ্রি AI কোটা সীমা পূর্ণ হয়েছে${waitNote}। উচ্চ কোটার জন্য Settings > Secrets প্যানেল থেকে বিলিং-যুক্ত API কী ব্যবহার করতে পারেন অথবা কিছুক্ষণ পর আবার চেষ্টা করুন।`
+  }
+
+  if (/API_KEY_INVALID|PERMISSION_DENIED|"code"\s*:\s*403/i.test(txt)) {
+    return 'AI API কী সঠিক নয় বা অনুমতি নেই। অনুগ্রহ করে Settings > Secrets প্যানেল থেকে API কী যাচাই করুন।'
+  }
+
+  if (txt.includes('{"error"') || txt.includes('"details"') || txt.length > 320) {
+    const jsonIdx = txt.indexOf('{')
+    if (jsonIdx >= 0) {
+      try {
+        const parsed = JSON.parse(txt.slice(jsonIdx))
+        const inner = String(parsed?.error?.message || '').split('\n')[0]?.trim()
+        if (inner && inner.length < 140 && !/quota|billing/i.test(inner)) {
+          return inner
+        }
+      } catch {}
+      return fallback
+    }
+  }
+
+  return txt
+}
+
+export async function checkAiHealth(): Promise<{
+  ok: boolean
+  geminiConfigured: boolean
+  configuredKeyCount?: number
+  availableKeyCount?: number
+  model?: string
+  fallbackModel?: string
+}> {
   try {
     const res = await fetch('/api/ai/health')
     if (!res.ok) return { ok: false, geminiConfigured: false }
@@ -73,7 +127,7 @@ export async function sendAiChat(params: {
   }
 
   const errData = await res.json().catch(() => ({}))
-  throw new Error(errData?.error || `AI সার্ভার ত্রুটি (${res.status})`)
+  throw new Error(cleanAiErrorMessage(errData?.error || '', `AI সার্ভার ত্রুটি (${res.status})`))
 }
 
 export async function analyzeHandwrittenLedger(params: {
@@ -101,7 +155,7 @@ export async function analyzeHandwrittenLedger(params: {
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error(err?.error || 'খাতার ছবি বিশ্লেষণ ব্যর্থ হয়েছে।')
+    throw new Error(cleanAiErrorMessage(err?.error || '', 'খাতার ছবি বিশ্লেষণ ব্যর্থ হয়েছে।'))
   }
   return await res.json()
 }
@@ -127,7 +181,7 @@ export async function parseLegacyMembers(params: {
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error(err?.error || 'পুরোনো সদস্য তথ্য পার্স করা যায়নি।')
+    throw new Error(cleanAiErrorMessage(err?.error || '', 'পুরোনো সদস্য তথ্য পার্স করা যায়নি।'))
   }
   return await res.json()
 }
