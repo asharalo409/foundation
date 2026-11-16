@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { createClient } from '@supabase/supabase-js'
 import { AlertTriangle, Megaphone } from 'lucide-react'
 import Pages from './pages'
 import DonateBox from './DonateBox'
@@ -21,13 +20,10 @@ import { navKeys, NAV_SHORT } from './navconf'
 import type { Tab } from './menu'
 import { useRoles, can, setMe } from './roles'
 import { Ic } from './UI'
+import { supabase } from './supabase'
+import FloatingAssistant from './ai/FloatingAssistant'
 
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY
-)
-
-const PUBLIC: Tab[] = ['home', 'apply', 'login', 'islamic', 'weather']
+const PUBLIC: Tab[] = ['home', 'apply', 'login', 'islamic', 'weather', 'ai']
 const read = (k: string, d: string) => {
   try { return localStorage.getItem(k) || d } catch { return d }
 }
@@ -75,7 +71,7 @@ export default function App() {
   }
   function loadSettings() {
     return supabase.from('settings').select('*').eq('id', 1).single()
-      .then(({ data }) => setSettings(data))
+      .then(({ data }: any) => setSettings(data))
   }
 
   const anyOv = side || panel || studio || bell || donate
@@ -138,8 +134,8 @@ export default function App() {
 
   useEffect(() => {
     loadSettings()
-    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null))
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) =>
+    supabase.auth.getSession().then(({ data }: any) => setUser(data.session?.user ?? null))
+    const { data: sub } = supabase.auth.onAuthStateChange((_e: any, s: any) =>
       setUser(s?.user ?? null)
     )
     return () => sub.subscription.unsubscribe()
@@ -152,7 +148,7 @@ export default function App() {
   useEffect(() => {
     if (!user) { setMember(null); return }
     supabase.from('members').select('*').eq('auth_user_id', user.id).maybeSingle()
-      .then(({ data }) => setMember(data))
+      .then(({ data }: any) => setMember(data))
   }, [user])
 
   useEffect(() => {
@@ -164,7 +160,7 @@ export default function App() {
     const load = () =>
       supabase.from('notices').select('id,title,kind,is_urgent,created_at')
         .neq('kind', 'gallery').order('created_at', { ascending: false }).limit(10)
-        .then(({ data }) => setNotes(data || []))
+        .then(({ data }: any) => setNotes(data || []))
     load()
     const id = setInterval(load, 60000)
     return () => clearInterval(id)
@@ -475,6 +471,17 @@ export default function App() {
       )}
 
       <Splash ready={!!settings} />
+
+      <FloatingAssistant
+        supabase={supabase}
+        member={member}
+        user={user}
+        settings={S}
+        activeTab={cur}
+        dark={dark}
+        lang={lang}
+        onNav={go}
+      />
     </div>
   )
 }

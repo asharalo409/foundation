@@ -32,6 +32,8 @@ import { t } from './i18n'
 import { feat } from './features'
 import { applyBranding } from './branding'
 import { setAdhanUrls } from './alarm'
+import AiHubPage from './ai/AiHubPage'
+import AccountLinkCard from './ai/AccountLinkCard'
 
 function Off({ name }: { name: string }) {
   return (
@@ -106,14 +108,33 @@ export default function Pages({ tab, ctx }: any) {
       return <Members supabase={supabase} settings={settings} member={member} onNav={go} />
     case 'finance':
       return <FinanceBox supabase={supabase} settings={settings} canEdit={canEdit} isAdmin={isAdmin} member={member} />
+    case 'ai':
+      return <AiHubPage supabase={supabase} settings={settings} member={member} user={user} />
     case 'apply':
     case 'login':
       return <AuthPair key={tab} supabase={supabase} onDone={() => setTab('me')} initial={tab} />
     case 'me':
+      if (member && member.is_active === false) {
+        return (
+          <div className="bg-white rounded-2xl p-6 shadow-sm text-center space-y-3 border border-rose-300">
+            <h2 className="font-bold text-rose-600 text-base">সদস্যপদ সাময়িকভাবে নিষ্ক্রিয়</h2>
+            <p className="text-xs text-gray-500">
+              আপনার অ্যাকাউন্টটি অ্যাডমিন কর্তৃক নিষ্ক্রিয় করা হয়েছে। বিস্তারিত জানতে ফাউন্ডেশনের সাথে যোগাযোগ করুন।
+            </p>
+            <button
+              className="border border-rose-300 text-rose-600 rounded-lg px-4 py-2 text-sm font-semibold"
+              onClick={async () => { await supabase.auth.signOut(); setTab('home') }}
+            >
+              লগআউট
+            </button>
+          </div>
+        )
+      }
       return member ? (
         <div className="space-y-4">
           <MemberView supabase={supabase} settings={settings} p={member} selfId={null}
             onBack={() => go('members')} onNav={go} />
+          <AccountLinkCard supabase={supabase} user={user} member={member} />
           <Badges supabase={supabase} member={member} />
           <ProfileEdit supabase={supabase} member={member} isAdmin={isAdmin} setMember={setMember} />
           {user && <Password supabase={supabase} />}
@@ -124,6 +145,7 @@ export default function Pages({ tab, ctx }: any) {
         </div>
       ) : (
         <div className="space-y-3">
+          <AccountLinkCard supabase={supabase} user={user} member={member} onLinked={() => {}} />
           <Dashboard supabase={supabase} member={member} user={user} settings={settings}
             setMember={setMember} onOut={() => setTab('home')} />
           {user && <Password supabase={supabase} />}

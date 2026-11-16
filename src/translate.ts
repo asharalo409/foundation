@@ -70,10 +70,17 @@ export function startTranslator() {
   if (typeof document === 'undefined') return
 
   ;['alert', 'confirm', 'prompt'].forEach(name => {
-    const w = window as any
-    const orig = w[name].bind(window)
-    w[name] = (m?: any, ...rest: any[]) =>
-      orig(getLang() === 'en' && typeof m === 'string' ? tr(m) : m, ...rest)
+    try {
+      const w = window as any
+      const orig = w[name].bind(window)
+      const wrapped = (m?: any, ...rest: any[]) =>
+        orig(getLang() === 'en' && typeof m === 'string' ? tr(m) : m, ...rest)
+      try {
+        Object.defineProperty(window, name, { value: wrapped, writable: true, configurable: true })
+      } catch {
+        w[name] = wrapped
+      }
+    } catch {}
   })
 
   const OPTS: MutationObserverInit = {

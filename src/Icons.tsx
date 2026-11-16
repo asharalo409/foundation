@@ -181,6 +181,12 @@ export const ICONS: Record<string, ReactNode> = {
     </>
   ),
   moon: <Both d={CRESCENT} />,
+  ai: (
+    <>
+      <Both d="M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1z" />
+      <circle cx="19" cy="5" r="1.4" fill="currentColor" stroke="none" />
+    </>
+  ),
 }
 
 export function Ico({

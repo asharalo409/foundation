@@ -203,18 +203,29 @@ function handle(url: string, method: string, res: Response) {
 
 if (typeof window !== 'undefined' && SB_HOST && !(window as any).__celebrate) {
   ;(window as any).__celebrate = true
-  const orig = window.fetch.bind(window)
-  ;(window as any).fetch = async (input: any, init?: any) => {
-    const res = await orig(input, init)
+  try {
+    const orig = window.fetch.bind(window)
+    const wrappedFetch = async (input: any, init?: any) => {
+      const res = await orig(input, init)
+      try {
+        if (res.ok) {
+          const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+          const method = String(
+            (init && init.method) || (typeof input === 'object' && input && input.method) || 'GET'
+          ).toUpperCase()
+          if (method !== 'GET' && method !== 'HEAD') handle(url, method, res)
+        }
+      } catch {}
+      return res
+    }
     try {
-      if (res.ok) {
-        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-        const method = String(
-          (init && init.method) || (typeof input === 'object' && input && input.method) || 'GET'
-        ).toUpperCase()
-        if (method !== 'GET' && method !== 'HEAD') handle(url, method, res)
-      }
-    } catch {}
-    return res
-  }
+      Object.defineProperty(window, 'fetch', {
+        value: wrappedFetch,
+        writable: true,
+        configurable: true,
+      })
+    } catch {
+      ;(window as any).fetch = wrappedFetch
+    }
+  } catch {}
 }

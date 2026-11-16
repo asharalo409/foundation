@@ -148,6 +148,17 @@ function LoginForm({ supabase, st, onDone, onShy, onSwitch }: any) {
     setMsg('ইমেইলে লিংক পাঠানো হয়েছে।')
   }
 
+  async function googleLogin() {
+    setOk(false)
+    setBusy(true)
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + window.location.pathname },
+    })
+    setBusy(false)
+    if (error) setMsg('Google লগইন ব্যর্থ: ' + error.message)
+  }
+
   return (
     <Glass glow={true}>
       <Brand st={st} title="স্বাগতম" sub={(st?.org_name || '') + '-এ লগইন করুন'} />
@@ -186,6 +197,22 @@ function LoginForm({ supabase, st, onDone, onShy, onSwitch }: any) {
           className="w-full bg-white text-black font-semibold h-11 rounded-lg flex items-center justify-center gap-1 disabled:opacity-60"
         >
           {busy ? 'অপেক্ষা করুন...' : <>লগইন <ArrowRightIco /></>}
+        </button>
+        <div className="relative flex items-center py-1">
+          <div className="flex-1 border-t border-white/15" />
+          <span className="px-2 text-[10px] text-white/45">অথবা</span>
+          <div className="flex-1 border-t border-white/15" />
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={googleLogin}
+          className="w-full h-11 rounded-lg bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+        >
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z" />
+          </svg>
+          <span>Google দিয়ে লগইন করুন</span>
         </button>
         {msg && <p className={'text-xs text-center ' + (ok ? 'text-green-300' : 'text-red-300')}>{msg}</p>}
       </form>

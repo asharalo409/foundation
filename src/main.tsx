@@ -50,6 +50,17 @@ class Guard extends Component<{ children: ReactNode }, { err: any }> {
 
 const root = createRoot(rootEl)
 
+if ('serviceWorker' in navigator) {
+  const reg = () => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(r => r.update().catch(() => {})).catch(() => {})
+  }
+  if (import.meta.env.DEV && 'caches' in window) {
+    caches.keys().then(ks => ks.filter(k => /^shell-v[1-4]$/.test(k)).forEach(k => caches.delete(k))).catch(() => {})
+  }
+  if (document.readyState === 'complete') reg()
+  else window.addEventListener('load', reg)
+}
+
 async function boot() {
   try {
     await import('./celebrate')
@@ -77,12 +88,6 @@ async function boot() {
     )
     d.startTranslator()
     f.initAlarms()
-
-    if ('serviceWorker' in navigator) {
-      const reg = () => navigator.serviceWorker.register('./sw.js').catch(() => {})
-      if (document.readyState === 'complete') reg()
-      else window.addEventListener('load', reg)
-    }
   } catch (err) {
     root.render(<Fail e={err} />)
   }

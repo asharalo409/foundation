@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { createClient } from '@supabase/supabase-js'
+import { createSupabaseTempClient } from './supabase'
 import PhotoPicker from './Upload'
 import { fmtDT } from './time'
 import RoleManager from './RoleManager'
@@ -38,11 +38,7 @@ async function copy(s: string) {
 async function createLogin(supabase: any, memberId: string, email: string, password: string) {
   await supabase.from('members').update({ email }).eq('id', memberId)
 
-  const tmp = createClient(
-    import.meta.env.VITE_SUPABASE_URL,
-    import.meta.env.VITE_SUPABASE_ANON_KEY,
-    { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
-  )
+  const tmp = createSupabaseTempClient()
   const { data, error } = await tmp.auth.signUp({ email, password })
   if (error) return { ok: false, msg: error.message }
 

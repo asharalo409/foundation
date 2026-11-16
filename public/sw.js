@@ -1,4 +1,4 @@
-const SHELL = 'shell-v4'
+const SHELL = 'shell-v5'
 const IMG = 'img-v1'
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png']
 
@@ -39,6 +39,18 @@ self.addEventListener('fetch', e => {
   }
 
   if (url.origin !== self.location.origin) return
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/node_modules/') ||
+    url.pathname.startsWith('/@') ||
+    /\.(tsx?|jsx?)(\?|$)/.test(url.pathname) ||
+    url.searchParams.has('v') ||
+    url.searchParams.has('t') ||
+    url.searchParams.has('import')
+  ) {
+    return
+  }
   if (url.pathname.includes('/hafezi/') && !url.pathname.endsWith('.json')) return
 
   if (req.mode === 'navigate') {

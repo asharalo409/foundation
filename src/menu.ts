@@ -1,10 +1,11 @@
 export type Tab =
   | 'home' | 'overview' | 'members' | 'projects' | 'ledger' | 'groups' | 'finance' | 'volunteers' | 'chat' | 'map'
-  | 'works' | 'blood' | 'islamic' | 'weather' | 'voices' | 'polls' | 'notices' | 'gallery' | 'apply' | 'login' | 'me' | 'admin'
+  | 'works' | 'blood' | 'islamic' | 'weather' | 'voices' | 'polls' | 'notices' | 'gallery' | 'ai' | 'apply' | 'login' | 'me' | 'admin'
 
 export const MENU: [Tab, string, string, string][] = [
   ['home', '', 'হোম', ''],
   ['overview', '', 'সম্মিলিত ড্যাশবোর্ড', 'আয়-ব্যয়, সদস্য ও কাজের সম্পূর্ণ চিত্র'],
+  ['ai', '', 'মানবসেবা AI হাব', 'হিসাব বিশ্লেষণ, খাতা রিডার ও রিপোর্ট'],
   ['members', '', 'সদস্য মণ্ডলী', 'সবার আইডি কার্ড ও ড্যাশবোর্ড'],
   ['projects', '', 'অনুদানের খাত', 'প্রকল্প, লক্ষ্যমাত্রা ও অগ্রগতি'],
   ['ledger', '', 'খাত খতিয়ান', 'প্রতিটি তহবিলের আলাদা আয়-ব্যয়'],
@@ -26,7 +27,7 @@ export const MENU: [Tab, string, string, string][] = [
 ]
 
 export const GROUPS: [string, Tab[]][] = [
-  ['প্রধান', ['home', 'overview', 'finance', 'me', 'members']],
+  ['প্রধান', ['home', 'overview', 'ai', 'finance', 'me', 'members']],
   ['তহবিল ও কার্যক্রম', ['projects', 'ledger', 'groups', 'works', 'map', 'volunteers']],
   ['সেবা', ['chat', 'blood', 'islamic', 'weather', 'voices', 'polls', 'notices', 'gallery']],
   ['অ্যাকাউন্ট', ['apply', 'login']],

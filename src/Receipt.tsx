@@ -31,7 +31,7 @@ function rr(c: Ctx, x: number, y: number, w: number, h: number, r: number) {
   c.arcTo(x + w, y, x + w, y + h, r)
   c.arcTo(x + w, y + h, x, y + h, r)
   c.arcTo(x, y + h, x, y, r)
-  c.arcTo(x, y + x, y, r)
+  c.arcTo(x, y, x + r, y, r)
   c.closePath()
 }
 
