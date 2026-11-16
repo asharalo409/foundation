@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { TrendingDown, TrendingUp } from 'lucide-react'
 
 const toBn = (s: string | number) => String(s).replace(/\d/g, x => '০১২৩৪৫৬৭৮৯'[Number(x)])
 const compact = (n: number) => {
@@ -25,9 +26,9 @@ function Delta({ v, bad }: { v: number | null; bad?: boolean }) {
   const good = bad ? down : up
   const worse = bad ? up : down
   return (
-    <span className="rounded-md px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap"
+    <span className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap"
       style={{ background: good ? '#dcfce7' : worse ? '#fee2e2' : '#f1f5f9', color: good ? '#15803d' : worse ? '#b91c1c' : '#64748b' }}>
-      {up ? '▲' : down ? '▼' : '–'} {toBn(Math.abs(v).toFixed(0))}%
+      {up ? <TrendingUp size={11} /> : down ? <TrendingDown size={11} /> : '–'} {toBn(Math.abs(v).toFixed(0))}%
     </span>
   )
 }

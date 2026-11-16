@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { X } from 'lucide-react'
 import { fmtDT } from './time'
 import { t } from './i18n'
+import { playSound } from './sound'
 
 const input =
   'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white outline-none focus:border-green-600'
@@ -49,10 +51,10 @@ export default function DonateBox({ supabase, settings, member, isMember, onClos
     setOk(false)
     const amount = Number(f.amount)
     const trx = f.trx_id.trim()
-    if (!f.fund_id) { setMsg('কোন বিষয়ে দান করছেন সেটা বাছাই করুন'); return }
-    if (!(amount > 0)) { setMsg('টাকার পরিমাণ দিন'); return }
-    if (trx.length < 4) { setMsg('ট্রানজেকশন নম্বর দিন'); return }
-    if (!isMember && (!f.name.trim() || !f.phone.trim())) { setMsg('আপনার নাম ও ফোন নম্বর দিন'); return }
+    if (!f.fund_id) { playSound('error'); setMsg('কোন বিষয়ে দান করছেন সেটা বাছাই করুন'); return }
+    if (!(amount > 0)) { playSound('error'); setMsg('টাকার পরিমাণ দিন'); return }
+    if (trx.length < 4) { playSound('error'); setMsg('ট্রানজেকশন নম্বর দিন'); return }
+    if (!isMember && (!f.name.trim() || !f.phone.trim())) { playSound('error'); setMsg('আপনার নাম ও ফোন নম্বর দিন'); return }
 
     setBusy(true)
     const { error } = await supabase.from('donation_requests').insert({
@@ -67,9 +69,11 @@ export default function DonateBox({ supabase, settings, member, isMember, onClos
     })
     setBusy(false)
     if (error) {
+      playSound('error')
       setMsg(error.code === '23505' ? 'এই ট্রানজেকশন নম্বর আগেই জমা হয়েছে।' : 'ব্যর্থ: ' + error.message)
       return
     }
+    playSound('success')
     setOk(true)
     setMsg('জমা হয়েছে। কোষাধ্যক্ষ ট্রানজেকশন মিলিয়ে গ্রহণ করলে আপনার দান নির্বাচিত খাতে যোগ হবে।')
     setF(p => ({ ...p, amount: '', trx_id: '', note: '' }))
@@ -82,7 +86,9 @@ export default function DonateBox({ supabase, settings, member, isMember, onClos
         onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center">
           <h3 className="font-bold">{t('অনুদান পাঠানোর মাধ্যম')}</h3>
-          <button className="text-xl" onClick={onClose}>✕</button>
+          <button type="button" aria-label="বন্ধ করুন" className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500" onClick={onClose}>
+            <X size={20} />
+          </button>
         </div>
 
         {settings?.bank_details ? (

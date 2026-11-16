@@ -7,6 +7,7 @@ import {
   ImagePlus,
   Loader2,
   Trash2,
+  XCircle,
 } from 'lucide-react'
 import { analyzeHandwrittenLedger, logAudit } from './aiService'
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, type VisionLedgerEntry } from './types'
@@ -433,11 +434,19 @@ export default function HandwrittenReader({ supabase, member, user, onSaved }: a
                       <Trash2 size={13} />
                     </button>
                   </div>
-                  <p className="text-[10px] font-semibold">
+                  <p className="text-[10px] font-semibold flex items-center gap-1">
                     {pg.status === 'pending' && 'অপেক্ষমাণ'}
                     {pg.status === 'scanning' && 'AI পড়ছে...'}
-                    {pg.status === 'done' && '✓ বিশ্লেষণ সম্পন্ন'}
-                    {pg.status === 'error' && `✕ ${pg.error}`}
+                    {pg.status === 'done' && (
+                      <span className="inline-flex items-center gap-1 text-emerald-700">
+                        <CheckCircle2 size={12} /> বিশ্লেষণ সম্পন্ন
+                      </span>
+                    )}
+                    {pg.status === 'error' && (
+                      <span className="inline-flex items-center gap-1 text-rose-600">
+                        <XCircle size={12} /> {pg.error}
+                      </span>
+                    )}
                   </p>
                 </div>
               ))}

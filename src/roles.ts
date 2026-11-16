@@ -18,6 +18,7 @@ export const PERMS: [string, string][] = [
   ['moderate_chat', 'চ্যাটের বার্তা মোছা'],
   ['post_notices', 'নোটিশ প্রকাশ'],
   ['verify_reports', 'কাজের রিপোর্ট যাচাই ও সম্পাদনা'],
+  ['manage_theme', 'থিম ও ব্যাকগ্রাউন্ড পরিবর্তন'],
 ]
 
 const FALLBACK: Role[] = [

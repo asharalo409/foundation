@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AlertTriangle, Megaphone } from 'lucide-react'
+import { AlertTriangle, Megaphone, Search } from 'lucide-react'
 import Pages from './pages'
 import DonateBox from './DonateBox'
 import Sidebar from './Sidebar'
@@ -7,13 +7,14 @@ import ProfilePanel from './ProfilePanel'
 import Backdrop from './Backdrop'
 import ThemeStudio from './ThemeStudio'
 import Splash from './Splash'
+import GlobalSearch from './GlobalSearch'
 import { Ico } from './Icons'
 import './Icons2'
 import { useAlerts, AlertBanner, AlertsPanel } from './Notify'
 import { startFx } from './fx'
 import { resolveTheme, accentOf, applyTheme } from './theme'
 import { t, getLang, setLang } from './i18n'
-import { setFeatures, feat } from './features'
+import { setFeatures, feat, subscribeUserFeatures } from './features'
 import { MENU } from './menu'
 import PollFloat from './PollFloat'
 import { navKeys, NAV_SHORT } from './navconf'
@@ -22,8 +23,11 @@ import { useRoles, can, setMe } from './roles'
 import { Ic } from './UI'
 import { supabase } from './supabase'
 import FloatingAssistant from './ai/FloatingAssistant'
+import { installGlobalClickSounds, playSound } from './sound'
+import AppLockScreen from './AppLockScreen'
+import { getAppLockConfig, setAppLockState, subscribeAppLock } from './appLock'
 
-const PUBLIC: Tab[] = ['home', 'apply', 'login', 'islamic', 'weather', 'ai']
+const PUBLIC: Tab[] = ['home', 'apply', 'login', 'islamic', 'weather', 'ai', 'calendar']
 const read = (k: string, d: string) => {
   try { return localStorage.getItem(k) || d } catch { return d }
 }
@@ -43,9 +47,15 @@ export default function App() {
   const [studio, setStudio] = useState(false)
   const [bell, setBell] = useState(false)
   const [donate, setDonate] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const [notes, setNotes] = useState<any[]>([])
   const [toast, setToast] = useState('')
-  const [hideTicker, setHideTickerS] = useState(read('hideTicker', '0') === '1')
+  const [, setFeatTick] = useState(0)
+  const [lockCfg, setLockCfg] = useState(() => {
+    const initial = getAppLockConfig()
+    if (initial.enabled) return { ...initial, locked: true }
+    return initial
+  })
   const [ui, setUiS] = useState<any>(() => {
     try { return JSON.parse(read('ui-v1', '{}')) } catch { return {} }
   })
@@ -59,7 +69,15 @@ export default function App() {
   useRoles(supabase)
   setFeatures(settings?.features)
 
-  const eff = resolveTheme(ui, settings)
+  const isMemberEarly = !!member && member.is_active !== false
+  const themeEditors: string[] = Array.isArray(settings?.features?.theme_editors)
+    ? settings.features.theme_editors
+    : []
+  const canEditTheme =
+    isMemberEarly &&
+    (can(member, '*') || can(member, 'manage_theme') || themeEditors.includes(member.id))
+
+  const eff = canEditTheme ? resolveTheme(ui, settings) : resolveTheme({}, settings)
   const color = accentOf(eff, settings?.theme_color || '#087a43')
   const S = settings ? { ...settings, theme_color: color } : settings
   const bg = settings?.theme_bg_url
@@ -74,13 +92,14 @@ export default function App() {
       .then(({ data }: any) => setSettings(data))
   }
 
-  const anyOv = side || panel || studio || bell || donate
+  const anyOv = side || panel || studio || bell || donate || searchOpen
   function closeAll() {
     setSide(false)
     setPanel(false)
     setStudio(false)
     setBell(false)
     setDonate(false)
+    setSearchOpen(false)
   }
 
   function navTo(k: Tab) {
@@ -96,6 +115,71 @@ export default function App() {
   }
 
   useEffect(() => startFx(), [])
+  useEffect(() => installGlobalClickSounds(), [])
+  useEffect(() => {
+    // Clean OAuth error query/hash parameters and stabilize mobile viewport on return
+    const fixViewport = () => {
+      const vp = document.querySelector('meta[name="viewport"]')
+      if (vp) {
+        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover')
+      }
+      document.documentElement.style.maxWidth = '100%'
+      document.body.style.overflowX = 'hidden'
+    }
+    fixViewport()
+
+    try {
+      const searchParams = new URLSearchParams(window.location.search)
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+      const errDesc =
+        searchParams.get('error_description') ||
+        searchParams.get('error') ||
+        hashParams.get('error_description') ||
+        hashParams.get('error')
+      if (errDesc) {
+        setToast('লগইন সম্পন্ন হয়নি: ' + decodeURIComponent(errDesc.replace(/\+/g, ' ')))
+        window.history.replaceState({ tab: 'home' }, '', window.location.pathname)
+      }
+    } catch {}
+
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') {
+        const curLock = getAppLockConfig()
+        if (curLock.enabled && curLock.lockOnBackground) {
+          setAppLockState(true)
+        }
+      } else {
+        fixViewport()
+      }
+    }
+    window.addEventListener('pageshow', fixViewport)
+    window.addEventListener('focus', fixViewport)
+    document.addEventListener('visibilitychange', onVis)
+    const unsubLock = subscribeAppLock(setLockCfg)
+
+    return () => {
+      window.removeEventListener('pageshow', fixViewport)
+      window.removeEventListener('focus', fixViewport)
+      document.removeEventListener('visibilitychange', onVis)
+      unsubLock()
+    }
+  }, [])
+
+  useEffect(() => {
+    const onFeatUpd = (e: any) => {
+      if (e?.detail) {
+        setSettings((prev: any) => (prev ? { ...prev, features: e.detail } : prev))
+      } else {
+        loadSettings()
+      }
+    }
+    const unsubUserFeat = subscribeUserFeatures(() => setFeatTick(v => v + 1))
+    window.addEventListener('features-updated', onFeatUpd)
+    return () => {
+      unsubUserFeat()
+      window.removeEventListener('features-updated', onFeatUpd)
+    }
+  }, [])
 
   useEffect(() => {
     try { history.replaceState({ tab: 'home' }, '') } catch {}
@@ -108,7 +192,7 @@ export default function App() {
       }
       depth.current = Math.max(0, depth.current - 1)
       setTab(((e.state && e.state.tab) || 'home') as Tab)
-      window.scrollTo(0, 0)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     }
     window.addEventListener('popstate', onPop)
     const onMsg = (e: MessageEvent) => {
@@ -196,31 +280,31 @@ export default function App() {
     el.classList.add('fx-page')
   }, [cur])
 
-  function setHideTicker(v: boolean) {
-    setHideTickerS(v)
-    write('hideTicker', v ? '1' : '0')
-  }
   function openBell() {
+    playSound('pop')
     setPanel(false)
     setBell(true)
     al.markSeen()
   }
   function toggleLang() {
+    playSound('toggle')
     const next = lang === 'bn' ? 'en' : 'bn'
     setLang(next)
     setL(next)
     setPanel(false)
   }
   async function share() {
+    playSound('tap')
     setPanel(false)
     const data = { title: settings?.org_name || '', url: window.location.href }
     if ((navigator as any).share) {
       try { await (navigator as any).share(data) } catch {}
     } else {
-      try { await navigator.clipboard.writeText(data.url); alert(t('লিংক কপি হয়েছে')) } catch {}
+      try { await navigator.clipboard.writeText(data.url); setToast(t('লিংক কপি হয়েছে')) } catch {}
     }
   }
   async function logout() {
+    playSound('tap')
     await supabase.auth.signOut()
     setPanel(false)
     navTo('home')
@@ -229,21 +313,35 @@ export default function App() {
     setSide(false)
     setPanel(false)
     setBell(false)
-    if (k === 'me' && !user) { navTo('login'); return }
-    if (!allowed(k)) {
-      setToast('এই অংশ শুধু সদস্যদের জন্য। লগইন করুন বা সদস্য হতে আবেদন করুন।')
-      navTo(user ? 'home' : 'login')
+    setSearchOpen(false)
+    if (k === 'me' && !user) {
+      playSound('tap')
+      navTo('login')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
+    if (!allowed(k)) {
+      playSound('error')
+      setToast('এই অংশ শুধু সদস্যদের জন্য। লগইন করুন বা সদস্য হতে আবেদন করুন।')
+      navTo(user ? 'home' : 'login')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    playSound('tap')
     navTo(k)
-    window.scrollTo(0, 0)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   goRef.current = go
 
   function back() {
     if (anyOv) { closeAll(); return }
-    if (depth.current > 0) history.back()
-    else navTo('home')
+    if (depth.current > 0) {
+      history.back()
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } else {
+      navTo('home')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
   }
 
   function openAlert(tabKey: string) {
@@ -341,9 +439,18 @@ export default function App() {
           </>
         )}
 
+        <button
+          type="button"
+          className={iconBtn}
+          aria-label="অনুসন্ধান"
+          title="অনুসন্ধান"
+          onClick={() => { playSound('pop'); setSearchOpen(true) }}
+        >
+          <Search size={19} />
+        </button>
         <button className={iconBtn + ' fx-glow'} aria-label="donate"
           style={{ background: color, color: '#fff', borderColor: color, ['--glow' as any]: color + '99' }}
-          onClick={() => setDonate(true)}>
+          onClick={() => { playSound('pop'); setDonate(true) }}>
           <Ico name="heart" size={20} tint={0.5} />
         </button>
         <button className={iconBtn + ' relative'} onClick={openBell} aria-label="notifications">
@@ -355,7 +462,7 @@ export default function App() {
           )}
         </button>
         <button className="w-10 h-10 rounded-full overflow-hidden border-2 flex items-center justify-center bg-gray-100 shrink-0"
-          style={{ borderColor: color }} onClick={() => setPanel(true)} aria-label="profile">
+          style={{ borderColor: color }} onClick={() => { playSound('pop'); setPanel(true) }} aria-label="profile">
           {member?.photo_url ? (
             <img src={member.photo_url} className="w-full h-full object-cover" />
           ) : user ? (
@@ -368,7 +475,7 @@ export default function App() {
           style={{ backgroundImage: `linear-gradient(90deg, transparent, ${color}, #f59e0b, ${color}, transparent)` }} />
       </header>
 
-      {notes.length > 0 && !hideTicker && (
+      {notes.length > 0 && feat('notice_ticker') && (
         <div className="relative z-20 overflow-hidden py-1.5 text-sm border-b cursor-pointer"
           style={{ background: color + '18' }}
           onClick={() => go(isMember ? 'notices' : 'home')}>
@@ -438,17 +545,28 @@ export default function App() {
         <ProfilePanel
           onClose={() => setPanel(false)} member={member} user={user}
           dark={dark} setDark={setDark} lang={lang} toggleLang={toggleLang} share={share}
-          hideTicker={hideTicker} setHideTicker={setHideTicker} unread={al.unread}
+          unread={al.unread}
+          canEditTheme={canEditTheme}
           openBell={openBell} openDonate={() => { setPanel(false); setDonate(true) }}
-          openTheme={() => { setPanel(false); setStudio(true) }}
+          openTheme={() => { if (canEditTheme) { setPanel(false); setStudio(true) } }}
           go={go} logout={logout}
         />
       )}
 
-      {studio && (
-        <ThemeStudio ui={ui} setUi={setUi} eff={eff} isAdmin={isAdmin} supabase={supabase}
-          color={color} onClose={() => setStudio(false)} onSaved={loadSettings} />
+      {studio && canEditTheme && (
+        <ThemeStudio ui={ui} setUi={setUi} eff={eff} isAdmin={isAdmin} canEditTheme={canEditTheme}
+          settings={settings} supabase={supabase} color={color} onClose={() => setStudio(false)}
+          onSaved={loadSettings} />
       )}
+
+      <GlobalSearch
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        supabase={supabase}
+        settings={S}
+        isMember={isMember}
+        go={go}
+      />
 
       {bell && (
         <AlertsPanel list={al.list} onClose={() => setBell(false)}
@@ -472,16 +590,30 @@ export default function App() {
 
       <Splash ready={!!settings} />
 
-      <FloatingAssistant
-        supabase={supabase}
-        member={member}
-        user={user}
-        settings={S}
-        activeTab={cur}
-        dark={dark}
-        lang={lang}
-        onNav={go}
-      />
+      {lockCfg.enabled && lockCfg.locked && (cur !== 'home' || isMember) && (
+        <AppLockScreen
+          color={color}
+          orgName={settings?.org_name || 'মানবসেবা ফাউন্ডেশন'}
+          onUnlocked={() => setLockCfg(getAppLockConfig())}
+          onReturnHome={() => {
+            setAppLockState(false)
+            navTo('home')
+          }}
+        />
+      )}
+
+      {feat('ai_assistant') && (
+        <FloatingAssistant
+          supabase={supabase}
+          member={member}
+          user={user}
+          settings={S}
+          activeTab={cur}
+          dark={dark}
+          lang={lang}
+          onNav={go}
+        />
+      )}
     </div>
   )
 }

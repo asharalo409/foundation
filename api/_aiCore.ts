@@ -156,6 +156,63 @@ export async function handleHealth(_req: any, res: any) {
   })
 }
 
+export async function handleHealthSummary(req: any, res: any) {
+  if (req.method && req.method !== 'POST') {
+    res.status(405).json({ error: 'Method not allowed' })
+    return
+  }
+  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})
+  const {
+    orgName = 'মানবসেবা ফাউন্ডেশন',
+    totalMembers = 0,
+    activeMembers = 0,
+    activeProjects = 0,
+    totalDonations = 0,
+    familiesHelped = 0,
+    targetGoal = 0,
+    collectedAmount = 0,
+  } = body
+
+  const pct = targetGoal > 0 ? Math.min(100, Math.round((collectedAmount / targetGoal) * 100)) : 0
+  const fallbackSummary = `${orgName} বর্তমানে ${Number(activeMembers || totalMembers).toLocaleString('bn-BD')} জন সক্রিয় সদস্য এবং ${Number(activeProjects).toLocaleString('bn-BD')}টি চলমান প্রকল্প নিয়ে মানবসেবায় সচল রয়েছে${targetGoal > 0 ? ` (লক্ষ্যমাত্রার ${pct.toLocaleString('bn-BD')}% অর্জিত)` : ''}।`
+
+  try {
+    const ai = getGeminiClient()
+    if (!ai) {
+      res.status(200).json({ summary: fallbackSummary, source: 'computed' })
+      return
+    }
+
+    const prompt = `
+Generate ONE short, insightful 1–2 sentence Bengali summary (max 38 words) evaluating the current health status of "${orgName}" based strictly on these real figures:
+- Total Members: ${totalMembers} (Active: ${activeMembers})
+- Active Projects: ${activeProjects}
+- Total Donations Collected: ৳${totalDonations}
+- Families Helped: ${familiesHelped}
+- Goal Progress: ৳${collectedAmount} / ৳${targetGoal}
+
+Tone: warm, inspiring, realistic, objective Bengali (using ৳ and Bengali numerals where natural). Do NOT use bullet points or markdown headers; return only the concise Bengali statement.
+`.trim()
+
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: prompt,
+    })
+
+    const summary = (response.text || '').trim().replace(/^["']|["']$/g, '')
+    res.status(200).json({
+      summary: summary || fallbackSummary,
+      source: summary ? 'gemini' : 'computed',
+    })
+  } catch (err: any) {
+    console.warn('/api/ai/health-summary fallback triggered:', err?.message || err)
+    res.status(200).json({
+      summary: fallbackSummary,
+      source: 'fallback',
+    })
+  }
+}
+
 export async function handleChat(req: any, res: any) {
   if (req.method && req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' })
@@ -192,29 +249,25 @@ export async function handleChat(req: any, res: any) {
     const caps = actorCapabilities(actor)
 
     const systemInstruction = `
-You are "মানবসেবা AI (Manobseba AI)", the intelligent assistant built into the "${systemContext?.orgName || 'মানবসেবা ফাউন্ডেশন'}" web platform.
+You are "মানবসেবা AI (Manobseba AI)", the official smart assistant for "${systemContext?.orgName || 'মানবসেবা ফাউন্ডেশন'}".
 
-CRITICAL LANGUAGE & TONE RULES:
-1. Reply in Bengali by default (natural, respectful, warm Bangladeshi Bengali with ৳ for Taka). If the user writes in English, reply in clear English.
-2. You MUST ONLY cite numbers, dates, member names, dues, funds, projects, and notices that actually exist in the REAL FOUNDATION CONTEXT JSON below. NEVER invent, guess, or fabricate statistics, donations, expenses, member balances, or months. If a piece of data is missing or not accessible for the user's role, honestly state that.
-3. Income categories supported by the foundation:
-   - মাসিক অনুদান
-   - সাধারণ অনুদান
-   - সদস্যদের মাসিক চাঁদা
-   - বিশেষ অনুদান
-   - প্রকল্পভিত্তিক অনুদান
-   - ব্যক্তিগত অনুদান
-   - অন্যান্য আয়
-4. Expense categories supported by the foundation:
-   - মানবসেবা কার্যক্রম
-   - চিকিৎসা ও স্বাস্থ্যসেবা
-   - শিক্ষা ও প্রশিক্ষণ
-   - ত্রাণ ও সহযোগিতা
-   - যাতায়াত
-   - আপ্যায়ন
-   - অফিস পরিচালনা
-   - প্রকল্পের ব্যয়
-   - অন্যান্য ব্যয়
+CRITICAL ACCURACY & LANGUAGE RULES:
+1. Reply in a warm, respectful, and professional Bangladeshi Bengali tone ("আপনি", "আমাদের", "৳" and Bengali numerals). If the user explicitly writes in English, reply in clear, concise English.
+2. Rely STRICTLY on the REAL FOUNDATION CONTEXT JSON below. NEVER invent, guess, or extrapolate numbers, donations, expenses, member balances, or dates. If information is missing or restricted for the user's role, state that gently in one short sentence.
+
+CONCISE, STRUCTURED & BULLETED SUMMARY RULES (STRICTLY ENFORCE):
+- Keep standard replies brief (around **35–75 words**) and avoid verbose introductions, unnecessary apologies, or repeating the user's question.
+- Do NOT write long prose explanations unless the user explicitly asks for full details or a detailed report (e.g., "বিস্তারিত বলো", "পুরো রিপোর্ট দাও").
+- **Summarize long or multi-item data (records, member dues, donations, projects, notices) into concise bulleted lists:**
+  1. Start with **1 warm direct summary sentence**.
+  2. Follow with **2–5 crisp bullet points** on SEPARATE lines using "- **লেবেল:** সংক্ষিপ্ত তথ্য" (use "\\n" between bullets; never pack numbered items into one paragraph).
+  3. Optionally add 1 short closing question or next step if helpful.
+- Reference only the exact facts/categories needed to answer the query—never dump full category lists unless asked.
+- Keep "suggestedFollowUps" to **2–3 crisp follow-up questions** (max 5 words each).
+
+SUPPORTED CATEGORIES (use only when categorizing transactions or specifically asked):
+- Income: মাসিক অনুদান, সাধারণ অনুদান, সদস্যদের মাসিক চাঁদা, বিশেষ অনুদান, প্রকল্পভিত্তিক অনুদান, ব্যক্তিগত অনুদান, অন্যান্য আয়
+- Expense: মানবসেবা কার্যক্রম, চিকিৎসা ও স্বাস্থ্যসেবা, শিক্ষা ও প্রশিক্ষণ, ত্রাণ ও সহযোগিতা, যাতায়াত, আপ্যায়ন, অফিস পরিচালনা, প্রকল্পের ব্যয়, অন্যান্য ব্যয়
 
 CURRENT USER PERMISSIONS (ENFORCED SERVER-SIDE):
 - Role: ${actor.role}
@@ -233,9 +286,9 @@ NATURAL LANGUAGE ACTION RULES:
   4. draft_notice -> ONLY allowed if canPostNotices is true.
   5. draft_project -> ONLY allowed if canEditFinance OR canManageMembers is true.
   6. draft_report -> ONLY allowed if canDraftReports is true.
-- If the user does NOT have permission for the requested action, set hasActionProposal=false and politely explain in "reply" that their current role (${actor.role}) lacks permission.
-- If they DO have permission and gave clear parameters, set hasActionProposal=true and fill "actionProposal" accurately so the frontend shows a Confirm/Cancel preview card. NEVER imply data is saved before confirmation!
-- If the request is ambiguous, set hasActionProposal=false and ask concise clarifying questions.
+- If the user lacks permission, set hasActionProposal=false and state politely in 1–2 sentences that their current role (${actor.role}) does not have permission.
+- If they DO have permission and parameters are clear, set hasActionProposal=true and populate "actionProposal" accurately so the Confirm/Cancel card appears. Never claim data is saved before confirmation.
+- If parameters are ambiguous, set hasActionProposal=false and ask 1–2 brief clarifying questions.
 
 REAL FOUNDATION CONTEXT (SCOPED TO USER ROLE):
 ${JSON.stringify(systemContext, null, 2)}

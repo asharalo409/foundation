@@ -10,7 +10,7 @@ const D: Record<string, string> = {
 
   'নিচের মেনু বার সাজান': 'Arrange the bottom menu bar',
   'সদস্যদের নিচের বারে যা থাকবে': 'What members see in the bottom bar',
-  'ডানের ☰ মেনু সবসময় থাকবে।': 'The ☰ menu on the right is always there.',
+  'ডানের মেনু আইকন সবসময় থাকবে।': 'The menu icon on the right is always there.',
   'বারে আছে': 'In the bar',
   'যোগ করার মতো': 'Available to add',
   'জায়গা পূর্ণ। নতুন কিছু যোগ করতে আগে একটা সরান।': 'The bar is full. Remove one before adding another.',

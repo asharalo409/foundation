@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ChevronDown, ChevronUp, Menu, X } from 'lucide-react'
 import { MENU } from './menu'
 import { Ico } from './Icons'
 import type { Tab } from './menu'
@@ -45,13 +46,13 @@ export default function NavEditor({ supabase }: any) {
     <div className="bg-white rounded-xl p-3 shadow-sm space-y-3">
       <button className="w-full flex justify-between items-center" onClick={() => setOpen(!open)}>
         <b className="text-sm">নিচের মেনু বার সাজান</b>
-        <span className="text-gray-400">{open ? '▲' : '▼'}</span>
+        <span className="text-gray-400">{open ? <ChevronUp size={17} /> : <ChevronDown size={17} />}</span>
       </button>
 
       {open && (
         <div className="space-y-3">
           <p className="text-xs text-gray-500">
-            সদস্যদের নিচের বারে যা থাকবে (সর্বোচ্চ {NAV_MAX}টি)। ডানের ☰ মেনু সবসময় থাকবে।
+            সদস্যদের নিচের বারে যা থাকবে (সর্বোচ্চ {NAV_MAX}টি)। ডানের মেনু আইকন সবসময় থাকবে।
           </p>
 
           <div className="flex rounded-xl border p-1 bg-gray-50">
@@ -62,7 +63,7 @@ export default function NavEditor({ supabase }: any) {
               </div>
             ))}
             <div className="flex-1 flex flex-col items-center py-1">
-              <span className="text-lg">☰</span>
+              <span className="h-6 flex items-center justify-center"><Menu size={18} /></span>
               <span className="text-[10px]">মেনু</span>
             </div>
           </div>
@@ -77,7 +78,9 @@ export default function NavEditor({ supabase }: any) {
                   disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
                 <button className="px-2 py-1 border rounded disabled:opacity-30"
                   disabled={i === sel.length - 1} onClick={() => move(i, 1)}>↓</button>
-                <button className="px-2 py-1 text-red-600" onClick={() => setSel(sel.filter(x => x !== k))}>✕</button>
+                <button type="button" aria-label="সরান" className="p-1.5 text-red-600" onClick={() => setSel(sel.filter(x => x !== k))}>
+                  <X size={16} />
+                </button>
               </div>
             ))}
           </div>

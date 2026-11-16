@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import Admin from './Admin'
 import Finance from './Finance'
 import FinanceHead from './FinanceHead'
@@ -34,6 +35,9 @@ import { applyBranding } from './branding'
 import { setAdhanUrls } from './alarm'
 import AiHubPage from './ai/AiHubPage'
 import AccountLinkCard from './ai/AccountLinkCard'
+import AppFeatureControl from './AppFeatureControl'
+import EventCalendar from './EventCalendar'
+import AppLockSettings from './AppLockSettings'
 
 function Off({ name }: { name: string }) {
   return (
@@ -56,7 +60,7 @@ function Fold({ title, children }: { title: string; children: any }) {
     <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
       <button className="w-full flex items-center justify-between px-4 py-3 font-bold" onClick={() => setOpen(!open)}>
         <span>{title}</span>
-        <span className="text-gray-400">{open ? '▲' : '▼'}</span>
+        <span className="text-gray-400">{open ? <ChevronUp size={17} /> : <ChevronDown size={17} />}</span>
       </button>
       {open && <div className="p-3 space-y-3 border-t">{children}</div>}
     </div>
@@ -69,7 +73,7 @@ function FinanceBox({ supabase, settings, canEdit, isAdmin, member }: any) {
     <div className="space-y-3">
       <FinanceHead key={'h' + k} supabase={supabase} settings={settings} />
       {canEdit && <PayRequests supabase={supabase} member={member} onChange={() => setK(k + 1)} />}
-      <Finance key={k} supabase={supabase} canEdit={canEdit} isAdmin={isAdmin} member={member} />
+      <Finance key={k} supabase={supabase} settings={settings} canEdit={canEdit} isAdmin={isAdmin} member={member} />
     </div>
   )
 }
@@ -112,7 +116,16 @@ export default function Pages({ tab, ctx }: any) {
       return <AiHubPage supabase={supabase} settings={settings} member={member} user={user} />
     case 'apply':
     case 'login':
-      return <AuthPair key={tab} supabase={supabase} onDone={() => setTab('me')} initial={tab} />
+      return (
+        <AuthPair
+          key={tab}
+          supabase={supabase}
+          settings={settings}
+          onMemberJoined={(m: any) => setMember(m)}
+          onDone={() => setTab('me')}
+          initial={tab}
+        />
+      )
     case 'me':
       if (member && member.is_active === false) {
         return (
@@ -132,22 +145,40 @@ export default function Pages({ tab, ctx }: any) {
       }
       return member ? (
         <div className="space-y-4">
-          <MemberView supabase={supabase} settings={settings} p={member} selfId={null}
-            onBack={() => go('members')} onNav={go} />
+          <Dashboard
+            supabase={supabase}
+            member={member}
+            user={user}
+            settings={settings}
+            setMember={setMember}
+            onOut={() => setTab('home')}
+            onNav={go}
+          />
+          <Fold title="অ্যাকাউন্ট প্রোফাইল ও ব্যাজ">
+            <MemberView supabase={supabase} settings={settings} p={member} selfId={null}
+              onBack={() => go('members')} onNav={go} />
+            <Badges supabase={supabase} member={member} />
+          </Fold>
           <AccountLinkCard supabase={supabase} user={user} member={member} />
-          <Badges supabase={supabase} member={member} />
+          <AppLockSettings userLabel={member?.full_name || user?.email || 'সদস্য'} />
+          <AppFeatureControl compact />
           <ProfileEdit supabase={supabase} member={member} isAdmin={isAdmin} setMember={setMember} />
           {user && <Password supabase={supabase} />}
-          <Fold title="আইডি কার্ড ও রসিদ">
-            <Dashboard supabase={supabase} member={member} user={user} settings={settings}
-              setMember={setMember} onOut={() => setTab('home')} />
-          </Fold>
         </div>
       ) : (
         <div className="space-y-3">
+          <Dashboard
+            supabase={supabase}
+            member={member}
+            user={user}
+            settings={settings}
+            setMember={setMember}
+            onOut={() => setTab('home')}
+            onNav={go}
+          />
+          <AppLockSettings userLabel={user?.email || 'সদস্য'} />
+          <AppFeatureControl compact />
           <AccountLinkCard supabase={supabase} user={user} member={member} onLinked={() => {}} />
-          <Dashboard supabase={supabase} member={member} user={user} settings={settings}
-            setMember={setMember} onOut={() => setTab('home')} />
           {user && <Password supabase={supabase} />}
         </div>
       )
@@ -195,6 +226,8 @@ export default function Pages({ tab, ctx }: any) {
           <Volunteers supabase={supabase} member={member} user={user} onNav={go} />
         </div>
       )
+    case 'calendar':
+      return <EventCalendar supabase={supabase} settings={settings} member={member} user={user} onNav={go} />
     case 'notices':
       return <Notices supabase={supabase} member={member} />
     case 'gallery':

@@ -1,4 +1,5 @@
- import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Check } from 'lucide-react'
 import Fold from './Fold'
 import { ROLES } from './Dashboard'
 import { fmtDT } from './time'
@@ -130,9 +131,9 @@ export default function Volunteers({ supabase, member, user, onNav }: any) {
             <p className="text-sm font-semibold mb-1">পদে অর্পিত দায়িত্বসমূহ:</p>
             <ul className="space-y-1">
               {(ROLE_DUTIES[role] || ROLE_DUTIES.member).map(x => (
-                <li key={x} className="text-sm text-gray-600 flex gap-2">
-                  <span className="text-green-600">●</span>
-                  {x}
+                <li key={x} className="text-sm text-gray-600 flex items-start gap-2">
+                  <span className="w-2 h-2 rounded-full bg-green-600 mt-2 shrink-0" />
+                  <span>{x}</span>
                 </li>
               ))}
             </ul>
@@ -431,9 +432,9 @@ function Attendance({ supabase, member, people, events, att, canEvent, canMark, 
             {open === e.id && (
               <div className="border-t pt-2 space-y-1">
                 {canMark && (
-                  <button className="text-xs border border-green-700 text-green-700 rounded-lg px-3 py-1 mb-1"
+                  <button className="text-xs border border-green-700 text-green-700 rounded-lg px-3 py-1 mb-1 inline-flex items-center gap-1"
                     onClick={() => allPresent(e)}>
-                    ✓ সবাই উপস্থিত
+                    <Check size={13} strokeWidth={2.5} /> সবাই উপস্থিত
                   </button>
                 )}
                 {people.map((p: any) => {

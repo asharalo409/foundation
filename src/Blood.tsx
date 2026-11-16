@@ -3,9 +3,14 @@ import { fmtDT } from './time'
 import { can } from './roles'
 import { Ic } from './UI'
 import {
-  Droplet, CheckCircle2, Check, UserPlus, Phone, Settings2, Building2,
+  Droplet, CheckCircle2, Check, UserPlus, Phone, Settings2,
   MapPin, Clock, MessageCircle, ExternalLink,
 } from 'lucide-react'
+import {
+  BloodRequestCard, BloodRequestDetailModal,
+  filterAndCleanupBloodRequests, toggleBloodManaged,
+  markOwnBloodRequest, saveBloodMeta,
+} from './BloodSystem'
 
 const input =
   'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white outline-none focus:border-green-600'
@@ -33,6 +38,7 @@ export default function Blood({ supabase, member, user, settings, onNav }: any) 
   const [g, setG] = useState('all')
   const [q, setQ] = useState('')
   const [form, setForm] = useState('none')
+  const [selectedReq, setSelectedReq] = useState<any>(null)
 
   const isAdmin = can(member, '*')
   const isHealth = can(member, 'manage_blood')
@@ -41,14 +47,20 @@ export default function Blood({ supabase, member, user, settings, onNav }: any) 
   async function load() {
     const [d, r, s] = await Promise.all([
       supabase.from('blood_donors').select('*').order('full_name'),
-      supabase.from('blood_requests').select('*').order('created_at', { ascending: false }).limit(10),
+      supabase.from('blood_requests').select('*').order('created_at', { ascending: false }).limit(20),
       supabase.from('settings').select('sos_phone, oxygen_phone, hotline').eq('id', 1).single(),
     ])
     setDonors(d.data || [])
-    setReqs(r.data || [])
+    const activeReqs = await filterAndCleanupBloodRequests(supabase, r.data || [])
+    setReqs(activeReqs)
     setNums(s.data || {})
   }
-  useEffect(() => { load() }, [])
+  useEffect(() => {
+    load()
+    const h = () => load()
+    window.addEventListener('blood-updated', h)
+    return () => window.removeEventListener('blood-updated', h)
+  }, [])
 
   const sos = nums.sos_phone || nums.hotline || settings?.hotline
   const ready = (d: any) => d.available && since(d.last_donated) >= 90
@@ -57,6 +69,11 @@ export default function Blood({ supabase, member, user, settings, onNav }: any) 
     .filter(d => g === 'all' || d.blood_group === g)
     .filter(d => !q || [d.full_name, d.district, d.upazila].join(' ').includes(q))
     .sort((a, b) => Number(ready(b)) - Number(ready(a)))
+
+  const donorCountsByGroup = donors.reduce((acc: Record<string, number>, d: any) => {
+    if (d.blood_group) acc[d.blood_group] = (acc[d.blood_group] || 0) + 1
+    return acc
+  }, {})
 
   async function toggleAvail() {
     await supabase.from('blood_donors').update({ available: !own.available }).eq('id', own.id)
@@ -71,6 +88,11 @@ export default function Blood({ supabase, member, user, settings, onNav }: any) 
     if (!confirm('রিকোয়েস্টটি মুছবেন?')) return
     await supabase.from('blood_requests').delete().eq('id', id)
     load()
+  }
+  async function handleToggleManaged(r: any) {
+    const updated = await toggleBloodManaged(supabase, r, member)
+    setReqs(prev => prev.map(x => (x.id === r.id ? updated : x)))
+    if (selectedReq?.id === r.id) setSelectedReq(updated)
   }
 
   return (
@@ -157,15 +179,16 @@ export default function Blood({ supabase, member, user, settings, onNav }: any) 
         )}
       </div>
 
-      <div className="space-y-2">
-        <div className="flex justify-between items-center">
-          <h3 className="font-bold">জরুরি রক্তের রিকোয়েস্ট</h3>
-          {isHealth && (
-            <button className="text-sm font-semibold border border-red-500 text-red-600 rounded-lg px-3 py-1"
-              onClick={() => setForm(form === 'req' ? 'none' : 'req')}>
-              + রিকোয়েস্ট
-            </button>
-          )}
+      <div className="space-y-2.5">
+        <div className="flex justify-between items-center gap-2">
+          <div>
+            <h3 className="font-bold">জরুরি রক্তের রিকোয়েস্ট</h3>
+            <p className="text-[11px] text-gray-500">আবেদনে চাপ দিলে রক্তদাতাদের নম্বর ও প্রোফাইল দেখাবে</p>
+          </div>
+          <button className="text-sm font-semibold bg-red-600 text-white rounded-lg px-3 py-1.5 shrink-0"
+            onClick={() => setForm(form === 'req' ? 'none' : 'req')}>
+            + রক্তের আবেদন
+          </button>
         </div>
         {form === 'req' && (
           <ReqForm supabase={supabase} member={member}
@@ -173,23 +196,15 @@ export default function Blood({ supabase, member, user, settings, onNav }: any) 
         )}
         {reqs.length === 0 && <p className="text-sm text-gray-500">এখন কোনো জরুরি রিকোয়েস্ট নেই</p>}
         {reqs.map(r => (
-          <div key={r.id} className="bg-white rounded-xl p-3 shadow-sm border border-red-300 space-y-1">
-            <p className="font-bold text-red-600"><Ic i={Droplet} /> {r.blood_group} রক্ত প্রয়োজন</p>
-            <p className="text-sm"><Ic i={Building2} /> {r.hospital || '-'}</p>
-            <p className="text-xs text-gray-500"><Ic i={MapPin} s={12} /> {[r.upazila, r.district].filter(Boolean).join(', ') || '-'}</p>
-            {r.note && <p className="text-sm text-gray-600">{r.note}</p>}
-            <p className="text-[11px] text-gray-400"><Ic i={Clock} s={12} /> প্রকাশ: {fmtDT(r.created_at)}</p>
-            <div className="flex gap-3 items-center pt-1">
-              {r.contact && (
-                <a href={tel(r.contact)} className="bg-red-600 text-white text-sm font-semibold rounded-lg px-3 py-1.5">
-                  <Ic i={Phone} /> {r.contact}
-                </a>
-              )}
-              {isHealth && (
-                <button className="text-xs text-red-600 underline" onClick={() => removeReq(r.id)}>মুছুন</button>
-              )}
-            </div>
-          </div>
+          <BloodRequestCard
+            key={r.id}
+            r={r}
+            member={member}
+            donorCount={donorCountsByGroup[r.blood_group]}
+            onSelect={setSelectedReq}
+            onToggleManaged={handleToggleManaged}
+            onDelete={removeReq}
+          />
         ))}
       </div>
 
@@ -259,6 +274,20 @@ export default function Blood({ supabase, member, user, settings, onNav }: any) 
           সাধারণত ৩ মাস পর আবার রক্ত দেওয়া যায়। রক্তদানের আগে সুস্থতা যাচাই করুন।
         </p>
       </div>
+
+      {selectedReq && (
+        <BloodRequestDetailModal
+          supabase={supabase}
+          request={selectedReq}
+          member={member}
+          onClose={() => setSelectedReq(null)}
+          onUpdated={updated => {
+            setReqs(prev => prev.map(x => (x.id === updated.id ? updated : x)))
+            setSelectedReq(updated)
+          }}
+          onNav={onNav}
+        />
+      )}
     </div>
   )
 }
@@ -336,32 +365,106 @@ function DonorForm({ supabase, member, own, onDone, onCancel }: any) {
 }
 
 function ReqForm({ supabase, member, onDone, onCancel }: any) {
-  const [f, setF] = useState({ blood_group: '', hospital: '', district: '', upazila: '', contact: '', note: '' })
+  const [f, setF] = useState({
+    applicant_name: member?.full_name || '',
+    blood_group: '',
+    hospital: '',
+    patient_problem: '',
+    needed_by: '',
+    urgent: false,
+    district: member?.district || '',
+    upazila: member?.upazila || '',
+    contact: member?.phone || '',
+    note: '',
+  })
   const [msg, setMsg] = useState('')
-  const set = (k: string, v: string) => setF({ ...f, [k]: v })
+  const [busy, setBusy] = useState(false)
+  const set = (k: string, v: any) => setF({ ...f, [k]: v })
 
   async function save() {
-    if (!f.blood_group || !f.contact) { setMsg('রক্তের গ্রুপ ও যোগাযোগের নম্বর দিন'); return }
-    const { error } = await supabase.from('blood_requests').insert({
-      ...f, created_by: member?.id || null,
-    })
-    if (error) setMsg('ব্যর্থ: ' + error.message)
-    else onDone()
+    if (busy) return
+    if (!f.blood_group || !f.contact.trim()) { setMsg('রক্তের গ্রুপ ও যোগাযোগের নম্বর দিন'); return }
+    if (!f.patient_problem.trim()) { setMsg('রোগীর সমস্যা কী, সংক্ষেপে লিখুন'); return }
+
+    const neededIso = f.needed_by ? new Date(f.needed_by).toISOString() : null
+    setBusy(true)
+    const fullInsert: any = {
+      blood_group: f.blood_group,
+      hospital: f.hospital.trim() || null,
+      district: f.district.trim() || null,
+      upazila: f.upazila.trim() || null,
+      contact: f.contact.trim(),
+      patient_problem: f.patient_problem.trim(),
+      needed_by: neededIso,
+      urgent: !!f.urgent,
+      applicant_name: f.applicant_name.trim() || null,
+      note: f.note.trim() || null,
+      is_managed: false,
+      created_by: member?.id || null,
+    }
+    let res = await supabase.from('blood_requests').insert(fullInsert).select('*').single()
+    if (res.error && /column|schema cache/i.test(res.error.message || '')) {
+      const extra = [
+        `সমস্যা: ${f.patient_problem.trim()}`,
+        neededIso ? `প্রয়োজন: ${fmtDT(neededIso)}` : (f.urgent ? 'এখনই জরুরি' : ''),
+        f.applicant_name.trim() ? `আবেদনকারী: ${f.applicant_name.trim()}` : '',
+        f.note.trim(),
+      ].filter(Boolean).join(' · ')
+      res = await supabase.from('blood_requests').insert({
+        blood_group: f.blood_group,
+        hospital: f.hospital.trim() || null,
+        district: f.district.trim() || null,
+        upazila: f.upazila.trim() || null,
+        contact: f.contact.trim(),
+        note: extra,
+        created_by: member?.id || null,
+      }).select('*').single()
+    }
+    setBusy(false)
+    if (res.error) setMsg('ব্যর্থ: ' + res.error.message)
+    else {
+      if (res.data?.id) {
+        markOwnBloodRequest(res.data.id)
+        saveBloodMeta(res.data.id, {
+          patient_problem: f.patient_problem.trim(),
+          needed_by: neededIso,
+          urgent: !!f.urgent,
+          applicant_name: f.applicant_name.trim() || null,
+          is_managed: false,
+        })
+      }
+      window.dispatchEvent(new CustomEvent('blood-updated'))
+      onDone()
+    }
   }
 
   return (
-    <div className="bg-white rounded-xl p-4 shadow-sm space-y-2">
+    <div className="bg-white rounded-xl p-4 shadow-sm space-y-2 border border-red-200">
+      <input className={input} placeholder="আবেদনকারী বা রোগীর নাম" value={f.applicant_name} onChange={e => set('applicant_name', e.target.value)} />
       <select className={input} value={f.blood_group} onChange={e => set('blood_group', e.target.value)}>
         <option value="">রক্তের গ্রুপ *</option>
         {GROUPS.map(x => <option key={x}>{x}</option>)}
       </select>
-      <input className={input} placeholder="হাসপাতালের নাম" value={f.hospital} onChange={e => set('hospital', e.target.value)} />
-      <input className={input} placeholder="জেলা" value={f.district} onChange={e => set('district', e.target.value)} />
-      <input className={input} placeholder="থানা/উপজেলা" value={f.upazila} onChange={e => set('upazila', e.target.value)} />
-      <input className={input} placeholder="যোগাযোগের নম্বর *" value={f.contact} onChange={e => set('contact', e.target.value)} />
+      <input className={input} placeholder="হাসপাতালের নাম *" value={f.hospital} onChange={e => set('hospital', e.target.value)} />
+      <input className={input} placeholder="রোগীর সমস্যা কী? * (যেমন: অপারেশন, ডেঙ্গু)" value={f.patient_problem} onChange={e => set('patient_problem', e.target.value)} />
+      <div>
+        <label className="text-xs text-gray-500 block mb-1">কখন রক্ত লাগবে? (তারিখ ও সময় — ২৪ ঘন্টা পর মুছে যাবে)</label>
+        <input className={input} type="datetime-local" value={f.needed_by} onChange={e => set('needed_by', e.target.value)} />
+      </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={f.urgent} onChange={e => set('urgent', e.target.checked)} />
+        এখনই জরুরি
+      </label>
+      <div className="grid grid-cols-2 gap-2">
+        <input className={input} placeholder="জেলা" value={f.district} onChange={e => set('district', e.target.value)} />
+        <input className={input} placeholder="থানা/উপজেলা" value={f.upazila} onChange={e => set('upazila', e.target.value)} />
+      </div>
+      <input className={input} type="tel" placeholder="যোগাযোগের নম্বর *" value={f.contact} onChange={e => set('contact', e.target.value)} />
       <textarea className={input} rows={2} placeholder="অতিরিক্ত তথ্য" value={f.note} onChange={e => set('note', e.target.value)} />
       <div className="flex gap-2">
-        <button className="flex-1 bg-red-600 text-white font-semibold rounded-lg py-2" onClick={save}>প্রকাশ করুন</button>
+        <button className="flex-1 bg-red-600 text-white font-semibold rounded-lg py-2 disabled:opacity-50" disabled={busy} onClick={save}>
+          {busy ? 'প্রকাশ হচ্ছে...' : 'প্রকাশ করুন'}
+        </button>
         <button className="border rounded-lg px-4" onClick={onCancel}>বাতিল</button>
       </div>
       {msg && <p className="text-sm text-center text-red-600">{msg}</p>}

@@ -24,7 +24,9 @@ import { buildFoundationAiContext } from './aiContext'
 import {
   checkAiHealth,
   createConversation,
+  deleteAllConversations,
   deleteConversation,
+  deleteSingleMessage,
   executeConfirmedAction,
   loadConversations,
   loadMessages,
@@ -33,8 +35,16 @@ import {
 } from './aiService'
 import type { ActionProposal, AiConversation, AiMessage } from './types'
 import type { Tab } from '../menu'
+import { isSoundEnabled, playSound, setSoundEnabled, subscribeSound } from '../sound'
+import { isUserFeatureOn, setUserFeaturePref, subscribeUserFeatures } from '../features'
+import { fmtDT } from '../time'
 
 const POS_KEY = 'manobseba-ai-btn-pos-v1'
+const ORB_SIZE = 64
+const ORB_MARGIN = 14
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 const SUGGESTED_PROMPTS = [
   'মানবসেবা ফাউন্ডেশন কীভাবে কাজ করে?',
@@ -64,6 +74,79 @@ function ManobsebaLogo({ size = 28 }: { size?: number }) {
       />
       <circle cx="29.5" cy="11.5" r="2.2" fill="#fde68a" />
     </svg>
+  )
+}
+
+function renderInlineBold(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g)
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-bold text-slate-900 dark:text-white">
+          {part.slice(2, -2)}
+        </strong>
+      )
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>
+  })
+}
+
+function FormattedAiReply({ text }: { text: string }) {
+  // Break accidental inline numbered items (e.g. "। ২. " or ". 2. ") onto clean new lines
+  const normalized = (text || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/([।.?!:])\s+([০-৯0-9]{1,2}\.\s+)/g, '$1\n$2')
+    .trim()
+
+  const lines = normalized.split('\n')
+
+  return (
+    <div className="space-y-1.5 text-[13.5px] leading-[1.6]">
+      {lines.map((rawLine, idx) => {
+        const line = rawLine.trim()
+        if (!line) return <div key={idx} className="h-1" />
+
+        // Markdown heading
+        const headingMatch = line.match(/^#{1,3}\s+(.+)$/)
+        if (headingMatch) {
+          return (
+            <p key={idx} className="font-bold text-emerald-800 dark:text-emerald-300 pt-1">
+              {renderInlineBold(headingMatch[1])}
+            </p>
+          )
+        }
+
+        // Bullet item (- , * , • )
+        const bulletMatch = line.match(/^[-*•]\s+(.+)$/)
+        if (bulletMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-0.5">
+              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
+              <div className="flex-1 min-w-0">{renderInlineBold(bulletMatch[1])}</div>
+            </div>
+          )
+        }
+
+        // Numbered item (১. , 1. )
+        const numMatch = line.match(/^([০-৯0-9]{1,2}\.)\s+(.+)$/)
+        if (numMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-1.5 pl-0.5 pt-0.5">
+              <span className="font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
+                {numMatch[1]}
+              </span>
+              <div className="flex-1 min-w-0">{renderInlineBold(numMatch[2])}</div>
+            </div>
+          )
+        }
+
+        return (
+          <p key={idx} className="break-words">
+            {renderInlineBold(line)}
+          </p>
+        )
+      })}
+    </div>
   )
 }
 
@@ -103,18 +186,59 @@ export default function FloatingAssistant({
     return { side: 'right', y: Math.max(90, h - 164) }
   })
 
-  // Live drag coordinates when pointer is moving
-  const [dragXY, setDragXY] = useState<{ x: number; y: number } | null>(null)
+  const orbRef = useRef<HTMLButtonElement>(null)
+  const [isDragging, setIsDragging] = useState(false)
+  const [soundOn, setSoundOn] = useState(isSoundEnabled)
+
+  const getDockedX = (side: 'left' | 'right') => {
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 400
+    return side === 'right' ? Math.max(8, vw - ORB_SIZE - ORB_MARGIN) : ORB_MARGIN
+  }
+  const clampYVal = (y: number) => {
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 700
+    return Math.min(Math.max(72, y), Math.max(88, vh - 104))
+  }
+
+  // Spring physics engine state (runs at 60fps outside React re-renders)
+  const springRef = useRef<{
+    x: number
+    y: number
+    vx: number
+    vy: number
+    tx: number
+    ty: number
+    rafId: number
+    dragging: boolean
+  }>({
+    x: getDockedX(pos.side),
+    y: clampYVal(pos.y),
+    vx: 0,
+    vy: 0,
+    tx: getDockedX(pos.side),
+    ty: clampYVal(pos.y),
+    rafId: 0,
+    dragging: false,
+  })
+
   const dragRef = useRef<{
+    pointerId: number
     startX: number
     startY: number
     origX: number
     origY: number
+    lastX: number
+    lastY: number
+    lastT: number
+    vx: number
+    vy: number
+    maxTravel: number
     moved: boolean
   } | null>(null)
+  const suppressClickUntilRef = useRef(0)
 
   const [open, setOpen] = useState(false)
   const [minimized, setMinimized] = useState(false)
+  const [panelMounted, setPanelMounted] = useState(false)
   const [drawer, setDrawer] = useState<'none' | 'history' | 'settings'>('none')
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
   const [aiReady, setAiReady] = useState<boolean | null>(null)
@@ -126,6 +250,10 @@ export default function FloatingAssistant({
   const [busy, setBusy] = useState(false)
   const [actionBusyId, setActionBusyId] = useState<string | null>(null)
   const [errMsg, setErrMsg] = useState('')
+  const [confirmClearCurrent, setConfirmClearCurrent] = useState(false)
+  const [confirmClearAll, setConfirmClearAll] = useState(false)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [tickerOn, setTickerOn] = useState(() => isUserFeatureOn('notice_ticker'))
 
   // Attachment & Voice states
   const [attachedImg, setAttachedImg] = useState<{ base64: string; mimeType: string; name: string } | null>(null)
@@ -133,32 +261,237 @@ export default function FloatingAssistant({
   const [voiceSpeak, setVoiceSpeak] = useState(false)
   const [prefLang, setPrefLang] = useState<'auto' | 'bn' | 'en'>('auto')
 
+  const panelRef = useRef<HTMLDivElement>(null)
+  const panelSpringRef = useRef<{ p: number; v: number; target: number; rafId: number }>({
+    p: 0,
+    v: 0,
+    target: 0,
+    rafId: 0,
+  })
+  const dragCleanupRef = useRef<(() => void) | null>(null)
+
   const fileInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const recognitionRef = useRef<any>(null)
 
+  function applyOrbTransform(x: number, y: number, scale = 1) {
+    const el = orbRef.current
+    if (!el) return
+    el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)${scale !== 1 ? ` scale(${scale})` : ''}`
+  }
+
+  function applyPanelSpringVisual(p: number) {
+    const el = panelRef.current
+    if (!el) return
+    const clampedOp = Math.max(0, Math.min(1, p))
+    const scale = 0.86 + 0.14 * p
+    const ty = (1 - p) * 34
+    el.style.opacity = clampedOp.toFixed(3)
+    el.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`
+  }
+
+  function runSpringTo(tx: number, ty: number, initVx = 0, initVy = 0) {
+    const sp = springRef.current
+    if (sp.rafId) {
+      cancelAnimationFrame(sp.rafId)
+      sp.rafId = 0
+    }
+    sp.tx = tx
+    sp.ty = ty
+    sp.vx = initVx
+    sp.vy = initVy
+
+    if (prefersReducedMotion()) {
+      sp.x = tx
+      sp.y = ty
+      sp.vx = 0
+      sp.vy = 0
+      applyOrbTransform(tx, ty)
+      return
+    }
+
+    const stiffness = 290
+    const damping = 22
+    let lastTime = performance.now()
+
+    const step = (now: number) => {
+      if (sp.dragging) {
+        sp.rafId = 0
+        return
+      }
+      const dt = Math.min(0.032, Math.max(0.004, (now - lastTime) / 1000))
+      lastTime = now
+
+      const ax = (sp.tx - sp.x) * stiffness - sp.vx * damping
+      const ay = (sp.ty - sp.y) * stiffness - sp.vy * damping
+
+      sp.vx += ax * dt
+      sp.vy += ay * dt
+      sp.x += sp.vx * dt
+      sp.y += sp.vy * dt
+
+      applyOrbTransform(sp.x, sp.y)
+
+      const settled =
+        Math.abs(sp.tx - sp.x) < 0.35 &&
+        Math.abs(sp.ty - sp.y) < 0.35 &&
+        Math.abs(sp.vx) < 2 &&
+        Math.abs(sp.vy) < 2
+
+      if (settled) {
+        sp.x = sp.tx
+        sp.y = sp.ty
+        sp.vx = 0
+        sp.vy = 0
+        sp.rafId = 0
+        applyOrbTransform(sp.tx, sp.ty)
+        return
+      }
+      sp.rafId = requestAnimationFrame(step)
+    }
+    sp.rafId = requestAnimationFrame(step)
+  }
+
   useEffect(() => {
+    const unsubSound = subscribeSound(setSoundOn)
     const onOnline = () => setOnline(true)
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
     checkAiHealth().then(h => setAiReady(h.ok && h.geminiConfigured))
     return () => {
+      unsubSound()
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', onOffline)
     }
   }, [])
 
+  // Panel Spring Physics for BOTH Opening & Closing
+  const shouldShowPanel = open && !minimized
   useEffect(() => {
-    const clampY = () => {
-      const maxY = Math.max(88, window.innerHeight - 108)
-      setPos(p => ({ ...p, y: Math.min(Math.max(72, p.y), maxY) }))
+    if (shouldShowPanel) {
+      setPanelMounted(true)
     }
-    clampY()
-    window.addEventListener('resize', clampY)
-    return () => window.removeEventListener('resize', clampY)
+  }, [shouldShowPanel])
+
+  useEffect(() => {
+    if (!panelMounted) return
+    const sp = panelSpringRef.current
+    if (sp.rafId) {
+      cancelAnimationFrame(sp.rafId)
+      sp.rafId = 0
+    }
+    const target = shouldShowPanel ? 1 : 0
+    sp.target = target
+
+    if (prefersReducedMotion()) {
+      sp.p = target
+      sp.v = 0
+      applyPanelSpringVisual(target)
+      if (!shouldShowPanel) setPanelMounted(false)
+      return
+    }
+
+    if (shouldShowPanel && sp.p <= 0.01) {
+      sp.p = 0.02
+      sp.v = 0
+      applyPanelSpringVisual(sp.p)
+    }
+
+    const stiffness = shouldShowPanel ? 320 : 360
+    const damping = shouldShowPanel ? 23 : 29
+    let lastTime = performance.now()
+
+    const step = (now: number) => {
+      const dt = Math.min(0.032, Math.max(0.004, (now - lastTime) / 1000))
+      lastTime = now
+      const acc = (sp.target - sp.p) * stiffness - sp.v * damping
+      sp.v += acc * dt
+      sp.p += sp.v * dt
+      applyPanelSpringVisual(sp.p)
+
+      const settled = Math.abs(sp.target - sp.p) < 0.006 && Math.abs(sp.v) < 0.04
+      if (settled) {
+        sp.p = sp.target
+        sp.v = 0
+        sp.rafId = 0
+        applyPanelSpringVisual(sp.target)
+        if (!shouldShowPanel) setPanelMounted(false)
+        return
+      }
+      sp.rafId = requestAnimationFrame(step)
+    }
+    sp.rafId = requestAnimationFrame(step)
+
+    return () => {
+      if (sp.rafId) {
+        cancelAnimationFrame(sp.rafId)
+        sp.rafId = 0
+      }
+    }
+  }, [shouldShowPanel, panelMounted])
+
+  // Sync orb DOM position whenever it mounts or window resizes
+  useEffect(() => {
+    if (!open || minimized) {
+      const tx = getDockedX(pos.side)
+      const ty = clampYVal(pos.y)
+      springRef.current.x = tx
+      springRef.current.y = ty
+      springRef.current.tx = tx
+      springRef.current.ty = ty
+      applyOrbTransform(tx, ty)
+    }
+  }, [open, minimized])
+
+  useEffect(() => {
+    const onResize = () => {
+      const nextY = clampYVal(springRef.current.ty)
+      const nextX = getDockedX(pos.side)
+      setPos(p => ({ ...p, y: nextY }))
+      runSpringTo(nextX, nextY)
+    }
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      if (springRef.current.rafId) cancelAnimationFrame(springRef.current.rafId)
+      dragCleanupRef.current?.()
+    }
+  }, [pos.side])
+
+  useEffect(() => {
+    return subscribeUserFeatures(() => setTickerOn(isUserFeatureOn('notice_ticker')))
   }, [])
+
+  useEffect(() => {
+    const reload = () => {
+      loadConversations(supabase, user).then(list => setConvs(list))
+    }
+    const onHistUpd = (e: any) => {
+      reload()
+      const deletedId = e?.detail?.deletedId
+      if (e?.detail?.clearedAll || (deletedId && deletedId === activeConvId)) {
+        setActiveConvId(null)
+        setMessages([])
+      }
+    }
+    const onOpenConv = (e: any) => {
+      const conv = e?.detail as AiConversation | undefined
+      setMinimized(false)
+      setOpen(true)
+      setDrawer('none')
+      if (conv?.id) {
+        openConversation(conv)
+      }
+    }
+    window.addEventListener('ai-history-updated', onHistUpd)
+    window.addEventListener('open-ai-conversation', onOpenConv)
+    return () => {
+      window.removeEventListener('ai-history-updated', onHistUpd)
+      window.removeEventListener('open-ai-conversation', onOpenConv)
+    }
+  }, [user?.id, activeConvId])
 
   useEffect(() => {
     if (open) {
@@ -171,65 +504,116 @@ export default function FloatingAssistant({
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages.length, busy, open])
 
-  // Pointer drag handling with strict click vs drag threshold
+  // Passive window pointer drag handling with strict travel threshold + velocity-seeded spring snap
   function onBtnPointerDown(e: React.PointerEvent<HTMLButtonElement>) {
-    const btnSize = 64
-    const margin = 14
-    const vw = window.innerWidth
-    const origX = pos.side === 'right' ? vw - btnSize - margin : margin
-    const origY = pos.y
-    e.currentTarget.setPointerCapture(e.pointerId)
+    if (e.button !== 0 && e.pointerType === 'mouse') return
+    dragCleanupRef.current?.()
+
+    const sp = springRef.current
+    if (sp.rafId) {
+      cancelAnimationFrame(sp.rafId)
+      sp.rafId = 0
+    }
+    sp.dragging = true
+    const now = performance.now()
     dragRef.current = {
+      pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      origX,
-      origY,
+      origX: sp.x,
+      origY: sp.y,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      lastT: now,
+      vx: 0,
+      vy: 0,
+      maxTravel: 0,
       moved: false,
     }
-  }
 
-  function onBtnPointerMove(e: React.PointerEvent<HTMLButtonElement>) {
-    const st = dragRef.current
-    if (!st) return
-    const dx = e.clientX - st.startX
-    const dy = e.clientY - st.startY
-    if (!st.moved && Math.hypot(dx, dy) > 8) {
-      st.moved = true
-    }
-    if (st.moved) {
-      const btnSize = 64
-      const vw = window.innerWidth
-      const vh = window.innerHeight
-      const nx = Math.min(Math.max(8, st.origX + dx), vw - btnSize - 8)
-      const ny = Math.min(Math.max(68, st.origY + dy), vh - 96)
-      setDragXY({ x: nx, y: ny })
-    }
-  }
+    const onWinMove = (ev: PointerEvent) => {
+      const st = dragRef.current
+      if (!st || st.pointerId !== ev.pointerId) return
+      const dx = ev.clientX - st.startX
+      const dy = ev.clientY - st.startY
+      const dist = Math.hypot(dx, dy)
+      if (dist > st.maxTravel) st.maxTravel = dist
 
-  function onBtnPointerUp() {
-    const st = dragRef.current
-    dragRef.current = null
-    if (!st) return
-    if (!st.moved) {
-      setDragXY(null)
+      if (!st.moved && st.maxTravel > 10) {
+        st.moved = true
+        setIsDragging(true)
+      }
+
+      if (st.moved) {
+        const vw = window.innerWidth
+        const vh = window.innerHeight
+        const nx = Math.min(Math.max(8, st.origX + dx), vw - ORB_SIZE - 8)
+        const ny = Math.min(Math.max(68, st.origY + dy), vh - 96)
+
+        const tNow = performance.now()
+        const dt = Math.max(0.004, (tNow - st.lastT) / 1000)
+        if (dt < 0.12) {
+          st.vx = Math.max(-1400, Math.min(1400, (ev.clientX - st.lastX) / dt))
+          st.vy = Math.max(-1400, Math.min(1400, (ev.clientY - st.lastY) / dt))
+        }
+        st.lastX = ev.clientX
+        st.lastY = ev.clientY
+        st.lastT = tNow
+
+        springRef.current.x = nx
+        springRef.current.y = ny
+        applyOrbTransform(nx, ny, 1.07)
+      }
+    }
+
+    const finishPassive = (ev: PointerEvent, cancelled: boolean) => {
+      const st = dragRef.current
+      if (!st || st.pointerId !== ev.pointerId) return
+      dragCleanupRef.current?.()
+      dragCleanupRef.current = null
+      dragRef.current = null
+      springRef.current.dragging = false
+      setIsDragging(false)
+
+      if (cancelled || st.moved || st.maxTravel > 10) {
+        suppressClickUntilRef.current = Date.now() + 280
+        const vw = window.innerWidth
+        const spCur = springRef.current
+        const side: 'left' | 'right' = spCur.x + ORB_SIZE / 2 < vw / 2 ? 'left' : 'right'
+        const targetX = getDockedX(side)
+        const targetY = clampYVal(spCur.y + st.vy * 0.045)
+        const next = { side, y: targetY }
+        setPos(next)
+        try {
+          localStorage.setItem(POS_KEY, JSON.stringify(next))
+        } catch {}
+        runSpringTo(targetX, targetY, st.vx * 0.45, st.vy * 0.45)
+        if (!cancelled) playSound('tap')
+        return
+      }
+
+      if (Date.now() < suppressClickUntilRef.current) return
+      playSound('pop')
       if (minimized) {
         setMinimized(false)
         setOpen(true)
       } else {
         setOpen(o => !o)
       }
-      return
     }
-    if (dragXY) {
-      const vw = window.innerWidth
-      const side: 'left' | 'right' = dragXY.x + 32 < vw / 2 ? 'left' : 'right'
-      const next = { side, y: dragXY.y }
-      setPos(next)
-      try {
-        localStorage.setItem(POS_KEY, JSON.stringify(next))
-      } catch {}
+
+    const onWinUp = (ev: PointerEvent) => finishPassive(ev, false)
+    const onWinCancel = (ev: PointerEvent) => finishPassive(ev, true)
+
+    window.addEventListener('pointermove', onWinMove, { passive: true })
+    window.addEventListener('pointerup', onWinUp, { passive: true })
+    window.addEventListener('pointercancel', onWinCancel, { passive: true })
+
+    dragCleanupRef.current = () => {
+      window.removeEventListener('pointermove', onWinMove)
+      window.removeEventListener('pointerup', onWinUp)
+      window.removeEventListener('pointercancel', onWinCancel)
     }
-    setDragXY(null)
   }
 
   function speakText(text: string) {
@@ -297,23 +681,72 @@ export default function FloatingAssistant({
     setMessages([])
     setDrawer('none')
     setErrMsg('')
+    setConfirmClearCurrent(false)
   }
 
   async function openConversation(c: AiConversation) {
     setActiveConvId(c.id)
     setDrawer('none')
+    setConfirmClearCurrent(false)
     const msgs = await loadMessages(supabase, user, c.id)
     setMessages(msgs)
   }
 
   async function removeConversation(c: AiConversation, e: React.MouseEvent) {
     e.stopPropagation()
-    await deleteConversation(supabase, user, c.id)
+    const res = await deleteConversation(supabase, user, c.id)
+    if (!res.ok) {
+      playSound('error')
+      setErrMsg(res.error || 'কথোপকথন মুছে ফেলা যায়নি।')
+      return
+    }
+    playSound('delete')
+    setConfirmDeleteId(null)
     setConvs(prev => prev.filter(x => x.id !== c.id))
     if (activeConvId === c.id) {
       setActiveConvId(null)
       setMessages([])
     }
+  }
+
+  async function removeCurrentConversation() {
+    if (activeConvId) {
+      const res = await deleteConversation(supabase, user, activeConvId)
+      if (!res.ok) {
+        playSound('error')
+        setErrMsg(res.error || 'বর্তমান কথোপকথন মুছে ফেলা যায়নি।')
+        return
+      }
+      setConvs(prev => prev.filter(x => x.id !== activeConvId))
+    }
+    setActiveConvId(null)
+    setMessages([])
+    setConfirmClearCurrent(false)
+    playSound('delete')
+  }
+
+  async function removeAllHistory() {
+    const res = await deleteAllConversations(supabase, user)
+    if (!res.ok) {
+      playSound('error')
+      setErrMsg(res.error || 'সব চ্যাট হিস্ট্রি মুছে ফেলা যায়নি।')
+      return
+    }
+    setConvs([])
+    setActiveConvId(null)
+    setMessages([])
+    setConfirmClearAll(false)
+    setConfirmClearCurrent(false)
+    setConfirmDeleteId(null)
+    playSound('delete')
+  }
+
+  async function removeOneMessage(msgId: string) {
+    if (activeConvId) {
+      await deleteSingleMessage(supabase, user, activeConvId, msgId)
+    }
+    setMessages(prev => prev.filter(m => m.id !== msgId))
+    playSound('delete')
   }
 
   async function handleSend(overrideText?: string) {
@@ -323,10 +756,12 @@ export default function FloatingAssistant({
 
     setErrMsg('')
     if (!online) {
+      playSound('error')
       setErrMsg('আপনি বর্তমানে অফলাইনে আছেন। ইন্টারনেট সংযোগ চালু করুন।')
       return
     }
 
+    playSound('send')
     const userText = text || 'এই ছবিটি বিশ্লেষণ করে তথ্য দাও।'
     const currentAttach = attachedImg
     if (overrideText === undefined) setInput('')
@@ -390,8 +825,10 @@ export default function FloatingAssistant({
       }
 
       setMessages(prev => [...prev, savedAssistantMsg])
+      playSound('receive')
       if (res.reply) speakText(res.reply)
     } catch (err: any) {
+      playSound('error')
       const msg = err?.message || 'AI থেকে উত্তর আনতে সমস্যা হয়েছে।'
       setErrMsg(msg)
       const fallbackErr = await saveMessage(supabase, user, convId, {
@@ -421,17 +858,19 @@ export default function FloatingAssistant({
         m.id === msg.id ? { ...m, action_status: result.ok ? 'executed' : 'failed' } : m
       )
     )
+    playSound(result.ok ? 'success' : 'error')
 
     if (activeConvId) {
       const replyMsg = await saveMessage(supabase, user, activeConvId, {
         role: 'assistant',
-        content: result.ok ? `✓ ${result.message}` : `✕ ${result.message}`,
+        content: result.ok ? `সফল: ${result.message}` : `ব্যর্থ: ${result.message}`,
       })
       setMessages(prev => [...prev, replyMsg])
     }
   }
 
   async function handleCancelAction(msg: AiMessage) {
+    playSound('tap')
     setMessages(prev =>
       prev.map(m => (m.id === msg.id ? { ...m, action_status: 'cancelled' } : m))
     )
@@ -444,23 +883,6 @@ export default function FloatingAssistant({
     }
   }
 
-  // Dynamic button placement style
-  const btnStyle: React.CSSProperties = dragXY
-    ? {
-        position: 'fixed',
-        left: dragXY.x,
-        top: dragXY.y,
-        zIndex: 55,
-        touchAction: 'none',
-      }
-    : {
-        position: 'fixed',
-        top: pos.y,
-        ...(pos.side === 'right' ? { right: 14 } : { left: 14 }),
-        zIndex: 55,
-        touchAction: 'none',
-      }
-
   const displayName = member?.full_name || user?.email?.split('@')[0] || ''
 
   return (
@@ -470,19 +892,46 @@ export default function FloatingAssistant({
           0%, 100% { box-shadow: 0 8px 24px -4px rgba(8,122,67,.48), 0 0 0 0 rgba(16,185,129,.42); }
           50% { box-shadow: 0 10px 30px -2px rgba(2,132,199,.52), 0 0 0 8px rgba(16,185,129,0); }
         }
-        .msai-orb { animation: msai-pulse 3s ease-in-out infinite; }
+        @keyframes msai-entry {
+          0% { opacity: 0; scale: 0.72; translate: 0 18px; }
+          70% { opacity: 1; scale: 1.05; translate: 0 -2px; }
+          100% { opacity: 1; scale: 1; translate: 0 0; }
+        }
+        @keyframes msai-panel-entry {
+          from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
+          to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        }
+        .msai-orb {
+          animation: msai-entry .48s cubic-bezier(.22,1,.36,1) both, msai-pulse 3s ease-in-out .5s infinite;
+          will-change: transform;
+        }
+        .msai-panel-enter {
+          animation: msai-panel-entry .24s cubic-bezier(.16,1,.3,1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .msai-orb, .msai-panel-enter { animation: none; }
+        }
       `}</style>
 
-      {/* Always-present Draggable Floating Button (cannot be permanently disabled) */}
+      {/* Always-present Spring-Physics Draggable Floating Button */}
       {(!open || minimized) && (
         <button
+          ref={orbRef}
           type="button"
-          style={btnStyle}
+          style={{
+            position: 'fixed',
+            left: 0,
+            top: 0,
+            transform: `translate3d(${springRef.current.x}px, ${springRef.current.y}px, 0)`,
+            zIndex: 55,
+            touchAction: 'none',
+          }}
           onPointerDown={onBtnPointerDown}
-          onPointerMove={onBtnPointerMove}
-          onPointerUp={onBtnPointerUp}
           aria-label="মানবসেবা AI খুলুন বা সরান"
-          className="msai-orb group select-none flex flex-col items-center justify-center w-16 h-16 rounded-full bg-white dark:bg-slate-900 border-2 border-emerald-500/70 shadow-2xl transition-transform active:scale-95 cursor-grab active:cursor-grabbing"
+          className={
+            'msai-orb group select-none flex flex-col items-center justify-center w-16 h-16 rounded-full bg-white dark:bg-slate-900 border-2 border-emerald-500/70 shadow-2xl ' +
+            (isDragging ? 'cursor-grabbing ring-4 ring-emerald-400/40' : 'cursor-grab hover:brightness-105')
+          }
         >
           <ManobsebaLogo size={36} />
           <span className="mt-0.5 px-1.5 py-[1px] rounded-full text-[9px] font-bold leading-none bg-emerald-700 text-white whitespace-nowrap shadow">
@@ -494,12 +943,12 @@ export default function FloatingAssistant({
       {/* Minimized Quick Pill */}
       {open && minimized && (
         <div
-          className="fixed bottom-24 right-4 z-50 flex items-center gap-2 rounded-full px-3.5 py-2 shadow-xl border border-emerald-500/40 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+          className="msai-panel-enter fixed bottom-24 right-4 z-50 flex items-center gap-2 rounded-full px-3.5 py-2 shadow-xl border border-emerald-500/40 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
           style={{ maxWidth: 'calc(100vw - 96px)' }}
         >
           <button
             type="button"
-            onClick={() => setMinimized(false)}
+            onClick={() => { playSound('pop'); setMinimized(false) }}
             className="flex items-center gap-2 text-xs font-bold"
           >
             <ManobsebaLogo size={22} />
@@ -508,6 +957,7 @@ export default function FloatingAssistant({
           <button
             type="button"
             onClick={() => {
+              playSound('tap')
               setMinimized(false)
               setOpen(false)
             }}
@@ -519,9 +969,11 @@ export default function FloatingAssistant({
         </div>
       )}
 
-      {/* Gemini-Style Full Chat Interface */}
-      {open && !minimized && (
+      {/* Gemini-Style Full Chat Interface (Spring-Physics Open & Close) */}
+      {panelMounted && (
         <div
+          ref={panelRef}
+          style={{ willChange: 'transform, opacity' }}
           className={
             'fixed inset-0 sm:inset-auto sm:right-5 sm:bottom-5 sm:w-[430px] sm:h-[660px] sm:max-h-[88vh] sm:rounded-3xl z-50 flex flex-col overflow-hidden shadow-2xl border ' +
             (dark
@@ -532,18 +984,18 @@ export default function FloatingAssistant({
           {/* Top Bar */}
           <div
             className={
-              'flex items-center justify-between gap-2 px-3.5 py-2.5 border-b shrink-0 ' +
+              'flex items-center justify-between gap-1.5 px-2.5 sm:px-3.5 py-2.5 border-b shrink-0 ' +
               (dark ? 'bg-[#131922] border-slate-800' : 'bg-white border-slate-200')
             }
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <ManobsebaLogo size={34} />
+            <div className="flex items-center gap-2 min-w-0">
+              <ManobsebaLogo size={32} />
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <h2 className="font-bold text-sm truncate">মানবসেবা AI</h2>
+                  <h2 className="font-bold text-[13px] sm:text-sm whitespace-nowrap">মানবসেবা AI</h2>
                   <span
                     className={
-                      'inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ' +
+                      'inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 ' +
                       (online
                         ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                         : 'bg-rose-500/15 text-rose-600 dark:text-rose-400')
@@ -557,62 +1009,94 @@ export default function FloatingAssistant({
                     {online ? 'অনলাইন' : 'অফলাইন'}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">
                   {settings?.org_name || 'মানবসেবা ফাউন্ডেশন'} · স্মার্ট সহকারী
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-0.5 shrink-0">
+              {(messages.length > 0 || activeConvId) && (
+                confirmClearCurrent ? (
+                  <div className="flex items-center gap-1 mr-1 text-[11px] bg-rose-500/10 border border-rose-500/30 rounded-full px-2 py-0.5">
+                    <span className="text-rose-600 font-semibold">মুছবেন?</span>
+                    <button
+                      type="button"
+                      onClick={removeCurrentConversation}
+                      className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white font-bold"
+                    >
+                      হ্যাঁ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClearCurrent(false)}
+                      className="px-1.5 py-0.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold"
+                    >
+                      না
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => { playSound('tap'); setConfirmClearCurrent(true) }}
+                    title="চ্যাট ডিলিট"
+                    aria-label="চ্যাট ডিলিট"
+                    className="h-8 px-2 rounded-full flex items-center gap-1 hover:bg-rose-100 dark:hover:bg-rose-950 text-rose-600 text-[11px] font-bold"
+                  >
+                    <Trash2 size={14} />
+                    <span className="hidden sm:inline">চ্যাট ডিলিট</span>
+                  </button>
+                )
+              )}
               <button
                 type="button"
-                onClick={startNewChat}
+                onClick={() => { playSound('tap'); startNewChat() }}
                 title="নতুন চ্যাট"
-                className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800"
               >
-                <Plus size={18} />
+                <Plus size={17} />
               </button>
               <button
                 type="button"
-                onClick={() => setDrawer(d => (d === 'history' ? 'none' : 'history'))}
+                onClick={() => { playSound('tap'); setDrawer(d => (d === 'history' ? 'none' : 'history')) }}
                 title="চ্যাট হিস্ট্রি"
                 className={
-                  'w-9 h-9 rounded-full flex items-center justify-center ' +
+                  'w-8 h-8 rounded-full flex items-center justify-center ' +
                   (drawer === 'history'
                     ? 'bg-emerald-600 text-white'
                     : 'hover:bg-slate-100 dark:hover:bg-slate-800')
                 }
               >
-                <History size={18} />
+                <History size={17} />
               </button>
               <button
                 type="button"
-                onClick={() => setDrawer(d => (d === 'settings' ? 'none' : 'settings'))}
+                onClick={() => { playSound('tap'); setDrawer(d => (d === 'settings' ? 'none' : 'settings')) }}
                 title="সেটিংস"
                 className={
-                  'w-9 h-9 rounded-full flex items-center justify-center ' +
+                  'w-8 h-8 rounded-full flex items-center justify-center ' +
                   (drawer === 'settings'
                     ? 'bg-emerald-600 text-white'
                     : 'hover:bg-slate-100 dark:hover:bg-slate-800')
                 }
               >
-                <Settings size={18} />
+                <Settings size={17} />
               </button>
               <button
                 type="button"
-                onClick={() => setMinimized(true)}
+                onClick={() => { playSound('pop'); setMinimized(true) }}
                 title="ছোট করুন"
-                className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800"
               >
-                <Minimize2 size={16} />
+                <Minimize2 size={15} />
               </button>
               <button
                 type="button"
-                onClick={() => setOpen(false)}
+                onClick={() => { playSound('pop'); setOpen(false) }}
                 title="বন্ধ করুন"
-                className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-rose-100 dark:hover:bg-rose-950 text-rose-600"
+                className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-rose-100 dark:hover:bg-rose-950 text-rose-600"
               >
-                <X size={18} />
+                <X size={17} />
               </button>
             </div>
           </div>
@@ -647,19 +1131,53 @@ export default function FloatingAssistant({
           {drawer === 'history' && (
             <div
               className={
-                'border-b max-h-64 overflow-y-auto p-3 space-y-2 shrink-0 ' +
+                'border-b max-h-72 overflow-y-auto p-3 space-y-2 shrink-0 ' +
                 (dark ? 'bg-[#121822] border-slate-800' : 'bg-white border-slate-200')
               }
             >
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-bold text-slate-500">পূর্বের কথোপকথন</p>
-                <button
-                  type="button"
-                  onClick={startNewChat}
-                  className="text-xs font-semibold text-emerald-600 hover:underline"
-                >
-                  + নতুন চ্যাট
-                </button>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                  চ্যাট হিস্ট্রি ({convs.length}টি)
+                </p>
+                <div className="flex items-center gap-2.5">
+                  {convs.length > 0 && (
+                    confirmClearAll ? (
+                      <span className="inline-flex items-center gap-1 text-[11px]">
+                        <span className="text-rose-600 font-semibold">সব মুছবেন?</span>
+                        <button
+                          type="button"
+                          onClick={removeAllHistory}
+                          className="px-2 py-0.5 rounded bg-rose-600 text-white font-bold"
+                        >
+                          হ্যাঁ
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearAll(false)}
+                          className="px-2 py-0.5 rounded border font-semibold"
+                        >
+                          না
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => { playSound('tap'); setConfirmClearAll(true) }}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:underline"
+                      >
+                        <Trash2 size={12} />
+                        <span>সব মুছুন</span>
+                      </button>
+                    )
+                  )}
+                  <button
+                    type="button"
+                    onClick={startNewChat}
+                    className="text-xs font-semibold text-emerald-600 hover:underline"
+                  >
+                    + নতুন চ্যাট
+                  </button>
+                </div>
               </div>
               {convs.length === 0 ? (
                 <p className="text-xs text-slate-400 py-3 text-center">এখনও কোনো চ্যাট হিস্ট্রি নেই</p>
@@ -672,18 +1190,47 @@ export default function FloatingAssistant({
                       'flex items-center justify-between gap-2 px-3 py-2 rounded-xl cursor-pointer text-xs border ' +
                       (activeConvId === c.id
                         ? 'border-emerald-500 bg-emerald-500/10 font-semibold'
-                        : 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-800')
+                        : 'border-slate-200/70 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800')
                     }
                   >
-                    <span className="truncate">{c.title}</span>
-                    <button
-                      type="button"
-                      onClick={e => removeConversation(c, e)}
-                      className="text-slate-400 hover:text-rose-500 p-1 shrink-0"
-                      aria-label="মুছুন"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{c.title}</p>
+                      <p className="text-[10px] text-slate-400 truncate">
+                        {fmtDT(c.updated_at || c.created_at)}
+                      </p>
+                    </div>
+                    {confirmDeleteId === c.id ? (
+                      <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={e => removeConversation(c, e)}
+                          className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold"
+                        >
+                          মুছুন
+                        </button>
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); setConfirmDeleteId(null) }}
+                          className="px-2 py-1 rounded-lg border text-[10px]"
+                        >
+                          বাতিল
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={e => {
+                          e.stopPropagation()
+                          playSound('tap')
+                          setConfirmDeleteId(c.id)
+                        }}
+                        className="inline-flex items-center gap-1 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 px-2 py-1 rounded-lg shrink-0 text-[10px] font-bold"
+                        aria-label="চ্যাট ডিলিট"
+                      >
+                        <Trash2 size={13} />
+                        <span>চ্যাট ডিলিট</span>
+                      </button>
+                    )}
                   </div>
                 ))
               )}
@@ -699,10 +1246,26 @@ export default function FloatingAssistant({
             >
               <p className="font-bold text-sm">মানবসেবা AI সেটিংস</p>
               <div className="flex items-center justify-between">
+                <span>অ্যাপ ও AI সাউন্ড ইফেক্ট</span>
+                <button
+                  type="button"
+                  onClick={() => setSoundEnabled(!soundOn)}
+                  className={
+                    'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-semibold ' +
+                    (soundOn
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200')
+                  }
+                >
+                  {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                  <span>{soundOn ? 'চালু' : 'বন্ধ'}</span>
+                </button>
+              </div>
+              <div className="flex items-center justify-between">
                 <span>AI উত্তর ভয়েস (বাংলা/ইংরেজি পড়া)</span>
                 <button
                   type="button"
-                  onClick={() => setVoiceSpeak(v => !v)}
+                  onClick={() => { playSound('toggle'); setVoiceSpeak(v => !v) }}
                   className={
                     'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-semibold ' +
                     (voiceSpeak
@@ -740,6 +1303,21 @@ export default function FloatingAssistant({
                   ))}
                 </div>
               </div>
+              <div className="flex items-center justify-between">
+                <span>নোটিশ টিকার (টিঙ্কার)</span>
+                <button
+                  type="button"
+                  onClick={() => setUserFeaturePref('notice_ticker', !tickerOn)}
+                  className={
+                    'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-semibold ' +
+                    (tickerOn
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200')
+                  }
+                >
+                  <span>{tickerOn ? 'চালু' : 'বন্ধ'}</span>
+                </button>
+              </div>
               <div className="flex items-center justify-between text-[11px] text-slate-500">
                 <span>সার্ভার AI ইঞ্জিন:</span>
                 <span className={aiReady ? 'text-emerald-600 font-semibold' : 'text-amber-600 font-semibold'}>
@@ -749,6 +1327,16 @@ export default function FloatingAssistant({
                       ? 'Gemini 4 Hydrogen সংযুক্ত'
                       : 'GEMINI_API_KEY প্রয়োজন'}
                 </span>
+              </div>
+              <div className="pt-1 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <span className="text-[11px] text-slate-500">ভাসমান AI বাটন বন্ধ রাখতে চান?</span>
+                <button
+                  type="button"
+                  onClick={() => setUserFeaturePref('ai_assistant', false)}
+                  className="text-[11px] font-semibold text-rose-600 hover:underline"
+                >
+                  বাটন লুকান
+                </button>
               </div>
             </div>
           )}
@@ -794,13 +1382,13 @@ export default function FloatingAssistant({
               messages.map(m => (
                 <div
                   key={m.id}
-                  className={'flex flex-col ' + (m.role === 'user' ? 'items-end' : 'items-start')}
+                  className={'group flex flex-col ' + (m.role === 'user' ? 'items-end' : 'items-start')}
                 >
                   <div
                     className={
-                      'max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ' +
+                      'max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ' +
                       (m.role === 'user'
-                        ? 'text-white rounded-br-sm'
+                        ? 'text-white rounded-br-sm whitespace-pre-wrap'
                         : dark
                           ? 'bg-[#161e29] text-slate-100 border border-slate-800 rounded-bl-sm'
                           : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm shadow-xs')
@@ -813,7 +1401,18 @@ export default function FloatingAssistant({
                         <span>{m.attachments.map(a => a.name).join(', ')}</span>
                       </div>
                     )}
-                    {m.content}
+                    {m.role === 'assistant' ? <FormattedAiReply text={m.content} /> : m.content}
+                    <div className="flex justify-end mt-1 opacity-55 group-hover:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={() => removeOneMessage(m.id)}
+                        title="বার্তাটি মুছুন"
+                        aria-label="বার্তাটি মুছুন"
+                        className="p-0.5 rounded hover:bg-black/10"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Action Proposal Confirmation Card */}
@@ -956,9 +1555,10 @@ export default function FloatingAssistant({
                 <button
                   type="button"
                   onClick={() => setAttachedImg(null)}
-                  className="text-rose-500 font-bold"
+                  className="text-rose-500 p-1 rounded-full hover:bg-rose-500/10"
+                  aria-label="ছবি সরান"
                 >
-                  ✕
+                  <X size={14} />
                 </button>
               </div>
             )}

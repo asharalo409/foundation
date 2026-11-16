@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Download, Printer } from 'lucide-react'
 import { fmtDT } from './time'
 import { ReceiptBtn } from './Receipt'
 import BulkImport from './BulkImport'
@@ -6,6 +7,8 @@ import FeePlan from './FeePlan'
 import Sections from './Sections'
 import MonthlyReport from './MonthlyReport'
 import { feeFor } from './feeRate'
+import { exportCsv, exportPdf } from './exportUtils'
+import { playSound } from './sound'
 import { Avatar, Badge, Table, THead, TBody, TR, TH, TD } from './UI'
 
 const input =
@@ -44,6 +47,7 @@ export default function Finance({ supabase, canEdit, isAdmin, member, settings }
   const [sheetIn, setSheetIn] = useState('')
   const [feeIn, setFeeIn] = useState('')
   const [fyr, setFyr] = useState(0)
+  const [expMsg, setExpMsg] = useState('')
 
   async function load() {
     const [f, d, e, fe, p, s] = await Promise.all([
@@ -119,6 +123,96 @@ export default function Finance({ supabase, canEdit, isAdmin, member, settings }
   async function saveSetting(patch: any) {
     await supabase.from('settings').update(patch).eq('id', 1)
     load()
+  }
+
+  function buildExportPayload() {
+    const filterLabel = `${year === 'all' ? 'সব বছর' : year} · ${month === 'all' ? 'সব মাস' : MONTHS[Number(month) - 1]} · ${fundF === 'all' ? 'সব খাত' : fundName(fundF)}`
+    if (view === 'exp') {
+      return {
+        filename: `manobseba-expenses-${today()}`,
+        title: 'খরচ ও ভাউচার বিবরণী',
+        subtitle: filterLabel,
+        headers: ['ভাউচার', 'ধরন', 'বিবরণ', 'খাত', 'পরিমাণ (টাকা)', 'অনুমোদক', 'তারিখ'],
+        rows: expF.map(x => [
+          x.voucher_no || '-',
+          x.category || 'খরচ',
+          x.description || '-',
+          fundName(x.fund_id),
+          Number(x.amount || 0),
+          personOf(x.approved_by)?.full_name || '-',
+          x.spent_on || '-',
+        ]),
+        summaryLines: [`মোট ব্যয় (${filterLabel}): ${taka(sum(outF))}`, `সর্বমোট উদ্বৃত্ত: ${taka(sum(incomes) - sum(outs))}`],
+      }
+    }
+    if (view === 'mem') {
+      return {
+        filename: `manobseba-member-fees-${feeYear}`,
+        title: `সদস্যদের অনুদান ও মাসিক ফি (${feeYear})`,
+        subtitle: `বছর: ${feeYear}`,
+        headers: ['সদস্য', 'আইডি', 'মোট দান (টাকা)', `পরিশোধিত ফি (${feeYear})`],
+        rows: people.map(p => {
+          const n = fees.filter(f => f.member_id === p.id && f.year === feeYear && f.status === 'paid').length
+          return [
+            p.full_name || '-',
+            p.member_code || '-',
+            sum(don.filter(d => d.member_id === p.id)),
+            `${n}/12`,
+          ]
+        }),
+        summaryLines: [`মোট সদস্য: ${people.length.toLocaleString('bn-BD')} জন`],
+      }
+    }
+    return {
+      filename: `manobseba-donations-${today()}`,
+      title: 'অনুদান ও আয় বিবরণী',
+      subtitle: filterLabel,
+      headers: ['রসিদ', 'দাতা', 'খাত', 'পরিমাণ (টাকা)', 'মাধ্যম', 'ট্রানজেকশন', 'তারিখ'],
+      rows: donF.map(d => {
+        const p = personOf(d.member_id)
+        const nm = p?.full_name || d.donor_name || 'নামহীন দাতা'
+        return [
+          d.receipt_no || '-',
+          nm,
+          fundName(d.fund_id),
+          Number(d.amount || 0),
+          d.method || '-',
+          d.trx_id || '-',
+          dDate(d),
+        ]
+      }),
+      summaryLines: [
+        `নির্বাচিত আয় (অনুদান+ফি): ${taka(sum(inF))}`,
+        `নির্বাচিত ব্যয়: ${taka(sum(outF))}`,
+        `সর্বমোট উদ্বৃত্ত: ${taka(sum(incomes) - sum(outs))}`,
+      ],
+    }
+  }
+
+  function handleExport(kind: 'csv' | 'pdf') {
+    const p = buildExportPayload()
+    if (!p.rows.length) {
+      playSound('error')
+      setExpMsg('রপ্তানি করার মতো কোনো রেকর্ড পাওয়া যায়নি।')
+      setTimeout(() => setExpMsg(''), 3000)
+      return
+    }
+    playSound('success')
+    if (kind === 'csv') {
+      exportCsv(p.filename, p.headers, p.rows)
+      setExpMsg('CSV ফাইল ডাউনলোড হয়েছে।')
+    } else {
+      exportPdf({
+        title: p.title,
+        subtitle: p.subtitle,
+        headers: p.headers,
+        rows: p.rows,
+        orgName: settings?.org_name || 'মানবসেবা ফাউন্ডেশন',
+        summaryLines: p.summaryLines,
+      })
+      setExpMsg('PDF / প্রিন্ট ডায়ালগ খোলা হয়েছে।')
+    }
+    setTimeout(() => setExpMsg(''), 3000)
   }
 
   const tabs = [['don', 'অনুদান'], ['exp', 'খরচ'], ['mem', 'সদস্য'], ['cat', 'চাঁদার ক্যাটাগরি'],
@@ -235,6 +329,34 @@ export default function Finance({ supabase, canEdit, isAdmin, member, settings }
         <BulkImport supabase={supabase} funds={funds} don={don} exp={exp} member={member}
           onDone={(close: boolean) => { if (close) setForm(null); load() }} onCancel={() => setForm(null)} />
       )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-white rounded-xl p-3 shadow-sm border border-slate-200/80">
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-slate-700">আর্থিক প্রতিবেদন ডাউনলোড</p>
+          <p className="text-[11px] text-slate-500">
+            {view === 'exp' ? 'খরচের তালিকা' : view === 'mem' ? 'সদস্য ফি খতিয়ান' : 'অনুদানের তালিকা'} রপ্তানি করুন
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => handleExport('csv')}
+            className="min-h-[40px] px-3 py-1.5 rounded-xl border border-emerald-600 text-emerald-700 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-emerald-50"
+          >
+            <Download size={14} />
+            <span>CSV ডাউনলোড</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExport('pdf')}
+            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-emerald-800"
+          >
+            <Printer size={14} />
+            <span>PDF / প্রিন্ট</span>
+          </button>
+        </div>
+      </div>
+      {expMsg && <p className="text-xs text-center font-semibold text-emerald-700">{expMsg}</p>}
 
       <Sections tabs={tabs} value={view} onChange={setView} />
 

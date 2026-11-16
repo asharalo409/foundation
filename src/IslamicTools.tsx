@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Check, X } from 'lucide-react'
 import { qiblaBearing, bnDigits } from './prayer'
 import type { Loc } from './prayer'
 
@@ -232,10 +233,12 @@ export function Amol() {
             <button onClick={() => toggle(it)}
               className={'w-7 h-7 rounded-lg border-2 flex items-center justify-center text-white shrink-0 ' +
                 (done.includes(it) ? 'bg-green-600 border-green-600' : 'border-gray-300')}>
-              {done.includes(it) ? '✓' : ''}
+              {done.includes(it) ? <Check size={15} strokeWidth={3} /> : null}
             </button>
             <span className={'flex-1 text-sm ' + (done.includes(it) ? 'line-through text-gray-400' : '')}>{it}</span>
-            <button className="text-gray-300" onClick={() => removeItem(it)}>✕</button>
+            <button type="button" aria-label="মুছুন" className="text-gray-400 hover:text-rose-500 p-1" onClick={() => removeItem(it)}>
+              <X size={16} />
+            </button>
           </div>
         ))}
         <div className="flex gap-2 p-3 border-t">

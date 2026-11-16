@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { X } from 'lucide-react'
 import { GROUPS } from './menu'
 import { Ico } from './Icons'
 import { t } from './i18n'
@@ -52,7 +53,9 @@ export default function Sidebar({ open, onClose, items, cur, go, color, settings
             </div>
           )}
           <p className="font-bold flex-1 min-w-0 truncate">{settings?.org_name || '...'}</p>
-          <button className="text-xl text-gray-400" onClick={onClose}>✕</button>
+          <button type="button" aria-label="বন্ধ করুন" className="text-gray-400 p-1.5 rounded-full hover:bg-gray-100" onClick={onClose}>
+            <X size={20} />
+          </button>
         </div>
 
         <div className="p-2">

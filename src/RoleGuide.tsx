@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 
 const ROWS: [string, string][] = [
   ['অ্যাডমিন', 'সব কিছু: সদস্য, পদবী, সেটিংস, আয়-ব্যয়, নোটিশ, প্রকল্প, ম্যাপ, রিপোর্ট যাচাই, ইভেন্ট'],
@@ -17,7 +18,7 @@ export default function RoleGuide() {
     <div className="bg-white rounded-xl p-3 shadow-sm space-y-2">
       <button className="w-full flex justify-between items-center" onClick={() => setOpen(!open)}>
         <b className="text-sm">কার কী বদলানোর ক্ষমতা আছে</b>
-        <span className="text-gray-400">{open ? '▲' : '▼'}</span>
+        <span className="text-gray-400">{open ? <ChevronUp size={17} /> : <ChevronDown size={17} />}</span>
       </button>
       {open && (
         <div className="space-y-2">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Play, X } from 'lucide-react'
 
 type M = { kind: 'iframe' | 'video' | 'image'; src: string; url: string }
 
@@ -88,8 +89,12 @@ export default function MediaHost() {
   return (
     <div className="fixed inset-0 z-[60] bg-black/90 flex flex-col" onClick={() => setM(null)}>
       <div className="flex justify-between items-center p-3 text-white" onClick={e => e.stopPropagation()}>
-        <span className="text-sm">▶ অ্যাপের ভেতরে দেখছেন</span>
-        <button className="text-2xl px-2" onClick={() => setM(null)}>✕</button>
+        <span className="text-sm inline-flex items-center gap-1.5">
+          <Play size={14} fill="currentColor" /> অ্যাপের ভেতরে দেখছেন
+        </span>
+        <button type="button" aria-label="বন্ধ করুন" className="p-1.5 rounded-full hover:bg-white/10" onClick={() => setM(null)}>
+          <X size={22} />
+        </button>
       </div>
 
       <div className="flex-1 flex items-center justify-center p-2 overflow-auto"

@@ -308,7 +308,7 @@ export default function Quran({ accent, onExit }: { accent: string; onExit: () =
           )}
           {err && <p className="text-sm text-red-600">{err}</p>}
           <p className="text-[11px] text-gray-400">
-            তিলাওয়াত শুনতে (▶) ইন্টারনেট লাগবে, অডিও ফোনে জমা হয় না।
+            তিলাওয়াত শুনতে (প্লে বাটন) ইন্টারনেট লাগবে, অডিও ফোনে জমা হয় না।
           </p>
         </div>
       </div>

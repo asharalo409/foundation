@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
 
 // দানের রসিদ ও দাতা সম্মাননা সনদ: ক্যানভাসে ছবি আঁকা হয়, তারপর শেয়ার বা সেভ করা যায়।
 // ব্যবহার: <ReceiptBtn supabase={supabase} d={donationRow} fund="খাতের নাম" donor="দাতার নাম" settings={settings} />
@@ -325,7 +326,9 @@ function ReceiptModal({ supabase, d, fund, donor, settings, onClose }: any) {
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <b>রসিদ ও সম্মাননা সনদ</b>
-          <button type="button" onClick={onClose} aria-label="বন্ধ করুন" className="text-gray-500 text-xl leading-none px-2">✕</button>
+          <button type="button" onClick={onClose} aria-label="বন্ধ করুন" className="text-gray-500 p-1.5 rounded-full hover:bg-gray-100">
+            <X size={19} />
+          </button>
         </div>
         <div className="grid grid-cols-2 gap-2 text-sm font-semibold">
           <button type="button" className={tabCls(tab === 'receipt')} onClick={() => setTab('receipt')}>রসিদ</button>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Check } from 'lucide-react'
 import { fmtDT } from './time'
 
 const taka = (n: number) => '৳' + Number(n || 0).toLocaleString('bn-BD')
@@ -97,9 +98,9 @@ export default function PayRequests({ supabase, member, onChange }: any) {
               {r.note && <p className="text-xs text-gray-500">"{r.note}"</p>}
               <p className="text-[11px] text-gray-400">জমার সময়: {fmtDT(r.created_at)}</p>
               <div className="flex flex-wrap gap-2 pt-1">
-                <button className="bg-green-700 text-white text-sm font-semibold rounded-lg px-3 py-1.5 disabled:opacity-50"
+                <button className="bg-green-700 text-white text-sm font-semibold rounded-lg px-3 py-1.5 inline-flex items-center gap-1 disabled:opacity-50"
                   disabled={busy === r.id} onClick={() => accept(r)}>
-                  ✓ গ্রহণ করুন
+                  <Check size={14} strokeWidth={2.5} /> গ্রহণ করুন
                 </button>
                 <button className="border border-red-300 text-red-600 text-sm rounded-lg px-3 py-1.5"
                   onClick={() => reject(r)}>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import PhotoPicker from './Upload'
 
 const input =
@@ -97,7 +98,7 @@ export default function ProfileEdit({ supabase, member, isAdmin, setMember }: an
       <button type="button" onClick={() => setOpen(true)} aria-expanded={false}
         className="w-full bg-white rounded-xl p-4 shadow-sm flex items-center justify-between text-left">
         <b>প্রোফাইল এডিট করুন</b>
-        <span className="text-gray-400">▼</span>
+        <ChevronDown size={18} className="text-gray-400" />
       </button>
     )
   }
@@ -107,7 +108,7 @@ export default function ProfileEdit({ supabase, member, isAdmin, setMember }: an
       <button type="button" onClick={() => setOpen(false)} aria-expanded={true}
         className="w-full flex items-center justify-between text-left">
         <h3 className="font-bold">প্রোফাইল সম্পাদনা</h3>
-        <span className="text-xs text-gray-500">বন্ধ করুন ▲</span>
+        <span className="text-xs text-gray-500 inline-flex items-center gap-1">বন্ধ করুন <ChevronUp size={15} /></span>
       </button>
       <p className="text-xs text-gray-500">
         আপনি নিজের প্রোফাইলের তথ্য বদলাতে পারবেন। পদবী, আইডি ও সদস্যপদ শুধু অ্যাডমিন বদলাতে পারে।

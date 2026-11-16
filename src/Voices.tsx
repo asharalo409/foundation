@@ -1,11 +1,23 @@
 import { useEffect, useState } from 'react'
+import { Check, ChevronDown, ChevronUp, Star, X } from 'lucide-react'
 import { fmtDT } from './time'
 
 const input =
   'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white outline-none focus:border-green-600'
 const LABELS = ['দাতা', 'সদস্য', 'স্বেচ্ছাসেবক', 'উপকারভোগী', 'শুভাকাঙ্ক্ষী']
 const MODS = ['admin', 'president', 'publicity']
-const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
+const Stars = ({ n, size = 13 }: { n: number; size?: number }) => (
+  <span className="inline-flex items-center gap-0.5" aria-label={`${n} / 5`}>
+    {[1, 2, 3, 4, 5].map(i => (
+      <Star
+        key={i}
+        size={size}
+        fill={i <= n ? '#f59e0b' : 'none'}
+        stroke={i <= n ? '#f59e0b' : '#cbd5e1'}
+      />
+    ))}
+  </span>
+)
 const bn = (n: number) => Number(n).toLocaleString('bn-BD')
 
 const CSS = `
@@ -37,7 +49,7 @@ function Card({ v, photo, wide }: { v: any; photo?: string; wide?: boolean }) {
   return (
     <div className="w3-card"
       style={{ width: wide ? '100%' : 160, padding: 12, borderRadius: 14, boxShadow: '0 6px 18px rgba(0,0,0,.18)' }}>
-      <div style={{ color: '#f59e0b', fontSize: 13, letterSpacing: 1 }}>{stars(v.rating)}</div>
+      <div><Stars n={v.rating} size={13} /></div>
       <p style={{
         fontSize: 12, lineHeight: 1.5, margin: '6px 0 8px',
         display: '-webkit-box', WebkitLineClamp: wide ? 8 : 5, WebkitBoxOrient: 'vertical', overflow: 'hidden',
@@ -145,7 +157,9 @@ export function VoiceModal({ supabase, member, onClose }: any) {
             <h3 className="font-bold text-lg">আপনার মতামত লিখুন</h3>
             <p className="text-xs text-gray-500">অনুমোদনের পর দেওয়ালে সবার সামনে দেখা যাবে।</p>
           </div>
-          <button className="text-xl" onClick={onClose}>✕</button>
+          <button type="button" aria-label="বন্ধ করুন" className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500" onClick={onClose}>
+            <X size={20} />
+          </button>
         </div>
 
         {done ? (
@@ -168,9 +182,8 @@ export function VoiceModal({ supabase, member, onClose }: any) {
             </select>
             <div className="flex items-center gap-1">
               {[1, 2, 3, 4, 5].map(n => (
-                <button key={n} onClick={() => set('rating', n)} className="text-3xl leading-none"
-                  style={{ color: n <= f.rating ? '#f59e0b' : '#d1d5db' }}>
-                  ★
+                <button key={n} type="button" onClick={() => set('rating', n)} className="p-0.5" aria-label={`${n} স্টার`}>
+                  <Star size={24} fill={n <= f.rating ? '#f59e0b' : 'none'} stroke={n <= f.rating ? '#f59e0b' : '#d1d5db'} />
                 </button>
               ))}
               <span className="text-xs text-gray-500 ml-2">{bn(f.rating)}/৫</span>
@@ -278,7 +291,7 @@ export function VoiceMod({ supabase, member }: any) {
         <b className="text-sm">মতামত যাচাই</b>
         <span className="flex items-center gap-2">
           {pending > 0 && <span className="bg-red-600 text-white text-xs rounded-full px-2 py-0.5">{bn(pending)}</span>}
-          <span className="text-gray-400">{open ? '▲' : '▼'}</span>
+          <span className="text-gray-400">{open ? <ChevronUp size={17} /> : <ChevronDown size={17} />}</span>
         </span>
       </button>
 
@@ -301,13 +314,15 @@ export function VoiceMod({ supabase, member }: any) {
                 <p className="font-bold text-sm">{r.name} <span className="text-xs font-normal text-gray-500">· {r.label}</span></p>
                 <span className="text-[11px] font-semibold" style={{ color: SL[r.status][1] }}>{SL[r.status][0]}</span>
               </div>
-              <p className="text-amber-500 text-sm">{stars(r.rating)}</p>
+              <div><Stars n={r.rating} size={14} /></div>
               <p className="text-sm text-gray-700 whitespace-pre-line">{r.body}</p>
               <p className="text-[10px] text-gray-400">{fmtDT(r.created_at)}{r.member_id ? ' · সদস্য' : ''}</p>
               <div className="flex gap-2 pt-1">
                 {r.status !== 'approved' && (
-                  <button className="bg-green-700 text-white text-xs font-semibold rounded-lg px-3 py-1.5"
-                    onClick={() => decide(r, 'approved')}>✓ প্রকাশ করুন</button>
+                  <button className="bg-green-700 text-white text-xs font-semibold rounded-lg px-3 py-1.5 inline-flex items-center gap-1"
+                    onClick={() => decide(r, 'approved')}>
+                    <Check size={13} strokeWidth={2.5} /> প্রকাশ করুন
+                  </button>
                 )}
                 {r.status === 'pending' && (
                   <button className="border border-red-300 text-red-600 text-xs rounded-lg px-3 py-1.5"

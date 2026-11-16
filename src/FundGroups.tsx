@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Send } from 'lucide-react'
 import { ROLES } from './Dashboard'
 import { fmtDT } from './time'
 import Sections from './Sections'
@@ -327,7 +328,9 @@ function Group({ supabase, member, fund, people, isMgr, rows, collected, spent, 
             <input className={input} placeholder="গ্রুপে বার্তা লিখুন..." value={text}
               onChange={e => setText(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') send() }} />
-            <button className="bg-green-700 text-white rounded-lg px-4 font-semibold" onClick={send}>➤</button>
+            <button type="button" aria-label="পাঠান" className="bg-green-700 text-white rounded-lg px-4 font-semibold flex items-center justify-center" onClick={send}>
+              <Send size={16} />
+            </button>
           </div>
         </div>
       )}

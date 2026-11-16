@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Ico } from './Icons'
 import './Icons2'
+import { playSound } from './sound'
 
 export type AlertRow = {
   id: string
@@ -94,6 +95,7 @@ export function useAlerts(supabase: any, user: any, logo?: string) {
         const a = p.new as AlertRow
         setList(l => (l.some(x => x.id === a.id) ? l : [a, ...l].slice(0, 60)))
         setBanner(a)
+        playSound(a.urgent || a.kind === 'blood' ? 'blood' : 'alert')
         try { navigator.vibrate?.(a.urgent ? [200, 100, 200, 100, 300] : [120]) } catch {}
         sysNotify(a, logoRef.current)
         window.dispatchEvent(new CustomEvent('alerts-new', { detail: a }))

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
   Eye, BadgeCheck, Receipt, TrendingUp, Droplet, PhoneCall, LifeBuoy, UserPlus, Mail,
-  Phone, Building2, MapPin, Clock, Users, AlertTriangle, Send,
+  Phone, MapPin, Clock, Users, AlertTriangle, Send, FolderKanban, HeartHandshake,
+  ChevronDown, ChevronUp, CalendarDays, ChevronRight,
 } from 'lucide-react'
 import { Social } from './Widgets'
 import { fmtDT } from './time'
@@ -13,8 +14,19 @@ import UrgentBoard from './UrgentBoard'
 import Committee from './Committee'
 import Transparency from './Transparency'
 import Journey from './Journey'
+import CollectionProgressBar from './CollectionProgressBar'
+import FoundationSummaryCard from './FoundationSummaryCard'
+import {
+  BloodRequestCard, BloodRequestDetailModal,
+  filterAndCleanupBloodRequests, isBloodManaged, toggleBloodManaged,
+} from './BloodSystem'
 import { Ico } from './Icons'
 import { Ic } from './UI'
+import { playSound } from './sound'
+import { feat } from './features'
+import HomeReliefMap from './HomeReliefMap'
+import RecentActivityFeed from './RecentActivityFeed'
+import NoticeReactions from './NoticeReactions'
 
 const bn = (n: number) => Number(n || 0).toLocaleString('bn-BD')
 const taka = (n: number) => '৳' + Math.round(n || 0).toLocaleString('bn-BD')
@@ -134,10 +146,33 @@ export default function Landing({ supabase, settings, user, onNav, member, child
   const [notices, setNotices] = useState<any[]>([])
   const [gallery, setGallery] = useState<any[]>([])
   const [blood, setBlood] = useState<any[]>([])
+  const [bloodFilter, setBloodFilter] = useState<'pending' | 'managed' | 'all'>('pending')
+  const [donorCounts, setDonorCounts] = useState<Record<string, number>>({})
+  const [selectedBlood, setSelectedBlood] = useState<any>(null)
   const [donate, setDonate] = useState<string | null>(null)
   const [form, setForm] = useState('')
   const [funds, setFunds] = useState<any[]>([])
+  const [recentDon, setRecentDon] = useState<any[]>([])
+  const [upcomingEvents, setUpcomingEvents] = useState<any[]>([])
+  const [memberTotal, setMemberTotal] = useState(0)
+  const [activeProjTotal, setActiveProjTotal] = useState(0)
+  const [bloodOpen, setBloodOpen] = useState(true)
+  const [recentOpen, setRecentOpen] = useState(true)
   const [ready, setReady] = useState(false)
+
+  async function refreshBlood() {
+    const [bRes, dRes] = await Promise.all([
+      supabase.from('blood_requests').select('*').order('created_at', { ascending: false }).limit(15),
+      supabase.from('blood_donors').select('id, blood_group'),
+    ])
+    const active = await filterAndCleanupBloodRequests(supabase, bRes?.data || [])
+    setBlood(active)
+    const counts: Record<string, number> = {}
+    ;(dRes?.data || []).forEach((x: any) => {
+      if (x.blood_group) counts[x.blood_group] = (counts[x.blood_group] || 0) + 1
+    })
+    setDonorCounts(counts)
+  }
 
   useEffect(() => {
     Promise.all([
@@ -151,21 +186,63 @@ export default function Landing({ supabase, settings, user, onNav, member, child
       supabase.from('notices').select('*').neq('kind', 'gallery').order('created_at', { ascending: false }).limit(4),
       supabase.from('notices').select('*').eq('kind', 'gallery').not('media_url', 'is', null)
         .order('created_at', { ascending: false }).limit(6),
-      supabase.from('blood_requests').select('id, blood_group, hospital, district, created_at')
-        .order('created_at', { ascending: false }).limit(4),
+      supabase.from('blood_requests').select('*').order('created_at', { ascending: false }).limit(15),
       supabase.from('funds').select('id, name'),
-    ]).then(([a, b, c, d, e, f, g, h, i]: any) => {
-      setPm(a.data || [])
+      supabase.from('donations')
+        .select('id, amount, donor_name, member_id, fund_id, category, donated_on, created_at')
+        .order('created_at', { ascending: false })
+        .limit(5),
+      supabase.from('members').select('id').eq('is_active', true),
+      supabase.from('projects').select('id').eq('status', 'active'),
+      supabase.from('blood_donors').select('id, blood_group'),
+      supabase.from('events')
+        .select('id, title, type, event_date, location')
+        .gte('event_date', new Date(Date.now() - 3 * 3600 * 1000).toISOString())
+        .order('event_date', { ascending: true })
+        .limit(3),
+    ]).then(async ([a, b, c, d, e, f, g, h, i, rd, memRes, projCountRes, bdRes, evRes]: any) => {
+      const pubMems = a.data || []
+      const memRows = !memRes?.error && Array.isArray(memRes?.data) && memRes.data.length > 0 ? memRes.data : pubMems
+      const projList = d.data || []
+      const allActiveProj = !projCountRes?.error && Array.isArray(projCountRes?.data) ? projCountRes.data : projList
+
+      setPm(pubMems)
       setDon(b.data || [])
       setActs(c.data || [])
-      setProjects(d.data || [])
+      setProjects(projList)
       setWorks(e.data || [])
       setNotices(f.data || [])
       setGallery(g.data || [])
-      setBlood(h.data || [])
+      const activeBlood = await filterAndCleanupBloodRequests(supabase, h?.data || [])
+      setBlood(activeBlood)
+      const counts: Record<string, number> = {}
+      ;(bdRes?.data || []).forEach((x: any) => {
+        if (x.blood_group) counts[x.blood_group] = (counts[x.blood_group] || 0) + 1
+      })
+      setDonorCounts(counts)
       setFunds(i?.data || [])
+      setRecentDon(rd?.data || [])
+      setUpcomingEvents(evRes?.data || [])
+      setMemberTotal(memRows.length)
+      setActiveProjTotal(allActiveProj.length)
       setReady(true)
     }).catch(() => setReady(true))
+
+    const onUpd = () => refreshBlood()
+    window.addEventListener('blood-updated', onUpd)
+    window.addEventListener('alerts-new', onUpd)
+    const tid = setInterval(() => {
+      setBlood(prev => prev.filter(r => {
+        const anchor = r?.needed_by || r?.created_at
+        const ts = anchor ? new Date(anchor).getTime() : Infinity
+        return !Number.isFinite(ts) || Date.now() <= ts + 24 * 3600 * 1000
+      }))
+    }, 60000)
+    return () => {
+      window.removeEventListener('blood-updated', onUpd)
+      window.removeEventListener('alerts-new', onUpd)
+      clearInterval(tid)
+    }
   }, [])
 
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
@@ -192,20 +269,35 @@ export default function Landing({ supabase, settings, user, onNav, member, child
   const restSum = fundRows.slice(5).reduce((t, x) => t + x[1], 0)
   if (restSum > 0) topRows.push(['অন্যান্য', restSum])
 
+  async function handleToggleBloodManaged(r: any) {
+    const updated = await toggleBloodManaged(supabase, r, member)
+    setBlood(prev => prev.map(x => (x.id === r.id ? updated : x)))
+    if (selectedBlood?.id === r.id) setSelectedBlood(updated)
+  }
+
   const actions: [LucideIcon, string, string, () => void, string][] = [
-    [Droplet, 'রক্তের জন্য আবেদন', 'জরুরি রক্ত দরকার? তথ্য দিন', () => setForm('blood'), '#dc2626'],
-    [LifeBuoy, 'সাহায্যের আবেদন', 'চিকিৎসা, শিক্ষা, খাদ্য ইত্যাদি', () => setForm('aid'), '#d97706'],
-    [UserPlus, 'সদস্য হোন', 'আমাদের পরিবারে যুক্ত হোন', () => onNav('apply'), color],
-    [Mail, 'যোগাযোগ', 'প্রশ্ন বা পরামর্শ পাঠান', () => setForm('contact'), '#2563eb'],
+    [Droplet, 'রক্তের জন্য আবেদন', 'জরুরি রক্ত দরকার? এখনই প্রকাশ করুন', () => { playSound('pop'); setForm('blood') }, '#dc2626'],
+    [LifeBuoy, 'সাহায্যের আবেদন', 'চিকিৎসা, শিক্ষা, খাদ্য ইত্যাদি', () => { playSound('pop'); setForm('aid') }, '#d97706'],
+    isMem
+      ? [Droplet, 'রক্তদাতা ডিরেক্টরি', 'গ্রুপ অনুযায়ী রক্তদাতা দেখুন', () => { playSound('tap'); onNav('blood') }, color]
+      : [UserPlus, 'সদস্য হোন', 'আমাদের পরিবারে যুক্ত হোন', () => { playSound('tap'); onNav('apply') }, color],
+    [Mail, 'যোগাযোগ', 'প্রশ্ন বা পরামর্শ পাঠান', () => { playSound('pop'); setForm('contact') }, '#2563eb'],
   ]
+
+  const pendingBlood = blood.filter(b => !isBloodManaged(b))
+  const managedBlood = blood.filter(b => isBloodManaged(b))
+  const visibleBlood =
+    bloodFilter === 'pending' ? pendingBlood : bloodFilter === 'managed' ? managedBlood : blood
 
   return (
     <div className="space-y-10">
       <style>{LP_CSS}</style>
 
-      <div className="-mt-4">
-        <ClockCard settings={settings} onNav={onNav} />
-      </div>
+      {feat('clock') && (
+        <div className="-mt-4">
+          <ClockCard settings={settings} onNav={onNav} />
+        </div>
+      )}
 
       <section className="-mx-4 sm:mx-0">
         <div className="relative">
@@ -228,97 +320,214 @@ export default function Landing({ supabase, settings, user, onNav, member, child
         </div>
       </section>
 
-      {isMem ? (
-        <UrgentBoard supabase={supabase} settings={settings} member={member} />
-      ) : (
-        <>
-          <section className="space-y-4">
-            <Head tag="আবেদন করুন" title="আমরা পাশে আছি" sub="নিচের যেকোনো আবেদন সদস্য না হয়েও করতে পারবেন।" />
-            <div className="grid grid-cols-2 gap-3">
-              {actions.map(([Icon, t, d, fn, c]) => (
-                <button key={t} onClick={fn}
-                  className="bg-white rounded-2xl p-4 shadow-sm text-left space-y-2 active:scale-95 transition">
-                  <span className="w-11 h-11 rounded-xl flex items-center justify-center text-white"
-                    style={{ background: c }}>
-                    <Ic i={Icon} s={22} />
-                  </span>
-                  <p className="font-bold text-sm">{t}</p>
-                  <p className="text-[11px] text-gray-500">{d}</p>
-                </button>
-              ))}
-            </div>
-            {hotline && (
-              <a href={'tel:' + hotline}
-                className="flex items-center justify-center gap-2 rounded-xl py-3 font-semibold text-white"
-                style={{ background: '#dc2626' }}>
-                <Ic i={Phone} s={16} /> জরুরি হটলাইন: {hotline}
-              </a>
-            )}
-          </section>
-
-          {blood.length > 0 && (
-            <section className="space-y-3">
-              <Head tag="জরুরি" title="এখন যাদের রক্ত দরকার" sub="রক্ত দিতে চাইলে সদস্য হয়ে রক্তদাতা তালিকায় নাম লিখুন।" />
-              {blood.map(b => (
-                <div key={b.id} className="bg-white rounded-xl p-3 shadow-sm flex items-center gap-3 border border-red-200">
-                  <span className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-white shrink-0"
-                    style={{ background: '#dc2626' }}>
-                    {b.blood_group}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-sm truncate"><Ic i={Building2} /> {b.hospital || 'হাসপাতাল'}</p>
-                    <p className="text-xs text-gray-500">
-                      <Ic i={MapPin} s={12} /> {b.district || '-'} · <Ic i={Clock} s={12} /> {fmtDT(b.created_at)}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </section>
+      {/* ছবির নিচে সরাসরি রক্ত দান, সাহায্য আবেদন ও জরুরি রক্তের তালিকা */}
+      {feat('home_actions') && (
+        <section className="space-y-4">
+          <Head
+            tag="রক্ত ও সাহায্য আবেদন"
+            title="আমরা পাশে আছি"
+            sub="রক্ত বা সাহায্যের আবেদন সরাসরি করুন — রক্তের আবেদন সাথে সাথেই প্রকাশিত হয়।"
+          />
+          <div className="grid grid-cols-2 gap-3">
+            {actions.map(([Icon, t, d, fn, c]) => (
+              <button key={t} onClick={fn}
+                className="bg-white rounded-2xl p-4 shadow-sm text-left space-y-2 active:scale-95 transition border border-gray-100">
+                <span className="w-11 h-11 rounded-xl flex items-center justify-center text-white"
+                  style={{ background: c }}>
+                  <Ic i={Icon} s={22} />
+                </span>
+                <p className="font-bold text-sm">{t}</p>
+                <p className="text-[11px] text-gray-500">{d}</p>
+              </button>
+            ))}
+          </div>
+          {hotline && (
+            <a href={'tel:' + hotline}
+              className="flex items-center justify-center gap-2 rounded-xl py-3 font-semibold text-white"
+              style={{ background: '#dc2626' }}>
+              <Ic i={Phone} s={16} /> জরুরি হটলাইন: {hotline}
+            </a>
           )}
+        </section>
+      )}
 
-          <section className="text-center space-y-3">
-            <span className="inline-block rounded-full px-3 py-1 text-xs font-bold"
-              style={{ background: '#dcfce7', color: '#166534' }}>
-              {families > 0 ? bn(families) + '+ পরিবার আমাদের সহায়তা পেয়েছে' : 'সমাজসেবা • মানবতা • স্বেচ্ছাসেবা'}
-            </span>
-            <h1 className="text-3xl font-extrabold leading-tight">
-              ছোট একটি দান হয়ে ওঠে{' '}
-              <span style={{ color, textDecoration: 'underline', textDecorationColor: '#f59e0b', textUnderlineOffset: 6 }}>
-                কারও
-              </span>{' '}
-              পুরো আগামীকাল।
-            </h1>
-            <p className="text-sm text-gray-600 max-w-md mx-auto">
-              {org} অসহায়, সুবিধাবঞ্চিত ও বিপদগ্রস্ত মানুষের পাশে দাঁড়ায়। খাদ্য, শিক্ষা, চিকিৎসা, রক্তদান ও দুর্যোগ সহায়তায়, প্রতিটি টাকার হিসাবসহ।
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <button className="text-white font-semibold rounded-full px-6 py-3 shadow-lg"
-                style={{ background: `linear-gradient(135deg, ${color}, #16a34a)` }}
-                onClick={() => setDonate('')}>
-                দান করুন
+      {/* জরুরি রক্তের আবেদন (Emergency Blood Requests) */}
+      {feat('home_blood') && (
+        <section className="bg-white rounded-2xl p-4 sm:p-5 border border-red-200/80 shadow-sm space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold text-red-600 flex items-center gap-1.5">
+                <Droplet className="w-3.5 h-3.5" />
+                <span>জরুরি রক্তের আবেদন</span>
+              </p>
+              <h2 className="text-lg font-extrabold text-slate-900 leading-snug">
+                এখন যাদের রক্ত দরকার
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => { playSound('pop'); setForm('blood') }}
+                className="text-xs font-bold px-3 py-2 min-h-[38px] rounded-xl bg-red-600 text-white hover:bg-red-700 active:scale-95 transition whitespace-nowrap"
+              >
+                + রক্তের আবেদন
               </button>
-              <button className="border rounded-full px-6 py-3 font-semibold bg-white text-gray-800"
-                onClick={() => onNav('apply')}>
-                সদস্য হোন
+              <button
+                type="button"
+                onClick={() => { playSound('tap'); setBloodOpen(o => !o) }}
+                aria-label={bloodOpen ? 'বন্ধ করুন' : 'খুলুন'}
+                title={bloodOpen ? 'বন্ধ করুন' : 'খুলুন'}
+                className="w-9 h-9 rounded-xl border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50"
+              >
+                {bloodOpen ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
               </button>
             </div>
-            {faces.length > 0 && (
-              <div className="flex items-center justify-center gap-3">
-                <div className="flex">
-                  {faces.map((p, i) => (
-                    <img key={p.id} src={p.photo_url}
-                      className="w-9 h-9 rounded-full object-cover border-2 border-white"
-                      style={{ marginLeft: i ? -10 : 0 }} />
+          </div>
+
+          {bloodOpen && (
+            <>
+              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+                {(
+                  [
+                    ['pending', `অপেক্ষমাণ (${bn(pendingBlood.length)})`],
+                    ['managed', `ম্যানেজড (${bn(managedBlood.length)})`],
+                    ['all', `সব (${bn(blood.length)})`],
+                  ] as const
+                ).map(([k, lbl]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => { playSound('tap'); setBloodFilter(k) }}
+                    className={
+                      'flex-1 px-2.5 py-2 text-xs font-semibold rounded-lg transition whitespace-nowrap ' +
+                      (bloodFilter === k
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900')
+                    }
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+
+              {!ready && (
+                <div className="space-y-2">
+                  <Skel h="h-24" />
+                </div>
+              )}
+
+              {ready && visibleBlood.length === 0 && (
+                <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-4 text-center space-y-2">
+                  <p className="text-sm font-semibold text-slate-700">
+                    {bloodFilter === 'pending'
+                      ? 'এই মুহূর্তে কোনো অপেক্ষমাণ জরুরি রক্তের আবেদন নেই।'
+                      : bloodFilter === 'managed'
+                        ? 'এখনও কোনো রক্তের আবেদন ম্যানেজড তালিকায় নেই।'
+                        : 'এখন কোনো সক্রিয় রক্তের আবেদন নেই।'}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    কারও জরুরি রক্ত প্রয়োজন হলে উপরের "+ রক্তের আবেদন" বাটনে ক্লিক করে সাথে সাথেই সবার সামনে প্রকাশ করুন।
+                  </p>
+                </div>
+              )}
+
+              {visibleBlood.length > 0 && (
+                <div className="space-y-2.5">
+                  {visibleBlood.map(b => (
+                    <BloodRequestCard
+                      key={b.id}
+                      r={b}
+                      member={member}
+                      donorCount={donorCounts[b.blood_group]}
+                      onSelect={setSelectedBlood}
+                      onToggleManaged={handleToggleBloodManaged}
+                    />
                   ))}
                 </div>
-                <p className="text-xs text-left text-gray-500">
-                  <b className="text-gray-800 text-sm">{bn(pm.length)}+ সদস্য</b>
-                  <br />আমাদের সাথে আছেন
-                </p>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      {isMem && (
+        <UrgentBoard supabase={supabase} settings={settings} member={member} aidOnly onNav={onNav} />
+      )}
+
+      {/* এর নিচে এক নজরে ফাউন্ডেশন (FoundationSummaryCard + AI বিশ্লেষণ) ও সংগ্রহ অগ্রগতি */}
+      {(feat('home_summary') || feat('home_progress')) && (
+        <section className="space-y-3">
+          {feat('home_summary') && (
+            <FoundationSummaryCard
+              supabase={supabase}
+              settings={settings}
+              color={color}
+              isMem={isMem}
+              onNav={onNav}
+              onScrollTo={go}
+              fallbackTotalDonations={total}
+              fallbackFamilies={families}
+              fallbackPublicMemberCount={memberTotal || pm.length}
+            />
+          )}
+
+          {feat('home_progress') && (
+            <CollectionProgressBar
+              supabase={supabase}
+              settings={settings}
+              fallbackCollected={total}
+              color={color}
+              member={member}
+              onNav={onNav}
+            />
+          )}
+        </section>
+      )}
+
+      {!isMem && (
+        <section className="text-center space-y-3">
+          <span className="inline-block rounded-full px-3 py-1 text-xs font-bold"
+            style={{ background: '#dcfce7', color: '#166534' }}>
+            {families > 0 ? bn(families) + '+ পরিবার আমাদের সহায়তা পেয়েছে' : 'সমাজসেবা • মানবতা • স্বেচ্ছাসেবা'}
+          </span>
+          <h1 className="text-3xl font-extrabold leading-tight">
+            ছোট একটি দান হয়ে ওঠে{' '}
+            <span style={{ color, textDecoration: 'underline', textDecorationColor: '#f59e0b', textUnderlineOffset: 6 }}>
+              কারও
+            </span>{' '}
+            পুরো আগামীকাল।
+          </h1>
+          <p className="text-sm text-gray-600 max-w-md mx-auto">
+            {org} অসহায়, সুবিধাবঞ্চিত ও বিপদগ্রস্ত মানুষের পাশে দাঁড়ায়। খাদ্য, শিক্ষা, চিকিৎসা, রক্তদান ও দুর্যোগ সহায়তায়, প্রতিটি টাকার হিসাবসহ।
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button className="text-white font-semibold rounded-full px-6 py-3 shadow-lg"
+              style={{ background: `linear-gradient(135deg, ${color}, #16a34a)` }}
+              onClick={() => setDonate('')}>
+              দান করুন
+            </button>
+            <button className="border rounded-full px-6 py-3 font-semibold bg-white text-gray-800"
+              onClick={() => onNav('apply')}>
+              সদস্য হোন
+            </button>
+          </div>
+          {faces.length > 0 && (
+            <div className="flex items-center justify-center gap-3">
+              <div className="flex">
+                {faces.map((p, i) => (
+                  <img key={p.id} src={p.photo_url}
+                    className="w-9 h-9 rounded-full object-cover border-2 border-white"
+                    style={{ marginLeft: i ? -10 : 0 }} />
+                ))}
               </div>
-            )}
-          </section>
-        </>
+              <p className="text-xs text-left text-gray-500">
+                <b className="text-gray-800 text-sm">{bn(pm.length)}+ সদস্য</b>
+                <br />আমাদের সাথে আছেন
+              </p>
+            </div>
+          )}
+        </section>
       )}
 
       {isMem && (
@@ -371,6 +580,91 @@ export default function Landing({ supabase, settings, user, onNav, member, child
 
       <Reveal><Transparency supabase={supabase} color={color} /></Reveal>
 
+      {feat('home_donations') && (
+        <Reveal>
+          <section className="bg-white rounded-2xl p-5 shadow-sm space-y-3 border border-emerald-100">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold bg-green-100 text-green-800">
+                  লাইভ লেনদেন
+                </span>
+                <h2 className="text-lg font-bold mt-1">সাম্প্রতিক অনুদান (Recent Donations)</h2>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {isMem && (
+                  <button
+                    type="button"
+                    onClick={() => onNav('finance')}
+                    className="text-xs font-semibold underline shrink-0"
+                    style={{ color }}
+                  >
+                    সব দেখুন →
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => { playSound('tap'); setRecentOpen(o => !o) }}
+                  aria-label={recentOpen ? 'বন্ধ করুন' : 'খুলুন'}
+                  title={recentOpen ? 'বন্ধ করুন' : 'খুলুন'}
+                  className="w-8 h-8 rounded-xl border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50"
+                >
+                  {recentOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                </button>
+              </div>
+            </div>
+
+            {recentOpen && (
+              <>
+                {!ready && (
+                  <div className="space-y-2">
+                    <Skel h="h-12" />
+                    <Skel h="h-12" />
+                  </div>
+                )}
+
+                {ready && recentDon.length === 0 && (
+                  <p className="text-sm text-gray-500 text-center py-4">এখনও কোনো অনুদান রেকর্ড হয়নি।</p>
+                )}
+
+                {recentDon.length > 0 && (
+                  <div className="max-h-72 overflow-y-auto divide-y divide-gray-100 pr-1">
+                    {recentDon.map((d: any) => {
+                      const mem = d.member_id ? pm.find((m: any) => m.id === d.member_id) : null
+                      const donorName = mem?.full_name || d.donor_name || 'মানবিক দাতা'
+                      const fundName = funds.find((f: any) => f.id === d.fund_id)?.name || d.category || 'সাধারণ তহবিল'
+                      const when = d.created_at ? fmtDT(d.created_at) : (d.donated_on || '')
+                      return (
+                        <div key={d.id} className="py-2.5 flex items-center gap-3">
+                          {mem?.photo_url ? (
+                            <img src={mem.photo_url} className="w-9 h-9 rounded-full object-cover shrink-0" alt={donorName} />
+                          ) : (
+                            <span
+                              className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm text-white shrink-0"
+                              style={{ background: color }}
+                            >
+                              {donorName.slice(0, 1)}
+                            </span>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-semibold truncate">{donorName}</p>
+                            <p className="text-[11px] text-gray-500 truncate">
+                              {fundName}{when ? ` · ${when}` : ''}
+                            </p>
+                          </div>
+                          <span className="text-sm font-bold shrink-0" style={{ color }}>
+                            +{taka(d.amount)}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        </Reveal>
+      )}
+
       {!isMem && (
         <>
           <section id="why" className="space-y-4">
@@ -409,57 +703,61 @@ export default function Landing({ supabase, settings, user, onNav, member, child
         </>
       )}
 
-      <section id="campaigns" className="space-y-4">
-        <Head tag="চলমান প্রকল্প" title="যাদের অপেক্ষায় প্রকল্পগুলো"
-          sub="প্রতিটি প্রকল্পের অগ্রগতি নিয়মিত হালনাগাদ হয়।" />
-        {!ready && <div className="space-y-4"><Skel /><Skel /></div>}
-        {ready && projects.length === 0 && <p className="text-center text-sm text-gray-500">এখনও কোনো চলমান প্রকল্প নেই</p>}
-        <div className="grid grid-cols-1 gap-4">
-          {projects.map(p => {
-            const c = sum(don.filter(d => p.fund_id && d.fund_id === p.fund_id))
-            const goal = Number(p.goal || 0)
-            const pct = goal > 0 ? Math.min(100, Math.round((c / goal) * 100)) : 0
-            return (
-              <Reveal key={p.id} className="bg-white rounded-2xl shadow-sm overflow-hidden">
-                <div className="relative h-40" style={{ background: `linear-gradient(135deg, ${color}, #0b3d2e)` }}>
-                  {p.cover_url && <img src={p.cover_url} className="absolute inset-0 w-full h-full object-cover" />}
-                  <span className="absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-semibold"
-                    style={{ background: 'rgba(255,255,255,.92)', color: '#166534' }}>
-                    {CATS[p.category] || 'অন্যান্য'}
-                  </span>
-                </div>
-                <div className="p-4 space-y-2">
-                  <h3 className="font-bold text-lg leading-snug">{p.title}</h3>
-                  {p.area && <p className="text-xs text-gray-500"><Ic i={MapPin} s={12} /> {p.area}</p>}
-                  {p.description && <p className="text-sm text-gray-500 line-clamp-2">{p.description}</p>}
-                  <div className="flex items-center gap-2">
-                    <div className="h-3 flex-1 rounded-full bg-gray-200 overflow-hidden">
-                      <div className="h-full rounded-full transition-all duration-1000"
-                        style={{ width: Math.max(pct, c > 0 ? 3 : 0) + '%', background: 'linear-gradient(90deg,#f59e0b,#16a34a)' }} />
+      {feat('home_projects') && (
+        <section id="campaigns" className="space-y-4">
+          <Head tag="চলমান প্রকল্প" title="যাদের অপেক্ষায় প্রকল্পগুলো"
+            sub="প্রতিটি প্রকল্পের অগ্রগতি নিয়মিত হালনাগাদ হয়।" />
+          {!ready && <div className="space-y-4"><Skel /><Skel /></div>}
+          {ready && projects.length === 0 && <p className="text-center text-sm text-gray-500">এখনও কোনো চলমান প্রকল্প নেই</p>}
+          <div className="grid grid-cols-1 gap-4">
+            {projects.map(p => {
+              const c = sum(don.filter(d => p.fund_id && d.fund_id === p.fund_id))
+              const goal = Number(p.goal || 0)
+              const pct = goal > 0 ? Math.min(100, Math.round((c / goal) * 100)) : 0
+              return (
+                <Reveal key={p.id} className="bg-white rounded-2xl shadow-sm overflow-hidden">
+                  <div className="relative h-40" style={{ background: `linear-gradient(135deg, ${color}, #0b3d2e)` }}>
+                    {p.cover_url && <img src={p.cover_url} className="absolute inset-0 w-full h-full object-cover" />}
+                    <span className="absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-semibold"
+                      style={{ background: 'rgba(255,255,255,.92)', color: '#166534' }}>
+                      {CATS[p.category] || 'অন্যান্য'}
+                    </span>
+                  </div>
+                  <div className="p-4 space-y-2">
+                    <h3 className="font-bold text-lg leading-snug">{p.title}</h3>
+                    {p.area && <p className="text-xs text-gray-500"><Ic i={MapPin} s={12} /> {p.area}</p>}
+                    {p.description && <p className="text-sm text-gray-500 line-clamp-2">{p.description}</p>}
+                    <div className="flex items-center gap-2">
+                      <div className="h-3 flex-1 rounded-full bg-gray-200 overflow-hidden">
+                        <div className="h-full rounded-full transition-all duration-1000"
+                          style={{ width: Math.max(pct, c > 0 ? 3 : 0) + '%', background: 'linear-gradient(90deg,#f59e0b,#16a34a)' }} />
+                      </div>
+                      <b className="text-sm w-12 text-right" style={{ color }}>{bn(pct)}%</b>
                     </div>
-                    <b className="text-sm w-12 text-right" style={{ color }}>{bn(pct)}%</b>
+                    <div className="flex justify-between text-sm">
+                      <b className="text-green-700">{taka(c)} সংগৃহীত</b>
+                      <span className="text-gray-500">লক্ষ্য {taka(goal)}</span>
+                    </div>
+                    {goal > c && c > 0 && (
+                      <p className="text-xs text-amber-700">আরও {taka(goal - c)} হলে লক্ষ্য পূর্ণ হবে</p>
+                    )}
+                    <button className="w-full rounded-full py-2.5 font-semibold border-2"
+                      style={{ color, borderColor: color }} onClick={() => setDonate(p.fund_id || '')}>
+                      এই প্রকল্পে দান করুন
+                    </button>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <b className="text-green-700">{taka(c)} সংগৃহীত</b>
-                    <span className="text-gray-500">লক্ষ্য {taka(goal)}</span>
-                  </div>
-                  {goal > c && c > 0 && (
-                    <p className="text-xs text-amber-700">আরও {taka(goal - c)} হলে লক্ষ্য পূর্ণ হবে</p>
-                  )}
-                  <button className="w-full rounded-full py-2.5 font-semibold border-2"
-                    style={{ color, borderColor: color }} onClick={() => setDonate(p.fund_id || '')}>
-                    এই প্রকল্পে দান করুন
-                  </button>
-                </div>
-              </Reveal>
-            )
-          })}
-        </div>
-      </section>
+                </Reveal>
+              )
+            })}
+          </div>
+        </section>
+      )}
 
-      <div id="people">
-        <Reveal><Committee supabase={supabase} color={color} onNav={onNav} isMem={isMem} /></Reveal>
-      </div>
+      {feat('home_committee') && (
+        <div id="people">
+          <Reveal><Committee supabase={supabase} color={color} onNav={onNav} isMem={isMem} /></Reveal>
+        </div>
+      )}
 
       {works.length > 0 && (
         <Reveal className="space-y-3">
@@ -511,7 +809,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
         </section>
       )}
 
-      {notices.length > 0 && (
+      {feat('home_notices') && notices.length > 0 && (
         <section className="space-y-3">
           <Head tag="ঘোষণা" title="সর্বশেষ নোটিশ" />
           {notices.map(n => (
@@ -532,13 +830,14 @@ export default function Landing({ supabase, settings, user, onNav, member, child
                 </h3>
                 {n.body && <p className="text-sm text-gray-600 whitespace-pre-line">{n.body}</p>}
                 <p className="text-[11px] text-gray-400"><Ic i={Clock} s={12} /> {fmtDT(n.created_at)}</p>
+                <NoticeReactions supabase={supabase} noticeId={n.id} member={member} accent={color} compact />
               </div>
             </div>
           ))}
         </section>
       )}
 
-      {gallery.length > 0 && (
+      {feat('home_notices') && gallery.length > 0 && (
         <section className="space-y-3">
           <Head tag="গ্যালারি" title="কার্যক্রমের স্মৃতি" />
           <div className="grid grid-cols-2 gap-2">
@@ -547,6 +846,78 @@ export default function Landing({ supabase, settings, user, onNav, member, child
             ))}
           </div>
         </section>
+      )}
+
+      {/* আগামী ইভেন্ট ক্যালেন্ডার প্রিভিউ */}
+      <Reveal>
+        <section className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-emerald-100 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold flex items-center gap-1.5" style={{ color }}>
+                <CalendarDays size={14} />
+                <span>ইভেন্ট ক্যালেন্ডার</span>
+              </p>
+              <h2 className="text-lg font-bold">আগামী পরিকল্পনা ও মিটিং</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => { playSound('tap'); onNav('calendar') }}
+              className="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold text-white inline-flex items-center gap-1 shrink-0"
+              style={{ background: color }}
+            >
+              <span>ক্যালেন্ডার খুলুন</span>
+              <ChevronRight size={14} />
+            </button>
+          </div>
+          {upcomingEvents.length === 0 ? (
+            <p className="text-xs text-gray-500">
+              আগামী দিনের মিটিং, পরিকল্পনা বা জরুরি কার্যক্রমের তারিখ দেখতে এবং যোগদানের আগ্রহ জানাতে ক্যালেন্ডার দেখুন।
+            </p>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {upcomingEvents.map((ev: any) => {
+                const d = new Date(ev.event_date)
+                return (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    onClick={() => { playSound('tap'); onNav('calendar') }}
+                    className="w-full py-2.5 flex items-center gap-3 text-left hover:bg-gray-50/70 rounded-lg px-1 transition"
+                  >
+                    <div
+                      className="w-11 h-11 rounded-xl flex flex-col items-center justify-center text-white shrink-0 tabular-nums"
+                      style={{ background: color }}
+                    >
+                      <span className="text-sm font-extrabold leading-none">{bn(d.getDate())}</span>
+                      <span className="text-[9px] mt-0.5">
+                        {d.toLocaleDateString('bn-BD', { month: 'short' })}
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold truncate">{ev.title}</p>
+                      <p className="text-[11px] text-gray-500 truncate">
+                        {fmtDT(ev.event_date)}{ev.location ? ` · ${ev.location}` : ''}
+                      </p>
+                    </div>
+                    <ChevronRight size={16} className="text-gray-400 shrink-0" />
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </section>
+      </Reveal>
+
+      {feat('home_map') && (
+        <Reveal>
+          <HomeReliefMap supabase={supabase} color={color} isMem={isMem} onNav={onNav} />
+        </Reveal>
+      )}
+
+      {feat('home_activity') && (
+        <Reveal>
+          <RecentActivityFeed supabase={supabase} color={color} isMem={isMem} onNav={onNav} />
+        </Reveal>
       )}
 
       {isMem ? (
@@ -601,6 +972,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
           <div className="space-y-2">
             <p className="font-bold text-xs tracking-wide">দ্রুত লিংক</p>
             <button className="block text-gray-400" onClick={() => go('campaigns')}>প্রকল্পসমূহ</button>
+            <button className="block text-gray-400" onClick={() => onNav('calendar')}>ইভেন্ট ক্যালেন্ডার</button>
             <button className="block text-gray-400" onClick={() => go('people')}>আমাদের মানুষ</button>
             <button className="block text-gray-400" onClick={() => onNav('weather')}>আবহাওয়া</button>
             <button className="block text-gray-400" onClick={() => onNav('islamic')}>ইসলামিক কর্নার</button>
@@ -634,7 +1006,29 @@ export default function Landing({ supabase, settings, user, onNav, member, child
         <DonateBox supabase={supabase} settings={settings} member={isMem ? member : null} isMember={isMem}
           initialFund={donate || undefined} onClose={() => setDonate(null)} onFinance={() => setDonate(null)} />
       )}
-      {form && <RequestModal supabase={supabase} kind={form} settings={settings} onClose={() => setForm('')} />}
+      {form && (
+        <RequestModal
+          supabase={supabase}
+          kind={form}
+          member={isMem ? member : null}
+          settings={settings}
+          onClose={() => setForm('')}
+          onDone={() => refreshBlood()}
+        />
+      )}
+      {selectedBlood && (
+        <BloodRequestDetailModal
+          supabase={supabase}
+          request={selectedBlood}
+          member={member}
+          onClose={() => setSelectedBlood(null)}
+          onUpdated={updated => {
+            setBlood(prev => prev.map(x => (x.id === updated.id ? updated : x)))
+            setSelectedBlood(updated)
+          }}
+          onNav={onNav}
+        />
+      )}
     </div>
   )
 }

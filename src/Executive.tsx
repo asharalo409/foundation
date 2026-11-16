@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { TrendingDown, TrendingUp } from 'lucide-react'
 import { fmtDT } from './time'
 
 const toBn = (s: string | number) => String(s).replace(/\d/g, x => '০১২৩৪৫৬৭৮৯'[Number(x)])
@@ -57,8 +58,8 @@ function Delta({ v, up = 'good', suffix = '%' }: { v: number | null; up?: 'good'
   const bg = good ? '#dcfce7' : bad ? '#fee2e2' : '#f1f5f9'
   const fg = good ? '#15803d' : bad ? '#b91c1c' : '#64748b'
   return (
-    <span className="rounded-md px-1.5 py-0.5 text-[11px] font-bold whitespace-nowrap" style={{ background: bg, color: fg }}>
-      {pos ? '▲' : neg ? '▼' : '–'} {toBn(Math.abs(v).toFixed(1))}{suffix}
+    <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-bold whitespace-nowrap" style={{ background: bg, color: fg }}>
+      {pos ? <TrendingUp size={12} /> : neg ? <TrendingDown size={12} /> : '–'} {toBn(Math.abs(v).toFixed(1))}{suffix}
     </span>
   )
 }
@@ -668,8 +669,8 @@ export default function Executive({ supabase, settings, member, onNav }: any) {
       <Card title="সংক্ষিপ্ত বিশ্লেষণ">
         <ul className="space-y-2 text-sm">
           {M.insights.map((t, i) => (
-            <li key={i} className="flex gap-2">
-              <span style={{ color: accent }}>●</span>
+            <li key={i} className="flex items-start gap-2">
+              <span className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ background: accent }} />
               <span>{t}</span>
             </li>
           ))}

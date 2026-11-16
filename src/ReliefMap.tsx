@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react'
+import {
+  CalendarDays,
+  Clock,
+  FileText,
+  MapPin,
+  Pencil,
+  Play,
+  User,
+} from 'lucide-react'
 import PhotoPicker from './Upload'
 import { fmtDT } from './time'
 import { DISTRICTS, DIVISIONS } from './districts'
 import BdMap from './BdMap'
+import { playSound } from './sound'
 
 const input =
   'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white outline-none focus:border-green-600'
@@ -17,6 +27,7 @@ export default function ReliefMap({ supabase, member }: any) {
   const [div, setDiv] = useState('all')
   const [sel, setSel] = useState('')
   const [form, setForm] = useState<any>(null)
+  const [confirmDelId, setConfirmDelId] = useState<string | null>(null)
 
   async function load() {
     const { data } = await supabase.from('relief_locations').select('*')
@@ -31,9 +42,10 @@ export default function ReliefMap({ supabase, member }: any) {
   const totAmt = list.reduce((t, r) => t + Number(r.amount_distributed || 0), 0)
 
   async function remove(id: string) {
-    if (!confirm('রেকর্ডটি মুছে ফেলবেন?')) return
     await supabase.from('relief_locations').delete().eq('id', id)
+    setConfirmDelId(null)
     setSel('')
+    playSound('delete')
     load()
   }
 
@@ -43,7 +55,10 @@ export default function ReliefMap({ supabase, member }: any) {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-xs font-semibold text-green-700">📍 ফিল্ড অ্যাক্টিভিটি ও ত্রাণ ট্র্যাকিং</p>
+        <p className="text-xs font-semibold text-green-700 inline-flex items-center gap-1">
+          <MapPin size={13} />
+          <span>ফিল্ড অ্যাক্টিভিটি ও ত্রাণ ট্র্যাকিং</span>
+        </p>
         <h2 className="text-xl font-bold">সাহায্য প্রদান লোকেশন ট্র্যাকিং ও ইন্টারেক্টিভ ম্যাপ</h2>
         <p className="text-sm text-gray-500">
           বাংলাদেশের কোন কোন জেলায় ত্রাণ ও পুনর্বাসন পৌঁছেছে তার তথ্য, ছবি ও ভিডিও প্রমাণসহ দেখুন।
@@ -58,7 +73,7 @@ export default function ReliefMap({ supabase, member }: any) {
       )}
       {form && (
         <ReliefForm supabase={supabase} row={form.id ? form : null}
-          onDone={() => { setForm(null); load() }} onCancel={() => setForm(null)} />
+          onDone={() => { setForm(null); playSound('success'); load() }} onCancel={() => setForm(null)} />
       )}
 
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -93,9 +108,10 @@ export default function ReliefMap({ supabase, member }: any) {
         <div className="flex gap-2 overflow-x-auto pt-2">
           {list.map(r => (
             <button key={r.id} onClick={() => setSel(r.id)}
-              className={'border rounded-lg px-3 py-1.5 text-xs whitespace-nowrap ' +
+              className={'border rounded-lg px-3 py-1.5 text-xs whitespace-nowrap inline-flex items-center gap-1 ' +
                 (cur?.id === r.id ? 'border-green-600 text-green-700 font-semibold' : 'text-gray-600')}>
-              📍 {r.district || r.title} ({bn(r.families_helped)} পরিবার)
+              <MapPin size={12} className="shrink-0" />
+              <span>{r.district || r.title} ({bn(r.families_helped)} পরিবার)</span>
             </button>
           ))}
         </div>
@@ -116,7 +132,10 @@ export default function ReliefMap({ supabase, member }: any) {
               {cur.division || 'বাংলাদেশ'}
             </span>
             <div className="absolute bottom-2 left-3 right-3 text-white">
-              <p className="text-xs">📍 {cur.district} জেলা{cur.disaster_type ? ' · ' + cur.disaster_type : ''}</p>
+              <p className="text-xs inline-flex items-center gap-1">
+                <MapPin size={12} className="shrink-0" />
+                <span>{cur.district} জেলা{cur.disaster_type ? ' · ' + cur.disaster_type : ''}</span>
+              </p>
               <h3 className="font-bold text-lg leading-tight">{cur.title}</h3>
             </div>
           </div>
@@ -147,29 +166,57 @@ export default function ReliefMap({ supabase, member }: any) {
             )}
 
             <div className="text-[11px] text-gray-400 space-y-0.5">
-              {cur.coordinator && <p>👤 সমন্বয়ক: <b className="text-gray-600">{cur.coordinator}</b></p>}
-              {cur.distributed_on && <p>🗓️ বিতরণের তারিখ: {bnd(cur.distributed_on)}</p>}
-              <p>📅 রেকর্ড প্রকাশ: {fmtDT(cur.created_at)}</p>
-              {edited && <p>✏️ সম্পাদিত: {fmtDT(cur.updated_at)}</p>}
+              {cur.coordinator && (
+                <p className="flex items-center gap-1">
+                  <User size={12} className="shrink-0" />
+                  <span>সমন্বয়ক: <b className="text-gray-600">{cur.coordinator}</b></span>
+                </p>
+              )}
+              {cur.distributed_on && (
+                <p className="flex items-center gap-1">
+                  <CalendarDays size={12} className="shrink-0" />
+                  <span>বিতরণের তারিখ: {bnd(cur.distributed_on)}</span>
+                </p>
+              )}
+              <p className="flex items-center gap-1">
+                <Clock size={12} className="shrink-0" />
+                <span>রেকর্ড প্রকাশ: {fmtDT(cur.created_at)}</span>
+              </p>
+              {edited && (
+                <p className="flex items-center gap-1">
+                  <Pencil size={12} className="shrink-0" />
+                  <span>সম্পাদিত: {fmtDT(cur.updated_at)}</span>
+                </p>
+              )}
             </div>
 
             {cur.video_url && (
               <a href={cur.video_url} target="_blank" rel="noreferrer"
-                className="block text-center bg-red-600 text-white rounded-lg py-2.5 text-sm font-semibold">
-                ▶ মাঠপর্যায়ের ভিডিও প্রতিবেদন দেখুন
+                className="flex items-center justify-center gap-1.5 bg-red-600 text-white rounded-lg py-2.5 text-sm font-semibold">
+                <Play size={14} />
+                <span>মাঠপর্যায়ের ভিডিও প্রতিবেদন দেখুন</span>
               </a>
             )}
             {cur.proof_url && (
               <a href={cur.proof_url} target="_blank" rel="noreferrer"
-                className="block text-center border border-green-700 text-green-700 rounded-lg py-2.5 text-sm font-semibold">
-                🧾 প্রমাণ/ডকুমেন্ট দেখুন
+                className="flex items-center justify-center gap-1.5 border border-green-700 text-green-700 rounded-lg py-2.5 text-sm font-semibold">
+                <FileText size={14} />
+                <span>প্রমাণ/ডকুমেন্ট দেখুন</span>
               </a>
             )}
 
             {editor && (
-              <div className="flex gap-4 text-xs pt-1">
+              <div className="flex items-center gap-4 text-xs pt-1">
                 <button className="underline" onClick={() => setForm(cur)}>সম্পাদনা</button>
-                <button className="underline text-red-600" onClick={() => remove(cur.id)}>মুছুন</button>
+                {confirmDelId === cur.id ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="text-red-600 font-semibold">মুছবেন?</span>
+                    <button className="px-2 py-0.5 rounded bg-red-600 text-white font-semibold" onClick={() => remove(cur.id)}>হ্যাঁ</button>
+                    <button className="px-2 py-0.5 rounded border" onClick={() => setConfirmDelId(null)}>না</button>
+                  </span>
+                ) : (
+                  <button className="underline text-red-600" onClick={() => setConfirmDelId(cur.id)}>মুছুন</button>
+                )}
               </div>
             )}
           </div>
@@ -230,7 +277,7 @@ function ReliefForm({ supabase, row, onDone, onCancel }: any) {
     const { error } = row
       ? await supabase.from('relief_locations').update(payload).eq('id', row.id)
       : await supabase.from('relief_locations').insert(payload)
-    if (error) setMsg('ব্যর্থ: ' + error.message)
+    if (error) { playSound('error'); setMsg('ব্যর্থ: ' + error.message) }
     else onDone()
   }
 
@@ -268,7 +315,7 @@ function ReliefForm({ supabase, row, onDone, onCancel }: any) {
       <input className={input} type="date" value={f.distributed_on}
         onChange={e => set('distributed_on', e.target.value)} />
       {f.photo_url && <img src={f.photo_url} className="w-full h-28 object-cover rounded-lg" />}
-      <PhotoPicker supabase={supabase} folder="relief" label="📷 কভার ছবি" onDone={u => set('photo_url', u)} />
+      <PhotoPicker supabase={supabase} folder="relief" label="কভার ছবি নির্বাচন করুন" onDone={u => set('photo_url', u)} />
       <input className={input} placeholder="ভিডিওর লিংক (YouTube ইত্যাদি)" value={f.video_url}
         onChange={e => set('video_url', e.target.value)} />
       <input className={input} placeholder="প্রমাণ/ডকুমেন্টের লিংক" value={f.proof_url}

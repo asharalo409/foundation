@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import {
   handleChat,
   handleHealth,
+  handleHealthSummary,
   handleLegacyParse,
   handleVisionLedger,
 } from './api/_aiCore.js'
@@ -17,6 +18,7 @@ const app = express()
 app.use(express.json({ limit: '20mb' }))
 
 app.get('/api/ai/health', handleHealth)
+app.post('/api/ai/health-summary', handleHealthSummary)
 app.post('/api/ai/chat', handleChat)
 app.post('/api/ai/vision-ledger', handleVisionLedger)
 app.post('/api/ai/legacy-parse', handleLegacyParse)

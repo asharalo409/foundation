@@ -1,7 +1,7 @@
 import type { Tab } from './menu'
 
 export const NAV_ALLOWED: Tab[] = [
-  'home', 'overview', 'ai', 'finance', 'chat', 'projects', 'ledger', 'groups',
+  'home', 'overview', 'ai', 'finance', 'chat', 'calendar', 'projects', 'ledger', 'groups',
   'volunteers', 'me', 'map', 'works', 'blood', 'islamic', 'notices', 'gallery',
 ]
 
@@ -14,6 +14,7 @@ export const NAV_SHORT: Record<string, string> = {
   ai: 'AI হাব',
   finance: 'আয়-ব্যয়',
   chat: 'চ্যাট',
+  calendar: 'ক্যালেন্ডার',
   projects: 'প্রকল্প',
   ledger: 'খতিয়ান',
   groups: 'গ্রুপ',

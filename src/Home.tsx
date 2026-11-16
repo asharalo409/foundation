@@ -14,6 +14,7 @@ import { MENU } from './menu'
 import { t } from './i18n'
 import { feat } from './features'
 import Committee from './Committee'
+import CollectionProgressBar from './CollectionProgressBar'
 
 const input =
   'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white outline-none focus:border-green-600'
@@ -234,6 +235,15 @@ export default function Home({ supabase, settings, member, user, onNav }: any) {
           ))}
         </section>
       )}
+
+      <CollectionProgressBar
+        supabase={supabase}
+        settings={settings}
+        fallbackCollected={stats.donated}
+        color={color}
+        member={member}
+        onNav={onNav}
+      />
 
       <div className="grid grid-cols-2 gap-3">
         {statCards.map(([n, l]) => (

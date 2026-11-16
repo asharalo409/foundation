@@ -226,8 +226,14 @@ function overlay(ev: Ev, missed: boolean) {
     e.textContent = text
     return e
   }
+  const iconBox = document.createElement('div')
+  iconBox.style.cssText = 'width:72px;height:72px;border-radius:9999px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center'
+  iconBox.innerHTML = missed
+    ? '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+    : '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'
+
   w.append(
-    mk('div', 'font-size:64px;line-height:1', missed ? '!' : '☾'),
+    iconBox,
     mk('div', 'font-size:30px;font-weight:700', ev.label),
     mk('div', 'font-size:18px;opacity:.9', missed ? 'অ্যালার্ম মিস হয়েছে' : 'সময় হয়েছে'),
     mk('div', 'font-size:22px;font-weight:600', fmtClock(ev.at, getLoc().tz)),

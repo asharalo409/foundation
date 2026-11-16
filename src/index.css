@@ -1,9 +1,26 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   font-family: 'Noto Sans Bengali', system-ui, sans-serif;
   background: #f8fafc;
+}
+
+/* Leaflet map container z-index containment */
+.leaflet-container {
+  font-family: 'Noto Sans Bengali', system-ui, sans-serif;
+  z-index: 1;
+}
+.leaflet-pane,
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 10 !important;
 }
 
 /* ডার্ক মোড */
@@ -25,3 +42,4 @@ body {
   border-color: #2a3855 !important;
 }
 .dark .shadow-sm, .dark .shadow-md { box-shadow: none; }
+

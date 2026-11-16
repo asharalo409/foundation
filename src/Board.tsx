@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Play, Video, X } from 'lucide-react'
 import PhotoPicker from './Upload'
 import { fmtDT } from './time'
+import NoticeReactions from './NoticeReactions'
 
 const input =
   'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white outline-none focus:border-green-600'
@@ -17,6 +19,7 @@ export function Notices({ supabase, member }: any) {
   const [kind, setKind] = useState('all')
   const [q, setQ] = useState('')
   const [form, setForm] = useState<any>(null)
+  const [confirmDelId, setConfirmDelId] = useState<string | null>(null)
 
   async function load() {
     const { data } = await supabase.from('notices').select('*').neq('kind', 'gallery')
@@ -26,8 +29,8 @@ export function Notices({ supabase, member }: any) {
   useEffect(() => { load() }, [])
 
   async function remove(id: string) {
-    if (!confirm('নোটিশটি মুছে ফেলবেন?')) return
     await supabase.from('notices').delete().eq('id', id)
+    setConfirmDelId(null)
     load()
   }
 
@@ -80,10 +83,32 @@ export function Notices({ supabase, member }: any) {
           {n.body && <p className="text-sm text-gray-600 whitespace-pre-line">{n.body}</p>}
           {n.media_url && <img src={n.media_url} className="w-full max-h-72 object-cover rounded-lg" />}
           <p className="text-[11px] text-gray-400">প্রকাশ: {fmtDT(n.created_at)}</p>
+          <NoticeReactions supabase={supabase} noticeId={n.id} member={member} />
           {editor && (
-            <div className="flex gap-4 text-xs">
-              <button className="underline" onClick={() => setForm(n)}>সম্পাদনা</button>
-              <button className="underline text-red-600" onClick={() => remove(n.id)}>মুছুন</button>
+            <div className="flex flex-wrap items-center gap-3 text-xs pt-1">
+              <button type="button" className="underline" onClick={() => setForm(n)}>সম্পাদনা</button>
+              {confirmDelId === n.id ? (
+                <span className="inline-flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="px-2.5 py-1 rounded-lg bg-red-600 text-white font-semibold"
+                    onClick={() => remove(n.id)}
+                  >
+                    নিশ্চিত মুছুন
+                  </button>
+                  <button
+                    type="button"
+                    className="px-2 py-1 rounded-lg border text-gray-600"
+                    onClick={() => setConfirmDelId(null)}
+                  >
+                    বাতিল
+                  </button>
+                </span>
+              ) : (
+                <button type="button" className="underline text-red-600" onClick={() => setConfirmDelId(n.id)}>
+                  মুছুন
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -203,7 +228,10 @@ export function Gallery({ supabase, member }: any) {
 
       {videos.length > 0 && (
         <div className="space-y-2">
-          <h3 className="font-bold text-sm">▶ ভিডিও</h3>
+          <h3 className="font-bold text-sm flex items-center gap-1.5">
+            <Video size={16} className="text-red-600" />
+            <span>ভিডিও</span>
+          </h3>
           {videos.map(v => (
             <div key={v.id} className="bg-white rounded-xl p-3 shadow-sm flex justify-between items-center gap-2">
               <div className="min-w-0">
@@ -212,7 +240,9 @@ export function Gallery({ supabase, member }: any) {
               </div>
               <div className="flex gap-2 items-center">
                 <a href={v.body} target="_blank" rel="noreferrer"
-                  className="bg-red-600 text-white rounded-lg px-3 py-1.5 text-xs font-semibold">▶ দেখুন</a>
+                  className="bg-red-600 text-white rounded-lg px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1">
+                  <Play size={12} fill="currentColor" /> দেখুন
+                </a>
                 {editor && (
                   <button className="text-xs text-red-600 underline" onClick={() => remove(v.id)}>মুছুন</button>
                 )}
@@ -248,7 +278,9 @@ export function Gallery({ supabase, member }: any) {
               <button className="text-red-400 underline" onClick={() => remove(big.id)}>মুছুন</button>
             </div>
           )}
-          <button className="absolute top-4 right-4 text-white text-2xl">✕</button>
+          <button type="button" aria-label="বন্ধ করুন" className="absolute top-4 right-4 text-white p-2">
+            <X size={24} />
+          </button>
         </div>
       )}
     </div>

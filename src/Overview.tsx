@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { TrendingDown, TrendingUp } from 'lucide-react'
 import { fmtDT } from './time'
 import { Ico } from './Icons'
 
@@ -300,7 +301,7 @@ export default function Overview({ supabase, onNav }: any) {
                     background: up ? '#dcfce7' : down ? '#fee2e2' : '#f1f5f9',
                     color: up ? '#16a34a' : down ? '#dc2626' : '#64748b',
                   }}>
-                  {up ? '▲' : down ? '▼' : '–'}
+                  {up ? <TrendingUp size={12} /> : down ? <TrendingDown size={12} /> : '–'}
                 </span>
               </div>
             </div>

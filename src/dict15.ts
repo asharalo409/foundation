@@ -38,7 +38,7 @@ const D: Record<string, string> = {
   'রিকোয়েস্ট পাওয়া যায়নি': 'Request not found',
   'এই রিকোয়েস্টে আগেই সিদ্ধান্ত হয়েছে': 'A decision was already made on this request',
   'নামহীন': 'Anonymous',
-  '▶ অ্যাপের ভেতরে দেখছেন': '▶ Viewing inside the app',
+  'অ্যাপের ভেতরে দেখছেন': 'Viewing inside the app',
   'লিংকটি না চললে': 'If the link does not play',
   'বাইরে খুলুন': 'open externally',
   'শেষ হতে বাকি': 'Time left',

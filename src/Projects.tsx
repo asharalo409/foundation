@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { CheckCircle2 } from 'lucide-react'
 import PhotoPicker from './Upload'
 import { fmtDT } from './time'
 
@@ -128,7 +129,11 @@ export default function Projects({ supabase, member, settings }: any) {
               </div>
               <div className="absolute bottom-2 left-3 right-3 text-white">
                 <h3 className="font-bold text-lg leading-tight">{p.title}</h3>
-                {p.status === 'done' && <span className="text-xs bg-green-600 rounded px-2 py-0.5">✓ সম্পন্ন</span>}
+                {p.status === 'done' && (
+                  <span className="inline-flex items-center gap-1 text-xs bg-green-600 rounded px-2 py-0.5 mt-1">
+                    <CheckCircle2 size={12} /> সম্পন্ন
+                  </span>
+                )}
               </div>
             </div>
 

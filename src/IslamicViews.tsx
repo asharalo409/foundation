@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { X } from 'lucide-react'
 import { DISTRICTS } from './districts'
 import { IIco } from './IslamIcons'
 import { KEYS, dateKey, effectiveDay, dayInfo, hm } from './salat'
@@ -23,7 +24,9 @@ export function Sheet({ title, onClose, wide, children }: any) {
       >
         <div className="flex justify-between items-center">
           <h3 className="font-bold text-lg">{title}</h3>
-          <button className="text-xl" onClick={onClose}>✕</button>
+          <button type="button" aria-label="বন্ধ করুন" className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500" onClick={onClose}>
+            <X size={20} />
+          </button>
         </div>
         {children}
       </div>

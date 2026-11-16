@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import { IIco } from './IslamIcons'
 import { hm } from './salat'
 import { getAdj, setAdj, getAsr, setAsr, getLoc, PN, bnDigits } from './prayer'
@@ -289,7 +290,7 @@ export default function AlarmPanel({ supabase, settings, isAdmin, onChange }: an
       <div className="rounded-2xl p-4 space-y-2" style={{ background: 'rgba(100,116,139,.09)' }}>
         <button className="w-full flex justify-between items-center" onClick={() => setShowAdj(!showAdj)}>
           <b>গণনা মেলান</b>
-          <span className="text-gray-400">{showAdj ? '▲' : '▼'}</span>
+          <span className="text-gray-400">{showAdj ? <ChevronUp size={17} /> : <ChevronDown size={17} />}</span>
         </button>
         <p className="text-[11px] text-gray-500">
           স্থানীয় মসজিদের সূচির সাথে ফারাক থাকলে নামাজের সময়ই এক-দুই মিনিট সরান। এতে সব সময়সূচি ও অ্যালার্ম একসাথে বদলায়।

@@ -512,6 +512,12 @@ function writeLocalMsgs(map: Record<string, AiMessage[]>) {
   } catch {}
 }
 
+function notifyAiHistoryUpdated(detail?: { deletedId?: string; clearedAll?: boolean }) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('ai-history-updated', { detail }))
+  }
+}
+
 export async function loadConversations(supabase: any, user: any): Promise<AiConversation[]> {
   if (user && isSupabaseConfigured()) {
     try {
@@ -520,7 +526,7 @@ export async function loadConversations(supabase: any, user: any): Promise<AiCon
         .select('*')
         .eq('auth_user_id', user.id)
         .order('updated_at', { ascending: false })
-        .limit(30)
+        .limit(50)
       if (!error && Array.isArray(data)) return data
     } catch {}
   }
@@ -548,7 +554,10 @@ export async function createConversation(
         })
         .select()
         .single()
-      if (!error && data) return data
+      if (!error && data) {
+        notifyAiHistoryUpdated()
+        return data
+      }
     } catch {}
   }
   const conv: AiConversation = {
@@ -561,6 +570,7 @@ export async function createConversation(
     updated_at: now,
   }
   writeLocalConvs([conv, ...readLocalConvs()])
+  notifyAiHistoryUpdated()
   return conv
 }
 
@@ -603,7 +613,10 @@ export async function saveMessage(
         .from('ai_conversations')
         .update({ updated_at: now })
         .eq('id', conversationId)
-      if (!error && data) return data
+      if (!error && data) {
+        notifyAiHistoryUpdated()
+        return data
+      }
     } catch {}
   }
 
@@ -622,18 +635,101 @@ export async function saveMessage(
     convs[idx].updated_at = now
     writeLocalConvs(convs)
   }
+  notifyAiHistoryUpdated()
   return saved
 }
 
-export async function deleteConversation(supabase: any, user: any, conversationId: string) {
+export async function deleteConversation(
+  supabase: any,
+  user: any,
+  conversationId: string
+): Promise<{ ok: boolean; error?: string }> {
+  let dbErr: string | undefined
   if (user && isSupabaseConfigured() && !conversationId.startsWith('local-')) {
     try {
-      await supabase.from('ai_conversations').delete().eq('id', conversationId)
-      return
-    } catch {}
+      const { error: msgErr } = await supabase
+        .from('ai_messages')
+        .delete()
+        .eq('conversation_id', conversationId)
+      if (msgErr) dbErr = msgErr.message
+
+      const { error: convErr } = await supabase
+        .from('ai_conversations')
+        .delete()
+        .eq('id', conversationId)
+        .eq('auth_user_id', user.id)
+      if (convErr) dbErr = convErr.message
+    } catch (err: any) {
+      dbErr = err?.message || 'ডাটাবেস থেকে মুছে ফেলা যায়নি'
+    }
   }
+
   writeLocalConvs(readLocalConvs().filter(c => c.id !== conversationId))
   const map = readLocalMsgs()
   delete map[conversationId]
   writeLocalMsgs(map)
+
+  if (dbErr) return { ok: false, error: dbErr }
+  notifyAiHistoryUpdated({ deletedId: conversationId })
+  return { ok: true }
+}
+
+export async function deleteAllConversations(
+  supabase: any,
+  user: any
+): Promise<{ ok: boolean; error?: string }> {
+  let dbErr: string | undefined
+  if (user && isSupabaseConfigured()) {
+    try {
+      const { data: userConvs } = await supabase
+        .from('ai_conversations')
+        .select('id')
+        .eq('auth_user_id', user.id)
+      const ids = (userConvs || []).map((c: any) => c.id).filter(Boolean)
+      if (ids.length > 0) {
+        const { error: msgErr } = await supabase
+          .from('ai_messages')
+          .delete()
+          .in('conversation_id', ids)
+        if (msgErr) dbErr = msgErr.message
+      }
+      const { error: convErr } = await supabase
+        .from('ai_conversations')
+        .delete()
+        .eq('auth_user_id', user.id)
+      if (convErr) dbErr = convErr.message
+    } catch (err: any) {
+      dbErr = err?.message || 'সব চ্যাট হিস্ট্রি মুছে ফেলা যায়নি'
+    }
+  }
+  writeLocalConvs([])
+  writeLocalMsgs({})
+  if (dbErr) return { ok: false, error: dbErr }
+  notifyAiHistoryUpdated({ clearedAll: true })
+  return { ok: true }
+}
+
+export async function deleteSingleMessage(
+  supabase: any,
+  user: any,
+  conversationId: string,
+  messageId: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (user && isSupabaseConfigured() && !conversationId.startsWith('local-') && !messageId.startsWith('m-')) {
+    try {
+      const { error } = await supabase.from('ai_messages').delete().eq('id', messageId)
+      if (error) return { ok: false, error: error.message }
+      notifyAiHistoryUpdated()
+      return { ok: true }
+    } catch (err: any) {
+      return { ok: false, error: err?.message }
+    }
+  }
+  const map = readLocalMsgs()
+  if (Array.isArray(map[conversationId])) {
+    map[conversationId] = map[conversationId].filter(m => m.id !== messageId)
+    writeLocalMsgs(map)
+  }
+  notifyAiHistoryUpdated()
+  return { ok: true }
 }
