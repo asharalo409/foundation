@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ফাউন্ডেশন ড্যাশবোর্ড — BoardUI লেআউট প্রিভিউ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --violet: #AF50FF; --violet-deep: #7C3AED; --violet-soft: #F3E8FF; --ink: #17171C; --muted: #6B6B6B; --line: #E8E6EC; --bg: #F4F4F6; --green: #16A34A; --red: #DC2626; }
+  body { font-family: "Noto Sans Bengali", system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 14px 14px 40px; }
+  .demo { background: #FFF7E6; border: 1px solid #F5D9A8; color: #7A5200; font-size: 13px; line-height: 1.6; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; }
+  header { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; }
+  .logo { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, var(--violet), var(--violet-deep)); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; flex-shrink: 0; }
+  header h1 { font-size: 19px; line-height: 1.3; }
+  header p { font-size: 13px; color: var(--muted); }
+  .pill { margin-left: auto; background: var(--violet-soft); color: var(--violet-deep); font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+  .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px; }
+  @media (min-width: 760px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+  .kpi { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+  .kpi .lbl { font-size: 13px; color: var(--muted); }
+  .kpi .val { font-size: 24px; font-weight: 800; margin: 4px 0 2px; }
+  .kpi .trend { font-size: 12px; font-weight: 700; }
+  .up { color: var(--green); } .down { color: var(--red); }
+  .kpi svg { width: 100%; height: 34px; margin-top: 6px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 760px) { .grid { grid-template-columns: 1fr 1fr; } .wide { grid-column: 1 / -1; } }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .card h2 { font-size: 16px; margin-bottom: 2px; }
+  .card .sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .card .big { font-size: 26px; font-weight: 800; }
+  .funnel-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+  .funnel-row .name { width: 110px; font-size: 13px; flex-shrink: 0; }
+  .funnel-bar { height: 26px; border-radius: 8px; background: linear-gradient(90deg, var(--violet), var(--violet-deep)); display: flex; align-items: center; padding-left: 8px; color: #fff; font-size: 12px; font-weight: 700; min-width: 52px; }
+  .funnel-row .num { font-size: 13px; font-weight: 700; margin-left: auto; }
+  .donut-wrap { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .legend { font-size: 13px; line-height: 2; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .legend b { float: right; margin-left: 18px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tabs span { font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .tabs span.on { background: var(--violet); color: #fff; border-color: var(--violet); font-weight: 700; }
+  .src-row { display: flex; justify-content: space-between; font-size: 13px; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+  .src-row:last-child { border-bottom: none; }
+  .src-row b { font-weight: 700; }
+  .chart { width: 100%; height: auto; display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 10px 6px; border-bottom: 1px solid #F1EFF3; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .status { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: #E9FBEF; color: var(--green); white-space: nowrap; }
+  .status.pending { background: #FFF4D6; color: #8A6100; }
+  .tbl-scroll { overflow-x: auto; }
+  .cta { margin-top: 16px; background: var(--violet-deep); color: #fff; border-radius: 16px; padding: 16px; text-align: center; font-size: 14px; line-height: 1.7; }
+  .cta b { font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="demo">⚠️ <b>প্রিভিউ মাত্র — নমুনা তথ্য।</b> BoardUI-এর Marketing Dashboard-এর গঠন (KPI কার্ড, ফানেল, গেজ, আয়–ব্যয় চার্ট, টেবিল) ফাউন্ডেশনের হিসাব–সদস্য–তহবিলের ভাষায় সাজানো হয়েছে। রং Mint ভায়োলেট (#AF50FF)। আসল তথ্য এখনো বসানো হয়নি।</div>
+
+  <header>
+    <div class="logo">ফা</div>
+    <div><h1>ফাউন্ডেশন ড্যাশবোর্ড</h1><p>BoardUI লেআউট &nbsp;•&nbsp; ডিসেম্বর ২০২৬</p></div>
+    <span class="pill">প্রিভিউ</span>
+  </header>
+
+  <!-- KPI cards : BoardUI-র Ad spend / Impressions / Conversions / CPC-র জায়গায় -->
+  <section class="kpis">
+    <div class="kpi"><div class="lbl">মোট সংগ্রহ (এই মাস)</div><div class="val">৳৯৮,০০০</div><div class="trend up">▲ ৯.৪% গত মাসের চেয়ে</div>
+      <svg viewBox="0 0 100 34" preserveAspectRatio="none"><path d="M0 28 L14 24 L28 26 L42 18 L56 20 L70 12 L84 14 L100 4" fill="none" stroke="#AF50FF" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+    <div class="kpi"><div class="lbl">মোট খরচ (এই মাস)</div><div class="val">৳৭০,০০০</div><div class="trend down">▲ ৬.১% গত মাসের চেয়ে</div>
+      <svg viewBox="0 0 100 34" preserveAspectRatio="none"><path d="M0 10 L14 14 L28 12 L42 18 L56 16 L70 22 L84 20 L100 28" fill="none" stroke="#DC2626" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+    <div class="kpi"><div class="lbl">মোট সদস্য</div><div class="val">১,২৮৬</div><div class="trend up">▲ ৫.২% নতুন সদস্য</div>
+      <svg viewBox="0 0 100 34" preserveAspectRatio="none"><path d="M0 26 L14 24 L28 20 L42 22 L56 14 L70 16 L84 8 L100 6" fill="none" stroke="#AF50FF" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+    <div class="kpi"><div class="lbl">রক্তদাতা</div><div class="val">৩৪২</div><div class="trend up">▲ ৩.১% এই মাসে</div>
+      <svg viewBox="0 0 100 34" preserveAspectRatio="none"><path d="M0 24 L14 20 L28 22 L42 16 L56 18 L70 10 L84 12 L100 5" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+  </section>
+
+  <div class="grid">
+    <!-- Acquisition funnel -> সদস্য যাত্রা -->
+    <section class="card">
+      <h2>সদস্য যাত্রা (ফানেল)</h2>
+      <p class="sub">যোগাযোগ থেকে নিয়মিত চাঁদাদাতা পর্যন্ত — নমুনা সংখ্যা</p>
+      <div class="funnel-row"><span class="name">যোগাযোগ</span><div class="funnel-bar" style="width:100%">১২০</div><span class="num">১০০%</span></div>
+      <div class="funnel-row"><span class="name">আবেদন</span><div class="funnel-bar" style="width:62%">৭৪</div><span class="num">৬২%</span></div>
+      <div class="funnel-row"><span class="name">অনুমোদিত সদস্য</span><div class="funnel-bar" style="width:38%">৪৬</div><span class="num">৩৮%</span></div>
+      <div class="funnel-row"><span class="name">নিয়মিত চাঁদাদাতা</span><div class="funnel-bar" style="width:22%">২৬</div><span class="num">২২%</span></div>
+    </section>
+
+    <!-- Spend by channel gauge -> খরচের খাত -->
+    <section class="card">
+      <h2>খরচের খাত</h2>
+      <p class="sub">মোট খরচ ৳৭০,০০০ &nbsp;•&nbsp; এই মাসে</p>
+      <div class="donut-wrap">
+        <svg width="150" height="150" viewBox="0 0 150 150">
+          <circle cx="75" cy="75" r="54" fill="none" stroke="#E8E6EC" stroke-width="22"/>
+          <circle cx="75" cy="75" r="54" fill="none" stroke="#AF50FF" stroke-width="22" stroke-dasharray="156 183" transform="rotate(-90 75 75)"/>
+          <circle cx="75" cy="75" r="54" fill="none" stroke="#7C3AED" stroke-width="22" stroke-dasharray="95 244" stroke-dashoffset="-156" transform="rotate(-90 75 75)"/>
+          <circle cx="75" cy="75" r="54" fill="none" stroke="#38BDF8" stroke-width="22" stroke-dasharray="51 288" stroke-dashoffset="-251" transform="rotate(-90 75 75)"/>
+          <circle cx="75" cy="75" r="54" fill="none" stroke="#F59E0B" stroke-width="22" stroke-dasharray="37 302" stroke-dashoffset="-302" transform="rotate(-90 75 75)"/>
+          <text x="75" y="72" text-anchor="middle" font-size="20" font-weight="800" fill="#17171C">৪৬%</text>
+          <text x="75" y="90" text-anchor="middle" font-size="11" fill="#6B6B6B">ত্রাণ</text>
+        </svg>
+        <div class="legend">
+          <div><i style="background:#AF50FF"></i>ত্রাণ <b>৳৩২,২০০</b></div>
+          <div><i style="background:#7C3AED"></i>শিক্ষা <b>৳১৯,৬০০</b></div>
+          <div><i style="background:#38BDF8"></i>স্বাস্থ্য <b>৳১০,৫০০</b></div>
+          <div><i style="background:#F59E0B"></i>পরিচালনা <b>৳৭,৭০০</b></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabbed traffic sources -> আয়ের উৎস -->
+    <section class="card">
+      <h2>আয়ের উৎস</h2>
+      <p class="sub">কোথা থেকে সংগ্রহ আসছে — নমুনা</p>
+      <div class="tabs"><span class="on">মাসিক চাঁদা ৩৯%</span><span>অনুদান ২৫%</span><span>যাকাত ১৪%</span><span>অন্যান্য ৮%</span></div>
+      <div class="src-row"><span>📅 মাসিক চাঁদা</span><b>৳৩৮,২০০</b></div>
+      <div class="src-row"><span>🤲 সাধারণ অনুদান</span><b>৳২৪,৫০০</b></div>
+      <div class="src-row"><span>🌙 যাকাত তহবিল</span><b>৳১৩,৭০০</b></div>
+      <div class="src-row"><span>🩸 রক্তদান কর্মসূচি</span><b>৳৭,৮০০</b></div>
+      <div class="src-row"><span>📦 অন্যান্য</span><b>৳১৩,৮০০</b></div>
+    </section>
+
+    <!-- Ad spend vs ROAS twin-axis -> আয় বনাম ব্যয় -->
+    <section class="card">
+      <h2>আয় বনাম ব্যয়</h2>
+      <p class="sub">বার = আয় (হাজার ৳) &nbsp;•&nbsp; রেখা = ব্যয় — জানুয়ারি থেকে ডিসেম্বর, নমুনা</p>
+      <svg class="chart" viewBox="0 0 600 230">
+        <line x1="40" y1="200" x2="590" y2="200" stroke="#E8E6EC"/>
+        <g fill="#AF50FF" opacity="0.85">
+          <rect x="52" y="132" width="26" height="68" rx="4"/><rect x="94" y="110" width="26" height="90" rx="4"/>
+          <rect x="136" y="120" width="26" height="80" rx="4"/><rect x="178" y="98" width="26" height="102" rx="4"/>
+          <rect x="220" y="104" width="26" height="96" rx="4"/><rect x="262" y="80" width="26" height="120" rx="4"/>
+          <rect x="304" y="90" width="26" height="110" rx="4"/><rect x="346" y="66" width="26" height="134" rx="4"/>
+          <rect x="388" y="74" width="26" height="126" rx="4"/><rect x="430" y="54" width="26" height="146" rx="4"/>
+          <rect x="472" y="46" width="26" height="154" rx="4"/><rect x="514" y="36" width="26" height="164" rx="4"/>
+        </g>
+        <polyline points="65,150 107,138 149,134 191,126 233,120 275,116 317,122 359,106 401,110 443,98 485,92 527,86" fill="none" stroke="#17171C" stroke-width="2.5" stroke-linecap="round"/>
+        <g fill="#17171C"><circle cx="65" cy="150" r="3.5"/><circle cx="191" cy="126" r="3.5"/><circle cx="317" cy="122" r="3.5"/><circle cx="443" cy="98" r="3.5"/><circle cx="527" cy="86" r="3.5"/></g>
+        <g font-size="11" fill="#6B6B6B"><text x="52" y="218">জানু</text><text x="178" y="218">এপ্রি</text><text x="304" y="218">জুলা</text><text x="430" y="218">অক্টো</text><text x="514" y="218">ডিসে</text></g>
+      </svg>
+      <p style="font-size:13px;margin-top:8px">মোট আয় <b>৳২,১৭,৭০০</b> &nbsp;•&nbsp; উদ্বৃত্ত <b style="color:#16A34A">৳২৮,০০০</b> এই মাসে</p>
+    </section>
+
+    <!-- Campaigns table -> তহবিল / লেনদেনের টেবিল -->
+    <section class="card wide">
+      <h2>সাম্প্রতিক তহবিল ও লেনদেন</h2>
+      <p class="sub">BoardUI-র ক্যাম্পেইন টেবিলের জায়গায় — নমুনা সারি</p>
+      <div class="tbl-scroll">
+      <table>
+        <tr><th>তহবিল / কাজ</th><th>ধরন</th><th>তারিখ</th><th>পরিমাণ</th><th>অবস্থা</th></tr>
+        <tr><td><b>সাধারণ তহবিল</b> · মাসিক চাঁদা</td><td>আয়</td><td>৩০ নভে, ২০২৬</td><td><b>৳৩৪,৮০০</b></td><td><span class="status">জমা হয়েছে</span></td></tr>
+        <tr><td><b>ত্রাণ বিতরণ</b> · শীতবস্ত্র</td><td>ব্যয়</td><td>২৮ নভে, ২০২৬</td><td><b>৳৩০,৮৮৪</b></td><td><span class="status">জমা হয়েছে</span></td></tr>
+        <tr><td><b>শিক্ষা তহবিল</b> · বই বিতরণ</td><td>ব্যয়</td><td>২৪ নভে, ২০২৬</td><td><b>৳১,৩৩০</b></td><td><span class="status pending">চলমান</span></td></tr>
+        <tr><td><b>যাকাত তহবিল</b> · অনুদান</td><td>আয়</td><td>১৮ নভে, ২০২৬</td><td><b>৳৩৪,৪৪৫</b></td><td><span class="status">জমা হয়েছে</span></td></tr>
+        <tr><td><b>রক্তদান কর্মসূচি</b> · ক্যাম্প</td><td>ব্যয়</td><td>০৮ নভে, ২০২৬</td><td><b>৳২৮,০৯৫</b></td><td><span class="status">জমা হয়েছে</span></td></tr>
+      </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="cta"><b>এই গঠনটা ফাউন্ডেশনের আসল ড্যাশবোর্ডে বসাব?</b><br>পছন্দ হলে বলো — Overview পাতায় তোমার আসল তথ্য (funds, donations, expenses, monthly_fees, public_members) দিয়ে এটাই বানিয়ে দেব। না পছন্দ হলে কোন অংশটা বদলাব, সেটা জানিও।</div>
+</div>
+</body>
+</html>

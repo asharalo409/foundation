@@ -272,7 +272,7 @@ function ReceiptModal({ supabase, d, fund, donor, settings, onClose }: any) {
         if (!c) throw new Error('ক্যানভাস চালু হয়নি')
         const data: Data = {
           org: cfg.org_name || 'আমাদের ফাউন্ডেশন',
-          color: cfg.theme_color || '#087a43',
+          color: cfg.theme_color || '#AF50FF',
           logo,
           no: d.receipt_no || '',
           date: d.donated_on || d.created_at || '',
@@ -317,6 +317,28 @@ function ReceiptModal({ supabase, d, fund, donor, settings, onClose }: any) {
     setMsg('ছবি সেভ হয়েছে (ডাউনলোড ফোল্ডারে দেখুন)')
   }
 
+  async function downloadPdf() {
+    const canvas = cv.current
+    if (!canvas) { setMsg('আগে রসিদ তৈরি হতে দিন'); return }
+    try {
+      const { jsPDF } = await import('jspdf')
+      const w = canvas.width
+      const h = canvas.height
+      const doc = new jsPDF({
+        orientation: w > h ? 'landscape' : 'portrait',
+        unit: 'px',
+        format: [w, h],
+        hotfix: 'px_scaling',
+      } as any)
+      doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, w, h)
+      const name = (tab === 'receipt' ? 'rosid-' : 'sonod-') + String(d.receipt_no || d.id).replace(/[^\w-]/g, '') + '.pdf'
+      doc.save(name)
+      setMsg('PDF সেভ হয়েছে (ডাউনলোড ফোল্ডারে দেখুন)')
+    } catch {
+      setMsg('PDF বানানো যায়নি, ছবি সেভ করে নিন')
+    }
+  }
+
   const tabCls = (on: boolean) =>
     'rounded-lg py-2 border ' + (on ? 'bg-green-700 text-white border-green-700' : 'bg-white text-gray-700 border-gray-300')
 
@@ -347,6 +369,11 @@ function ReceiptModal({ supabase, d, fund, donor, settings, onClose }: any) {
           className="w-full bg-green-700 text-white font-semibold rounded-lg py-2.5 disabled:opacity-50 active:opacity-80"
           onClick={share}>
           শেয়ার / ছবি সেভ
+        </button>
+        <button type="button" disabled={!url}
+          className="w-full border border-green-700 text-green-700 font-semibold rounded-lg py-2.5 disabled:opacity-50 active:opacity-80"
+          onClick={downloadPdf}>
+          PDF ডাউনলোড
         </button>
         {msg && <p className="text-xs text-center text-green-700">{msg}</p>}
         <p className="text-[11px] text-gray-400 text-center">ছবিটা চেপে ধরেও সেভ করা যায়।</p>

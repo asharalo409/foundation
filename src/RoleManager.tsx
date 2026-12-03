@@ -9,7 +9,7 @@ const input = 'border rounded-lg px-3 py-2 w-full bg-white'
 function Switch({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)}
-      className="relative w-11 h-6 rounded-full shrink-0 transition-colors"
+      className="switch-3d relative w-11 h-6 rounded-full shrink-0 transition-colors"
       style={{ background: on ? '#15803d' : '#cbd5e1' }}>
       <span className="absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all"
         style={{ left: on ? 22 : 2 }} />
@@ -84,7 +84,7 @@ export default function RoleManager({ supabase, onChanged }: any) {
 
   return (
     <div className="space-y-3">
-      <div className="bg-white border rounded-xl p-3 space-y-2">
+      <div className="card-3d bg-white p-3 space-y-2">
         <p className="font-bold text-sm flex items-center gap-1.5">
           <Plus size={16} />
           <span>নতুন পদবী</span>
@@ -92,7 +92,7 @@ export default function RoleManager({ supabase, onChanged }: any) {
         <div className="flex gap-2">
           <input className={input} placeholder="যেমন: সহ-সভাপতি, অস্থায়ী সদস্য"
             value={label} onChange={e => setLabel(e.target.value)} />
-          <button onClick={add} className="px-4 rounded-lg bg-green-700 text-white font-semibold shrink-0">
+          <button onClick={add} className="btn-3d px-4 rounded-lg bg-green-700 text-white font-semibold shrink-0">
             যোগ
           </button>
         </div>
@@ -108,13 +108,13 @@ export default function RoleManager({ supabase, onChanged }: any) {
         const isOpen = open === r.key
         const given = all ? PERMS.length : PERMS.filter(([k]) => r.perms.includes(k)).length
         return (
-          <div key={r.key} className="bg-white border rounded-2xl overflow-hidden shadow-sm"
+          <div key={r.key} className="card-3d bg-white overflow-hidden"
             style={{ borderColor: isOpen ? '#15803d' : undefined, transition: 'border-color .2s' }}>
             {/* মাথা: চাপ দিলে খোলে/বন্ধ হয় */}
             <button type="button" onClick={() => setOpen(isOpen ? null : r.key)}
               className="w-full flex items-center gap-3 p-3 text-left">
-              <span className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-white shrink-0"
-                style={{ background: all ? 'linear-gradient(135deg,#f59e0b,#b45309)' : 'linear-gradient(135deg,#16a34a,#065f46)' }}>
+              <span className="tile-3d w-10 h-10 flex items-center justify-center font-bold text-white shrink-0"
+                style={{ background: all ? 'linear-gradient(135deg,#f59e0b,#b45309)' : 'linear-gradient(135deg,#16a34a,#065f46)', borderRadius: 13 }}>
                 {all ? <Crown size={18} /> : r.rank}
               </span>
               <span className="flex-1 min-w-0">

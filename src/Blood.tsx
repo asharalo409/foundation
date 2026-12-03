@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fmtDT } from './time'
+import BloodSOS from './r5/sos'
 import { can } from './roles'
 import { Ic } from './UI'
 import {
@@ -104,6 +105,8 @@ export default function Blood({ supabase, member, user, settings, onNav }: any) 
           মুমূর্ষু রোগীর জন্য দ্রুত রক্তদাতা খুঁজুন অথবা অ্যাম্বুলেন্স ও অক্সিজেন সেবার জন্য সরাসরি যোগাযোগ করুন।
         </p>
       </div>
+
+      <BloodSOS supabase={supabase} settings={settings} member={member} isAdmin={isAdmin} />
 
       {!user ? (
         <button className="bg-red-600 text-white font-semibold rounded-lg px-4 py-2 text-sm"

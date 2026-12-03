@@ -1,8 +1,8 @@
 const CSS = `
-.fx-r{opacity:0;transform:translateY(22px) scale(.97);transition:opacity .55s ease var(--d,0ms),transform .6s cubic-bezier(.2,.8,.2,1) var(--d,0ms)}
+.fx-r{opacity:0;transform:perspective(900px) rotateX(11deg) translateY(26px);transform-origin:50% 100%;transition:opacity .55s ease var(--d,0ms),transform .65s cubic-bezier(.2,.8,.2,1) var(--d,0ms)}
 .fx-r.fx-in{opacity:1;transform:none}
-@keyframes fxPage{from{opacity:0;transform:translateY(14px) scale(.99)}to{opacity:1;transform:none}}
-.fx-page{animation:fxPage .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes fxPage{from{opacity:0;transform:perspective(1300px) rotateY(-2.1deg) translateX(16px)}to{opacity:1;transform:none}}
+.fx-page{animation:fxPage .45s cubic-bezier(.2,.8,.2,1)}
 @keyframes fxSheet{from{opacity:0;transform:translateY(26px) scale(.98)}to{opacity:1;transform:none}}
 .fixed.inset-0>.bg-white{animation:fxSheet .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes fxShimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
@@ -54,7 +54,7 @@ export function startFx(): () => void {
         if (r.top < vh * 0.95) return
         const p = el.parentElement
         const idx = p ? Array.prototype.indexOf.call(p.children, el) : 0
-        ;(el as HTMLElement).style.setProperty('--d', (idx % 3) * 70 + 'ms')
+        ;(el as HTMLElement).style.setProperty('--d', (idx % 4) * 60 + 'ms')
         el.classList.add('fx-r')
         io.observe(el)
       })

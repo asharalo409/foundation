@@ -14,11 +14,11 @@ const GREET: Record<string, string> = {
   ভোর: 'শুভ ভোর', সকাল: 'শুভ সকাল', দুপুর: 'শুভ দুপুর', বিকাল: 'শুভ বিকাল', সন্ধ্যা: 'শুভ সন্ধ্যা', রাত: 'শুভ রাত্রি',
 }
 const SCENE = (h: number): [string, string, string] =>
-  h >= 4 && h < 6 ? ['#0b2447', '#1b4d7a', '#e89a5b']
-    : h >= 6 && h < 16 ? ['#0b5ea8', '#2f8fd0', '#8fd0ee']
-      : h >= 16 && h < 18 ? ['#1f5f86', '#c9953f', '#f0b45b']
-        : h === 18 ? ['#2b1d4e', '#9a3f5f', '#f28c4a']
-          : ['#03293a', '#04566a', '#064e5a']
+  h >= 4 && h < 6 ? ['#150A26', '#2A1545', '#C77DFF']
+    : h >= 6 && h < 16 ? ['#0D0618', '#1B0B33', '#AF50FF']
+      : h >= 16 && h < 18 ? ['#120826', '#241040', '#D09CFF']
+        : h === 18 ? ['#150A26', '#2A1545', '#E1BDFF']
+          : ['#07060A', '#0D0618', '#7C22C4']
 
 const CX = 105
 const pol = (r: number, deg: number): [number, number] => [
@@ -27,7 +27,7 @@ const pol = (r: number, deg: number): [number, number] => [
 ]
 
 export default function ClockCard({ settings, onNav }: any) {
-  const accent = settings?.theme_color || '#087a43'
+  const accent = settings?.theme_color || '#AF50FF'
   const [now, setNow] = useState(Date.now())
   const [style, setStyle] = useState<'orbit' | 'flip'>(() => {
     try { return localStorage.getItem(KEY) === 'flip' ? 'flip' : 'orbit' } catch { return 'orbit' }
@@ -101,7 +101,7 @@ export default function ClockCard({ settings, onNav }: any) {
     const [x2, y2] = pol(big ? 72 : 76, i * 6)
     return (
       <line key={i} x1={x1} y1={y1} x2={x2} y2={y2}
-        stroke={big ? '#fde68a' : 'rgba(255,255,255,.45)'} strokeWidth={big ? 2 : 1} strokeLinecap="round" />
+        stroke={big ? '#E1BDFF' : 'rgba(255,255,255,.45)'} strokeWidth={big ? 2 : 1} strokeLinecap="round" />
     )
   })
 
@@ -113,21 +113,33 @@ export default function ClockCard({ settings, onNav }: any) {
 
   const Tile = ({ v, l }: { v: string; l: string }) => (
     <div className="flex-1 text-center">
-      <div className="relative rounded-2xl py-2 text-3xl font-bold tabular-nums"
-        style={{ background: 'rgba(0,0,0,.28)', border: '1px solid rgba(255,255,255,.12)' }}>
-        {v}
-        <span className="absolute left-0 right-0 top-1/2 h-px" style={{ background: 'rgba(255,255,255,.14)' }} />
+      <div className="flip-tile py-3 text-[34px] font-bold tabular-nums"
+        style={{
+          fontFamily: "'Poppins','Hind Siliguri',sans-serif",
+          textShadow: '0 2px 0 rgba(0,0,0,.25), 0 6px 14px rgba(0,0,0,.4)',
+          transform: 'perspective(300px) rotateX(4deg)',
+        }}>
+        <span className="relative" style={{ zIndex: 2 }}>{v}</span>
       </div>
-      <p className="text-[10px] mt-1 opacity-80">{l}</p>
+      <p className="text-[10px] mt-1.5 opacity-80 font-semibold">{l}</p>
     </div>
   )
 
   const chip = 'rounded-full px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap'
-  const chipBg = { background: 'rgba(255,255,255,.16)' }
+  const chipBg: any = {
+    background: 'rgba(255,255,255,.16)',
+    border: '1px solid rgba(255,255,255,.22)',
+    backdropFilter: 'blur(6px)',
+  }
 
   return (
-    <section className="relative overflow-hidden text-white p-3.5"
-      style={{ borderRadius: 32, background: `linear-gradient(165deg, ${c1}, ${c2} 60%, ${c3})` }}>
+    <section className="relative overflow-hidden text-white p-4 sm:p-5"
+      style={{
+        borderRadius: 28,
+        background: `linear-gradient(165deg, ${c1}, ${c2} 60%, ${c3})`,
+        border: '1px solid rgba(255,255,255,.25)',
+        boxShadow: `0 24px 44px -20px ${c1}cc, 0 10px 22px -12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35)`,
+      }}>
       {night && Array.from({ length: 10 }, (_, i) => (
         <i key={i} className="absolute rounded-full bg-white"
           style={{
@@ -136,9 +148,9 @@ export default function ClockCard({ settings, onNav }: any) {
           }} />
       ))}
 
-      <div className="relative space-y-2.5">
+      <div className="relative space-y-3">
         <div className="flex items-center justify-between">
-          <p className="text-xs opacity-90">{GREET[per]} · {date1}</p>
+          <p className="text-[13px] font-semibold opacity-95">{GREET[per]} · {date1}</p>
           <button onClick={toggleStyle} aria-label="clock style" className="p-1.5 rounded-full"
             style={{ background: 'rgba(255,255,255,.16)' }}>
             <Ico name="palette" size={16} />
@@ -147,9 +159,9 @@ export default function ClockCard({ settings, onNav }: any) {
 
         {style === 'orbit' ? (
           <div className="flex items-center gap-2">
-            <svg viewBox="0 0 210 210" width="136" height="136" className="shrink-0">
+            <svg viewBox="0 0 210 210" width="136" height="136" className="shrink-0" style={{ filter: 'drop-shadow(0 10px 18px rgba(0,0,0,.35))' }}>
               <circle cx={CX} cy={CX} r="96" fill="none" stroke="rgba(255,255,255,.14)" strokeWidth="9" />
-              <path d={dayArc} fill="none" stroke="#fbbf24" strokeOpacity=".9" strokeWidth="9" strokeLinecap="round" />
+              <path d={dayArc} fill="none" stroke="#C77DFF" strokeOpacity=".9" strokeWidth="9" strokeLinecap="round" />
               {['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(k => {
                 const [px, py] = pol(96, th(frac(t[k])))
                 const nx = !!np && np.key === k
@@ -177,8 +189,8 @@ export default function ClockCard({ settings, onNav }: any) {
               })}
               {hand((lt / 3600000) * 30, 38, 5, '#ffffff')}
               {hand((lt / 60000) * 6, 56, 3.4, '#ffffff')}
-              {hand((lt / 1000) * 6, 66, 1.6, '#fbbf24', 14)}
-              <circle cx={CX} cy={CX} r="5.5" fill="#fbbf24" />
+              {hand((lt / 1000) * 6, 66, 1.6, '#C77DFF', 14)}
+              <circle cx={CX} cy={CX} r="5.5" fill="#C77DFF" />
               <circle cx={CX} cy={CX} r="2" fill="#0f172a" />
               <circle cx={mx} cy={my} r="11" fill={isDay ? 'rgba(253,224,71,.3)' : 'rgba(226,232,240,.25)'} />
               <circle cx={mx} cy={my} r={7.2} fill={isDay ? '#fde047' : '#e2e8f0'} />
@@ -187,7 +199,7 @@ export default function ClockCard({ settings, onNav }: any) {
 
             <div className="flex-1 min-w-0 space-y-2">
               <div>
-                <p className="font-light leading-none tabular-nums" style={{ fontSize: 38, letterSpacing: -1 }}>
+                <p className="font-bold leading-none tabular-nums" style={{ fontSize: 42, letterSpacing: -0.5, fontFamily: "'Poppins','Hind Siliguri',sans-serif", textShadow: '0 2px 0 rgba(0,0,0,.18), 0 6px 16px rgba(0,0,0,.35)' }}>
                   {bn(h12).padStart(2, '০')}
                   <span className="opacity-70">:</span>
                   {bn(m).padStart(2, '০')}

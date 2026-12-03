@@ -88,7 +88,7 @@ export function exportPdf({
     line-height: 1.45;
   }
   .head {
-    border-bottom: 2px solid #087a43;
+    border-bottom: 2px solid #AF50FF;
     padding-bottom: 10px;
     margin-bottom: 12px;
     display: flex;
@@ -96,7 +96,7 @@ export function exportPdf({
     align-items: flex-end;
     gap: 12px;
   }
-  .org { font-size: 18px; font-weight: 800; color: #087a43; margin: 0; }
+  .org { font-size: 18px; font-weight: 800; color: #AF50FF; margin: 0; }
   .title { font-size: 14px; font-weight: 700; margin: 3px 0 0; }
   .sub { font-size: 11px; color: #475569; margin: 2px 0 0; }
   .meta { font-size: 10px; color: #64748b; text-align: right; white-space: nowrap; }

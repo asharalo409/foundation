@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, MessageCircle } from 'lucide-react'
 import PhotoPicker from './Upload'
 import { fmtDT } from './time'
 
@@ -164,6 +164,14 @@ export default function Projects({ supabase, member, settings }: any) {
                   অনুদানের হাত বাড়ান
                 </button>
                 <button className="border rounded-lg px-4 text-xs font-semibold" onClick={() => share(p)}>শেয়ার</button>
+                <a
+                  href={'https://api.whatsapp.com/send?text=' + encodeURIComponent('🤲 ' + p.title + (p.area ? '\nএলাকা: ' + p.area : '') + '\n' + window.location.href)}
+                  target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-white"
+                  style={{ background: '#25D366' }}
+                >
+                  <MessageCircle size={14} /> WhatsApp
+                </a>
               </div>
 
               <button className="text-sm font-semibold text-green-700 underline"

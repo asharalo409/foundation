@@ -346,7 +346,7 @@ function Curve({ wx }: { wx: Wx }) {
 }
 
 export default function Weather({ settings }: any) {
-  const accent = settings?.theme_color || '#087a43'
+  const accent = settings?.theme_color || '#AF50FF'
   const [loc, setLocS] = useState<Loc>(getLoc())
   const { wx, err, busy, reload } = useWx(loc)
   const [sheet, setSheet] = useState('')

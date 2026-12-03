@@ -17,7 +17,7 @@ const fbLink = (u: string) => {
   return /^https?:\/\//i.test(v) ? v : 'https://' + v.replace(/^\/+/, '')
 }
 
-export default function Committee({ supabase, color = '#087a43', onNav, isMem }: any) {
+export default function Committee({ supabase, color = '#AF50FF', onNav, isMem }: any) {
   const [list, setList] = useState<any[]>([])
   const [sel, setSel] = useState<any>(null)
 
@@ -95,7 +95,7 @@ export default function Committee({ supabase, color = '#087a43', onNav, isMem }:
           onClick={() => setSel(null)}>
           <div className="relative bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl overflow-hidden"
             onClick={e => e.stopPropagation()}>
-            <div className="h-20" style={{ background: `linear-gradient(135deg, ${color}, #0b3d2e)` }} />
+            <div className="h-20" style={{ background: `linear-gradient(135deg, ${color}, #150A26)` }} />
             <button type="button" onClick={() => setSel(null)} aria-label="বন্ধ করুন"
               className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-white"
               style={{ background: 'rgba(0,0,0,.3)' }}>

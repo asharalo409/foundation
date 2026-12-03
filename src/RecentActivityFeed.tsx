@@ -22,7 +22,7 @@ const taka = (n: number) => '৳' + Math.round(n || 0).toLocaleString('bn-BD')
 
 export default function RecentActivityFeed({
   supabase,
-  color = '#087a43',
+  color = '#AF50FF',
   isMem,
   onNav,
 }: {

@@ -3,6 +3,19 @@ import { Play, Video, X } from 'lucide-react'
 import PhotoPicker from './Upload'
 import { fmtDT } from './time'
 import NoticeReactions from './NoticeReactions'
+import { translateBnToEn } from './r5/bilingual'
+
+/* নোটিশের ইংরেজি সংস্করণ: notices টেবিলে title_en/body_en কলাম থাকলে সেখানে,
+   না থাকলে এই ডিভাইসে (localStorage) — SQL ফাইলে কলাম দুটি যোগ করা আছে। */
+const EN_KEY = 'notice-en-v1'
+function enMap(): Record<string, { t?: string; b?: string }> {
+  try { return JSON.parse(localStorage.getItem(EN_KEY) || '{}') } catch { return {} }
+}
+function saveEn(id: string, t: string, b: string) {
+  const m = enMap()
+  m[id] = { t, b }
+  try { localStorage.setItem(EN_KEY, JSON.stringify(m)) } catch {}
+}
 
 const input =
   'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white outline-none focus:border-green-600'
@@ -81,6 +94,12 @@ export function Notices({ supabase, member }: any) {
           </div>
           <h3 className="font-bold">{n.title}</h3>
           {n.body && <p className="text-sm text-gray-600 whitespace-pre-line">{n.body}</p>}
+          {(n.title_en || enMap()[n.id]?.t) && (
+            <p className="text-sm font-semibold text-gray-700 pt-1">{n.title_en || enMap()[n.id]?.t}</p>
+          )}
+          {(n.body_en || enMap()[n.id]?.b) && (
+            <p className="text-[13px] text-gray-500 whitespace-pre-line">{n.body_en || enMap()[n.id]?.b}</p>
+          )}
           {n.media_url && <img src={n.media_url} className="w-full max-h-72 object-cover rounded-lg" />}
           <p className="text-[11px] text-gray-400">প্রকাশ: {fmtDT(n.created_at)}</p>
           <NoticeReactions supabase={supabase} noticeId={n.id} member={member} />
@@ -127,6 +146,21 @@ function NoticeForm({ supabase, member, row, onDone, onCancel }: any) {
   })
   const [msg, setMsg] = useState('')
   const set = (k: string, v: any) => setF(p => ({ ...p, [k]: v }))
+  const [titleEn, setTitleEn] = useState(row?.title_en || (row ? enMap()[row.id]?.t || '' : ''))
+  const [bodyEn, setBodyEn] = useState(row?.body_en || (row ? enMap()[row.id]?.b || '' : ''))
+  const [enBusy, setEnBusy] = useState(false)
+
+  async function autoEn() {
+    setEnBusy(true)
+    const [t2, b2] = await Promise.all([
+      translateBnToEn(f.title),
+      f.body ? translateBnToEn(f.body) : Promise.resolve(''),
+    ])
+    if (t2) setTitleEn(t2)
+    if (b2) setBodyEn(b2)
+    if (!t2 && !b2) setMsg('অটো অনুবাদ পাওয়া যায়নি (নেট/সার্ভিস) — ইংরেজি ঘরে নিজে লিখতে পারেন।')
+    setEnBusy(false)
+  }
 
   async function save() {
     if (!f.title) { setMsg('শিরোনাম দিন'); return }
@@ -134,10 +168,29 @@ function NoticeForm({ supabase, member, row, onDone, onCancel }: any) {
       kind: f.kind, title: f.title, body: f.body || null,
       is_urgent: f.urgent, media_url: f.media_url || null,
     }
-    const { error } = row
-      ? await supabase.from('notices').update(payload).eq('id', row.id)
-      : await supabase.from('notices').insert({ ...payload, created_by: member?.id || null })
-    if (error) setMsg('ব্যর্থ: ' + error.message)
+    const en = titleEn.trim() || bodyEn.trim()
+      ? { title_en: titleEn.trim() || null, body_en: bodyEn.trim() || null }
+      : null
+    if (row) {
+      const r1 = await supabase.from('notices').update(en ? { ...payload, ...en } : payload).eq('id', row.id)
+      if (r1.error && en) {
+        const r2 = await supabase.from('notices').update(payload).eq('id', row.id)
+        if (r2.error) { setMsg('ব্যর্থ: ' + r2.error.message); return }
+        saveEn(row.id, titleEn.trim(), bodyEn.trim())
+        onDone()
+        return
+      }
+      if (r1.error) { setMsg('ব্যর্থ: ' + r1.error.message); return }
+      onDone()
+      return
+    }
+    let res = await supabase.from('notices')
+      .insert({ ...payload, ...(en || {}), created_by: member?.id || null }).select('id')
+    if (res.error && en) {
+      res = await supabase.from('notices').insert({ ...payload, created_by: member?.id || null }).select('id')
+      if (!res.error && res.data?.[0]?.id) saveEn(res.data[0].id, titleEn.trim(), bodyEn.trim())
+    }
+    if (res.error) setMsg('ব্যর্থ: ' + res.error.message)
     else onDone()
   }
 
@@ -149,6 +202,17 @@ function NoticeForm({ supabase, member, row, onDone, onCancel }: any) {
       </select>
       <input className={input} placeholder="শিরোনাম *" value={f.title} onChange={e => set('title', e.target.value)} />
       <textarea className={input} rows={4} placeholder="বিস্তারিত" value={f.body} onChange={e => set('body', e.target.value)} />
+      <div className="border border-dashed border-gray-300 rounded-lg p-2.5 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-bold text-gray-500">English version (ইংরেজি সংস্করণ)</p>
+          <button type="button" className="text-xs font-bold text-violet-700 underline disabled:opacity-50"
+            disabled={enBusy} onClick={autoEn}>
+            {enBusy ? 'অনুবাদ হচ্ছে...' : 'অটো অনুবাদ করুন'}
+          </button>
+        </div>
+        <input className={input} placeholder="Title in English" value={titleEn} onChange={e => setTitleEn(e.target.value)} />
+        <textarea className={input} rows={3} placeholder="Details in English" value={bodyEn} onChange={e => setBodyEn(e.target.value)} />
+      </div>
       {f.media_url && <img src={f.media_url} className="w-full h-28 object-cover rounded-lg" />}
       <PhotoPicker supabase={supabase} folder="notices" label="ছবি যোগ (ঐচ্ছিক)" onDone={u => set('media_url', u)} />
       <label className="flex items-center gap-2 text-sm">

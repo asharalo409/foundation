@@ -79,7 +79,7 @@ export default function EventCalendar({
   user: any
   onNav: (tab: any) => void
 }) {
-  const accent = settings?.theme_color || '#087a43'
+  const accent = settings?.theme_color || '#AF50FF'
   const isMember = !!member && member.is_active !== false
   const canManageEvents =
     isMember &&

@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react'
 import { fmtDT } from './time'
+import VoiceSearchButton from './r5/voicesearch'
 import { roleLabel } from './roles'
 import type { Tab } from './menu'
 import { playSound } from './sound'
@@ -39,9 +40,10 @@ export default function GlobalSearch({
   isMember: boolean
   go: (tab: Tab) => void
 }) {
-  const accent = settings?.theme_color || '#087a43'
+  const accent = settings?.theme_color || '#AF50FF'
   const inputRef = useRef<HTMLInputElement>(null)
   const [q, setQ] = useState('')
+  const [voiceMsg, setVoiceMsg] = useState('')
   const [filter, setFilter] = useState<FilterKind>('all')
   const [loading, setLoading] = useState(false)
   const [notices, setNotices] = useState<any[]>([])
@@ -229,6 +231,10 @@ export default function GlobalSearch({
               </button>
             )}
           </div>
+          <VoiceSearchButton
+            onResult={text => { setVoiceMsg(''); setQ(text) }}
+            onUnsupported={() => setVoiceMsg('এই ব্রাউজারে কণ্ঠে খোঁজা সমর্থিত নয় — লিখে খুঁজুন।')}
+          />
           <button
             type="button"
             onClick={onClose}
@@ -238,6 +244,7 @@ export default function GlobalSearch({
             <X size={18} />
           </button>
         </div>
+        {voiceMsg && <p className="px-3 py-1.5 text-xs text-amber-600 bg-amber-50">{voiceMsg}</p>}
 
         {/* ক্যাটাগরি ট্যাব */}
         <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 flex gap-1.5 overflow-x-auto">

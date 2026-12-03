@@ -1,5 +1,6 @@
 
 import { getLoc, getAdj, getAsr, prayerTimes, PN, fmtClock } from './prayer'
+import { chosenSoundSrc } from './alarmSounds'
 
 export type Sound = 'adhan' | 'beep' | 'notify' | 'silent'
 
@@ -66,6 +67,7 @@ export function getCfg(): Cfg {
 }
 export function saveCfg(c: Cfg) {
   try { localStorage.setItem('alarm-cfg', JSON.stringify(c)) } catch {}
+  try { window.dispatchEvent(new CustomEvent('alarm-cfg')) } catch {}
 }
 
 export function setAdhanUrls(a?: string | null, f?: string | null) {
@@ -268,6 +270,19 @@ async function playSound(key: string, force?: Sound) {
   if (snd === 'beep') { beep(); return }
 
   if (!PRAYER_KEYS.includes(key)) { beep(); return }
+  /* সাউন্ড লাইব্রেরিতে বাছাই করা শব্দ থাকলে সেটাই আগে (ডাউনলোড করা
+     কপি Cache Storage থেকে বাজে — অফলাইনেও চলে) */
+  const libSrc = await chosenSoundSrc().catch(() => null)
+  if (libSrc) {
+    try {
+      audio = audio || new Audio()
+      audio.muted = false
+      audio.src = libSrc
+      audio.currentTime = 0
+      await audio.play()
+      return
+    } catch { /* পড়ে গেলে নিচের স্বাভাবিক পথে যাবে */ }
+  }
   const isF = key === 'fajr' || key === 'sehri'
   const url = isF ? get('adhan-fajr-url') || get('adhan-url') : get('adhan-url')
   const src = url ? await blobFor(url) : null

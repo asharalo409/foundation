@@ -240,17 +240,20 @@ export default function Finance({ supabase, canEdit, isAdmin, member, settings }
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="bg-white rounded-xl p-3 shadow-sm">
-          <p className="text-xs text-gray-500">আয়</p>
-          <p className="font-bold text-green-700 text-sm">{taka(sum(inF))}</p>
+        <div className="bg-white rounded-2xl p-3.5 shadow-sm">
+          <p className="text-[11px] font-semibold text-gray-500 flex items-center justify-center gap-1.5">
+            <span className="w-2 h-2 rounded-full" style={{ background: '#AF50FF' }} />আয়</p>
+          <p className="font-extrabold tracking-tight text-slate-900 text-lg mt-1">{taka(sum(inF))}</p>
         </div>
-        <div className="bg-white rounded-xl p-3 shadow-sm">
-          <p className="text-xs text-gray-500">ব্যয়</p>
-          <p className="font-bold text-red-600 text-sm">{taka(sum(outF))}</p>
+        <div className="bg-white rounded-2xl p-3.5 shadow-sm">
+          <p className="text-[11px] font-semibold text-gray-500 flex items-center justify-center gap-1.5">
+            <span className="w-2 h-2 rounded-full" style={{ background: '#F4506A' }} />ব্যয়</p>
+          <p className="font-extrabold tracking-tight text-slate-900 text-lg mt-1">{taka(sum(outF))}</p>
         </div>
-        <div className="bg-white rounded-xl p-3 shadow-sm">
-          <p className="text-xs text-gray-500">সর্বমোট উদ্বৃত্ত</p>
-          <p className="font-bold text-sm">{taka(sum(incomes) - sum(outs))}</p>
+        <div className="bg-white rounded-2xl p-3.5 shadow-sm">
+          <p className="text-[11px] font-semibold text-gray-500 flex items-center justify-center gap-1.5">
+            <span className="w-2 h-2 rounded-full" style={{ background: '#22B573' }} />সর্বমোট উদ্বৃত্ত</p>
+          <p className="font-extrabold tracking-tight text-slate-900 text-lg mt-1">{taka(sum(incomes) - sum(outs))}</p>
         </div>
       </div>
       <p className="text-[10px] text-gray-400 text-center">আয়ের মধ্যে অনুদান ও মাসিক ফি দুটোই ধরা হয়েছে</p>
@@ -505,11 +508,11 @@ export default function Finance({ supabase, canEdit, isAdmin, member, settings }
       )}
 
       {view === 'fee' && canEdit && (
-        <div className="space-y-3">
-          <p className="text-xs text-gray-500">
+        <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:items-start [&>*]:lg:min-w-0">
+          <p className="text-xs text-gray-500 lg:col-span-2">
             মাসের ঘরে ট্যাপ করলে পরিশোধ হবে, আবার ট্যাপ করলে বাতিল। পুরোনো সালের হিসাব তুলতে নিচে সাল বদলান। যে মাসের যা ফি (ক্যাটাগরি অনুযায়ী বা আগের সাধারণ ফি) সেটাই বসবে।
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 lg:col-span-2">
             <span className="text-sm font-semibold">সাল:</span>
             <select className={input + ' !w-32'} value={feeYear} onChange={e => setFyr(Number(e.target.value))}>
               {Array.from({ length: 10 }, (_, i) => thisYear + 1 - i).map(y => <option key={y} value={y}>{y}</option>)}
@@ -517,7 +520,7 @@ export default function Finance({ supabase, canEdit, isAdmin, member, settings }
             <span className="text-xs text-gray-500">সাধারণ (আগের) ফি: {taka(cfg.monthly_fee)}</span>
           </div>
           {isAdmin && (
-            <div className="flex gap-2">
+            <div className="flex gap-2 lg:col-span-2">
               <input className={input} type="number" value={feeIn} onChange={e => setFeeIn(e.target.value)}
                 placeholder="আগের সাধারণ মাসিক ফি (ক্যাটাগরি চালুর আগের মাসগুলোর জন্য)" />
               <button className="bg-green-700 text-white rounded-lg px-4 text-sm"

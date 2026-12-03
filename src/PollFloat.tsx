@@ -16,7 +16,7 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.pf-bob,.pf-ring,.pf-paper,.pf-wrap{animation:none !important}}
 `
 
-export default function PollFloat({ supabase, member, color = '#087a43', onNav }: any) {
+export default function PollFloat({ supabase, member, color = '#AF50FF', onNav }: any) {
   const [open, setOpen] = useState<any[]>([])
   const [voted, setVoted] = useState<Set<string>>(new Set())
   const [hide, setHide] = useState(() => { try { return sessionStorage.getItem('pf-hide') === '1' } catch { return false } })

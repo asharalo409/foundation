@@ -4,6 +4,24 @@ import { playSound } from './sound'
 
 export default function Extras() {
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
+  const [stale, setStale] = useState(false)
+
+  useEffect(() => {
+    let t: any = null
+    const onStale = () => {
+      setStale(true)
+      clearTimeout(t)
+      t = setTimeout(() => setStale(false), 8000)
+    }
+    const onOnline = () => setStale(false)
+    window.addEventListener('offline-cache-used', onStale)
+    window.addEventListener('online', onOnline)
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener('offline-cache-used', onStale)
+      window.removeEventListener('online', onOnline)
+    }
+  }, [])
   const [reconnected, setReconnected] = useState(false)
   const [checking, setChecking] = useState(false)
   const wasOfflineRef = useRef(false)
@@ -84,6 +102,20 @@ export default function Extras() {
 
   return (
     <>
+      {online && stale && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-14 inset-x-3 sm:max-w-lg sm:mx-auto z-50 rounded-2xl bg-amber-600 text-white shadow-2xl px-4 py-3 flex items-center gap-2.5 text-xs font-bold"
+        >
+          <WifiOff size={16} className="shrink-0" />
+          <span className="flex-1">অফলাইন — আগের তথ্য দেখানো হচ্ছে। ইন্টারনেট এলে নতুন তথ্য চলে আসবে।</span>
+          <button type="button" onClick={() => setStale(false)} aria-label="বন্ধ" className="p-1 rounded-lg hover:bg-white/15">
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
       {!online && (
         <div
           role="status"

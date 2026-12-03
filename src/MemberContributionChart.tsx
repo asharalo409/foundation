@@ -22,7 +22,7 @@ export default function MemberContributionChart({
   fees,
   settings,
   memberId,
-  color = '#087a43',
+  color = '#AF50FF',
 }: {
   don: any[]
   fees: any[]
@@ -100,58 +100,66 @@ export default function MemberContributionChart({
   }, [don, fees, settings, memberId])
 
   return (
-    <div className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 space-y-3">
+    <div
+      className="p-4 lg:p-6 space-y-3 lg:space-y-4 text-white"
+      style={{
+        background: `linear-gradient(155deg, #1B0B33 0%, #120826 55%, #0A0614 100%)`,
+        borderRadius: 22,
+        border: '1px solid rgba(175,80,255,.35)',
+        boxShadow: '0 26px 48px -20px rgba(0,0,0,.85), 0 0 44px -12px rgba(175,80,255,.45), inset 0 1.5px 0 rgba(255,255,255,.14), inset 0 -18px 28px rgba(0,0,0,.35)',
+      }}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[11px] font-bold flex items-center gap-1" style={{ color }}>
+          <p className="text-[11px] font-bold flex items-center gap-1" style={{ color: '#D09CFF' }}>
             <BarChart3 size={14} />
             <span>গত ১২ মাসের অবদান প্রবণতা</span>
           </p>
-          <h3 className="font-bold text-sm text-slate-900">
+          <h3 className="font-extrabold text-[15px] lg:text-lg tracking-tight text-white">
             ব্যক্তিগত অনুদান ও মাসিক ফি গ্রাফ
           </h3>
         </div>
         <div className="text-right tabular-nums">
-          <p className="text-[10px] text-slate-500">১২ মাসে মোট অবদান</p>
-          <p className="text-sm font-extrabold" style={{ color }}>
+          <p className="text-[10px] lg:text-[11px] text-white/70 font-semibold">১২ মাসে মোট অবদান</p>
+          <p className="mint-num text-lg lg:text-[22px] leading-tight text-white">
             {taka(total12)}
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
-        <div className="rounded-xl bg-slate-50 p-2 border border-slate-100">
-          <p className="text-[10px] text-slate-500">সক্রিয় মাস</p>
-          <p className="text-xs font-extrabold text-slate-800 mt-0.5">
+        <div className="rounded-xl bg-white/10 p-2 border border-white/15">
+          <p className="text-[10px] text-white/70 font-semibold">সক্রিয় মাস</p>
+          <p className="text-xs font-extrabold text-white mt-0.5">
             {bn(activeMonths)}/১২ মাস
           </p>
         </div>
-        <div className="rounded-xl bg-slate-50 p-2 border border-slate-100">
-          <p className="text-[10px] text-slate-500">সর্বোচ্চ অবদান</p>
-          <p className="text-xs font-extrabold text-emerald-700 mt-0.5">
+        <div className="rounded-xl bg-white/10 p-2 border border-white/15">
+          <p className="text-[10px] text-white/70 font-semibold">সর্বোচ্চ অবদান</p>
+          <p className="text-xs font-extrabold text-white mt-0.5">
             {bestMonth ? taka(bestMonth.total) : '৳০'}
           </p>
         </div>
-        <div className="rounded-xl bg-slate-50 p-2 border border-slate-100">
-          <p className="text-[10px] text-slate-500">সেরা মাস</p>
-          <p className="text-xs font-extrabold text-sky-700 mt-0.5 truncate">
+        <div className="rounded-xl bg-white/10 p-2 border border-white/15">
+          <p className="text-[10px] text-white/70 font-semibold">সেরা মাস</p>
+          <p className="text-xs font-extrabold text-white mt-0.5 truncate">
             {bestMonth ? bestMonth.label : '—'}
           </p>
         </div>
       </div>
 
-      <div className="w-full h-56 pt-1">
+      <div className="w-full h-56 lg:h-80 pt-1">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,.18)" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 10, fill: '#64748b' }}
+              tick={{ fontSize: 10, fill: 'rgba(255,255,255,.8)' }}
               tickLine={false}
-              axisLine={{ stroke: '#cbd5e1' }}
+              axisLine={{ stroke: 'rgba(255,255,255,.35)' }}
             />
             <YAxis
-              tick={{ fontSize: 10, fill: '#64748b' }}
+              tick={{ fontSize: 10, fill: 'rgba(255,255,255,.8)' }}
               tickLine={false}
               axisLine={false}
               tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))}
@@ -169,11 +177,15 @@ export default function MemberContributionChart({
               }}
             />
             <Legend
-              formatter={(value: string) => (value === 'donations' ? 'অনুদান' : 'মাসিক ফি')}
+              formatter={(value: string) => (
+                <span style={{ color: 'rgba(255,255,255,.88)' }}>
+                  {value === 'donations' ? 'অনুদান' : 'মাসিক ফি'}
+                </span>
+              )}
               wrapperStyle={{ fontSize: 11 }}
             />
-            <Bar dataKey="fees" stackId="contrib" fill="#0284c7" radius={[0, 0, 4, 4]} />
-            <Bar dataKey="donations" stackId="contrib" fill={color} radius={[4, 4, 0, 0]} />
+            <Bar dataKey="fees" stackId="contrib" fill="rgba(247,249,250,.35)" radius={[0, 0, 4, 4]} />
+            <Bar dataKey="donations" stackId="contrib" fill="#C77DFF" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>

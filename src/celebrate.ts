@@ -54,6 +54,7 @@ const POST_MAP: Record<string, string> = {
   donations: 'created',
   expenses: 'created',
   blood_requests: 'created',
+  monthly_fees: 'saved',
 }
 
 const PATCH_OK = new Set([

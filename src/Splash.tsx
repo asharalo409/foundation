@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 
 function brand() {
@@ -9,206 +8,41 @@ function brand() {
 }
 
 const HEART = 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'
-const STAR = 'M0 -7L1.8 -1.8L7 0L1.8 1.8L0 7L-1.8 1.8L-7 0L-1.8 -1.8Z'
 
-const WORDS = ['মানুষের', 'পাশে,', 'মানবতার', 'পাশে']
+// সময়রেখা (মিলিসেকেন্ড) — ধীরে: অক্ষর সাজানো → ৩-৪টি প্রজাপতি → স্বাগতম → খোলা
+const MIN_SHOW = 5000  // পুরো ধারাটা শেষ হতে প্রায় ৫ সেকেন্ড
+const SEEN_SHOW = 2600 // একই সেশনে আবার এলে একটু ছোট, তবু পুরো ধারাটাই দেখা যাবে
+const HARD = 9000      // যাই হোক, এর বেশি আটকে রাখব না
 
-// সময়রেখা (মিলিসেকেন্ড)
-const WALK = 2900      // স্বেচ্ছাসেবক এক মাথা থেকে অন্য মাথায় পৌঁছান
-const STORY = 4000     // আনন্দের মুহূর্ত শেষ, এরপর স্বাগতম
-const HARD = 8500      // যাই হোক, এর বেশি আটকে রাখব না
-
-const GROUND = 128
-const SKIN = ['#f3c9a0', '#e0ac7e', '#c68e64', '#f3c9a0']
-
-// ক্ষুধার্ত পরিবারের একজন। পায়ের পাতা (0,0) বিন্দুতে।
-function Person({ x, s, skin, shirt, long, happy }: {
-  x: number; s: number; skin: string; shirt: [string, string]; long?: boolean; happy: boolean
-}) {
-  return (
-    <g transform={`translate(${x} ${GROUND}) scale(${s})`}>
-      <path d="M-4 -22V0M4 -22V0" stroke="#1f2937" strokeWidth="4.4" strokeLinecap="round" />
-      <rect x="-9" y="-52" width="18" height="32" rx="8" fill={happy ? shirt[1] : shirt[0]} style={{ transition: 'fill .5s' }} />
-      {/* হাত: ক্ষুধায় ঝুলে থাকে, খাবার পেলে উঠে যায় */}
-      <path d={happy ? 'M-8 -47L-18 -64M8 -47L18 -64' : 'M-8 -47L-11 -27M8 -47L11 -27'}
-        stroke={skin} strokeWidth="3.6" strokeLinecap="round" />
-      {long && <path d="M-9 -64q-2 14 2 24M9 -64q2 14-2 24" stroke="#111827" strokeWidth="4" fill="none" strokeLinecap="round" />}
-      <circle cx="0" cy="-60" r="8" fill={skin} />
-      <path d={long ? 'M-9 -60a9 9 0 0118 0c-5-4-13-4-18 0z' : 'M-8.5 -61a8.5 8.5 0 0117 0c-4-3-13-3-17 0z'} fill="#111827" />
-      <circle cx="-3" cy="-59.5" r="1" fill="#1f2937" />
-      <circle cx="3" cy="-59.5" r="1" fill="#1f2937" />
-      {!happy && <path d="M-5 -64.4l3 1M5 -64.4l-3 1" stroke="#1f2937" strokeWidth=".9" strokeLinecap="round" />}
-      <path d={happy ? 'M-4 -56.4q4 4.4 8 0' : 'M-3.6 -54q3.6-3 7.2 0'} stroke="#7c2d12" strokeWidth="1.1" fill="none" strokeLinecap="round" />
-    </g>
-  )
+// বাংলা যুক্তাক্ষর ভাঙবে না — গ্রাফিম ধরে ধরে ভাগ করা
+function graphemes(s: string): string[] {
+  try {
+    const seg = new (Intl as any).Segmenter('bn', { granularity: 'grapheme' })
+    return Array.from(seg.segment(s), (x: any) => x.segment)
+  } catch { return Array.from(s) }
 }
-
-function Scene({ happy }: { happy: boolean }) {
-  const skin = '#f3c9a0'
-  const run = (extra: string) => (happy ? 'none' : extra)
-  const folk: Array<{ x: number; s: number; shirt: [string, string]; long?: boolean }> = [
-    { x: 322, s: 1, shirt: ['#64748b', '#60a5fa'] },
-    { x: 350, s: .96, shirt: ['#6b7280', '#f472b6'], long: true },
-    { x: 374, s: .66, shirt: ['#78716c', '#34d399'] },
-    { x: 394, s: .56, shirt: ['#71717a', '#fb923c'] },
-  ]
-  return (
-    <svg viewBox="0 16 420 144" className="w-full" role="img" aria-label="স্বেচ্ছাসেবক ক্ষুধার্ত পরিবারকে খাবার পৌঁছে দিচ্ছেন">
-      <defs>
-        <radialGradient id="sp-glow">
-          <stop offset="0" stopColor="#fff" stopOpacity=".95" />
-          <stop offset=".45" stopColor="#fde68a" stopOpacity=".5" />
-          <stop offset="1" stopColor="#fde68a" stopOpacity="0" />
-        </radialGradient>
-        <clipPath id="sp-sky"><rect x="0" y="0" width="420" height={GROUND} /></clipPath>
-      </defs>
-
-      {/* আকাশের তারা */}
-      {[[20, 20, 0], [60, 40, .6], [118, 16, 1.1], [180, 34, .3], [236, 14, .9], [290, 30, 1.4], [400, 18, .5], [30, 70, 1.2], [140, 62, .2]].map(([x, y, d], i) => (
-        <circle key={i} cx={x} cy={y} r="1.3" fill="#fff" className="sp-a"
-          style={{ opacity: .15, animation: `sp-tw 2.2s ease-in-out ${d}s infinite` }} />
-      ))}
-
-      {/* ভোরের সূর্য: খাবার পৌঁছালে ওঠে */}
-      <g clipPath="url(#sp-sky)">
-        <g className="sp-a" style={{ transform: happy ? 'translateY(0)' : 'translateY(60px)', transition: 'transform 1.1s cubic-bezier(.2,.8,.2,1)' }}>
-          <circle cx="352" cy="118" r="52" fill="url(#sp-glow)" />
-          <circle cx="352" cy="118" r="22" fill="#fbbf24" />
-        </g>
-      </g>
-
-      {/* দূরের বাড়ি */}
-      <g fill="rgba(255,255,255,.07)">
-        {[0, 210].map(o => (
-          <g key={o} transform={`translate(${o} 0)`}>
-            <rect x="14" y="94" width="34" height="34" />
-            <path d="M10 94l21-18 21 18z" />
-            <rect x="82" y="102" width="28" height="26" />
-            <path d="M78 102l18-14 18 14z" />
-            <rect x="122" y="90" width="26" height="38" />
-            <rect x="160" y="104" width="24" height="24" />
-            <path d="M156 104l16-12 16 12z" />
-          </g>
-        ))}
-      </g>
-
-      <line x1="0" y1={GROUND} x2="420" y2={GROUND} stroke="rgba(255,255,255,.4)" strokeWidth="2" />
-      <line x1="0" y1="144" x2="420" y2="144" stroke="rgba(255,255,255,.22)" strokeWidth="3" strokeDasharray="16 12" className="sp-a"
-        style={{ animation: run('sp-road .5s linear infinite') }} />
-
-      {/* ক্ষুধার্ত পরিবারের ভাবনা: খালি থালা */}
-      <g style={{ opacity: happy ? 0 : 1, transition: 'opacity .3s' }}>
-        <circle cx="322" cy="52" r="2" fill="rgba(255,255,255,.5)" />
-        <circle cx="328" cy="44" r="3" fill="rgba(255,255,255,.5)" />
-        <ellipse cx="348" cy="28" rx="22" ry="13" fill="rgba(255,255,255,.18)" />
-        <ellipse cx="348" cy="30" rx="10" ry="3.4" fill="none" stroke="#fff" strokeWidth="1.4" />
-        <path d="M339 30q9 6 18 0" fill="none" stroke="#fff" strokeWidth="1.4" />
-      </g>
-
-      {/* পরিবার */}
-      {folk.map((p, i) => (
-        <Person key={i} x={p.x} s={p.s} skin={SKIN[i]} shirt={p.shirt} long={p.long} happy={happy} />
-      ))}
-
-      {/* স্বেচ্ছাসেবক: বাঁ প্রান্ত থেকে ডান প্রান্ত অবধি */}
-      <g transform="translate(0 10)">
-        <g className="sp-a" style={{ animation: `sp-walk ${WALK}ms cubic-bezier(.25,.55,.35,1) forwards` }}>
-          <g className="sp-a" style={{ animation: run('sp-bob .42s ease-in-out infinite alternate') }}>
-            <g className="sp-a" style={{ transformOrigin: '90px 100px', animation: run('sp-leg .42s ease-in-out infinite alternate') }}>
-              <path d="M90 100V118" stroke="#1f2937" strokeWidth="5" strokeLinecap="round" />
-            </g>
-            <g className="sp-a" style={{ transformOrigin: '90px 100px', animation: run('sp-leg .42s ease-in-out infinite alternate-reverse') }}>
-              <path d="M90 100V118" stroke="#374151" strokeWidth="5" strokeLinecap="round" />
-            </g>
-            <rect x="81" y="72" width="18" height="30" rx="8" fill="#fbbf24" />
-            <path d="M81 80h18" stroke="#fff" strokeWidth="3" />
-            <circle cx="90" cy="63" r="8" fill={skin} />
-            <path d="M82 62a8 8 0 0116 0z" fill="#fff" />
-            <circle cx="93" cy="64" r="1" fill="#1f2937" />
-            <path d={happy ? 'M87.5 66.8q3 3 6 0' : 'M88 67.4q2.6 1.4 5 0'} stroke="#7c2d12" strokeWidth="1" fill="none" strokeLinecap="round" />
-            <path d="M96 80L116 90" stroke={skin} strokeWidth="4" strokeLinecap="round" />
-            <path d="M96 85L116 93" stroke="#d6a97c" strokeWidth="4" strokeLinecap="round" />
-
-            {/* খাবারের গাড়ি */}
-            <path d="M112 93L119 84" stroke="#92400e" strokeWidth="3" strokeLinecap="round" />
-            <path d="M118 82h56l-6 22h-44z" fill="#b45309" />
-            <rect x="116" y="80" width="60" height="4" rx="2" fill="#92400e" />
-            <path d="M126 82c-2-8 2-14 8-14s10 6 8 14z" fill="#fde68a" />
-            <rect x="146" y="64" width="20" height="18" rx="2" fill="#fff" />
-            <path transform="translate(149 67) scale(.6)" d={HEART} fill="#ef4444" />
-            {[132, 164].map(x => (
-              <g key={x} className="sp-a" style={{ transformOrigin: `${x}px 108px`, animation: happy ? 'none' : 'sp-spin .8s linear infinite' }}>
-                <circle cx={x} cy="108" r="10" fill="#111827" stroke="#9ca3af" strokeWidth="2" />
-                <path d={`M${x} 99V117M${x - 9} 108H${x + 9}`} stroke="#9ca3af" strokeWidth="2" />
-              </g>
-            ))}
-          </g>
-        </g>
-      </g>
-
-      {happy && (
-        <>
-          {/* আলোর ঝলক */}
-          <circle cx="345" cy="92" r="70" fill="url(#sp-glow)" className="sp-a"
-            style={{ opacity: 0, transformBox: 'fill-box', transformOrigin: 'center', animation: 'sp-flash 1.1s ease-out both' }} />
-          {/* ভালোবাসার হৃদয় */}
-          {[322, 350, 374, 394, 336, 362].map((hx, i) => (
-            <g key={i} transform={`translate(${hx - 5} 52) scale(.5)`}>
-              <path className="sp-a" d={HEART} fill="#f87171"
-                style={{
-                  transformBox: 'fill-box', transformOrigin: 'center', opacity: 0,
-                  animation: `sp-heart 1.8s ease-out ${i * 0.16}s infinite`,
-                }} />
-            </g>
-          ))}
-          {/* পরিবারের সামনে খাবারের থালা */}
-          {[326, 354, 376, 396].map((px, i) => (
-            <g key={i} className="sp-a"
-              style={{ transformBox: 'fill-box', transformOrigin: 'center', animation: `sp-pop .5s ease-out ${i * 0.08}s both` }}>
-              <ellipse cx={px} cy={GROUND + 5} rx="8" ry="2.6" fill="#fff" />
-              <path d={`M${px - 6} ${GROUND + 4}c0-6 3-8 6-8s6 2 6 8z`} fill="#fbbf24" />
-            </g>
-          ))}
-        </>
-      )}
-    </svg>
-  )
-}
-
-const SPARKS = [
-  [12, 18, 0], [84, 14, .4], [22, 70, .9], [76, 74, .2], [50, 8, .7], [8, 46, 1.1],
-  [92, 48, .5], [34, 88, 1.3], [66, 90, .1], [30, 30, 1.6], [70, 34, .8], [56, 62, 1.4],
-]
 
 export default function Splash({ ready }: { ready: boolean }) {
   const [phase, setPhase] = useState<'show' | 'fade' | 'gone'>('show')
   const [b] = useState(brand)
-  // একই সেশনে দ্বিতীয়বার এলে গল্প বাদ, শুধু ছোট স্বাগতম
+  // একই সেশনে দ্বিতীয়বার এলে শুধু ছোট স্বাগতম
   const [seen] = useState(() => {
     try { return sessionStorage.getItem('sp-seen') === '1' } catch { return false }
   })
-  const [happy, setHappy] = useState(seen)
-  const [storyDone, setStoryDone] = useState(seen)
-  const [welcome, setWelcome] = useState(false)
+  const [minDone, setMinDone] = useState(false)
 
   useEffect(() => {
-    if (seen) return
-    const a = setTimeout(() => setHappy(true), WALK + 80)
-    const c = setTimeout(() => setStoryDone(true), STORY)
-    return () => { clearTimeout(a); clearTimeout(c) }
+    const t = setTimeout(() => setMinDone(true), seen ? SEEN_SHOW : MIN_SHOW)
+    return () => clearTimeout(t)
   }, [])
 
-  // হোম পেজ তৈরি আর গল্প শেষ হলে স্বাগতম
+  // তৈরি হলে ও ন্যূনতম সময় পার হলে বিদায়
   useEffect(() => {
-    if (storyDone && ready) setWelcome(true)
-  }, [storyDone, ready])
-
-  useEffect(() => {
-    if (!welcome) return
+    if (!minDone || !ready || phase !== 'show') return
     try { sessionStorage.setItem('sp-seen', '1') } catch {}
-    const t = setTimeout(() => setPhase(p => (p === 'show' ? 'fade' : p)), seen ? 1200 : 2100)
+    const t = setTimeout(() => setPhase('fade'), seen ? 500 : 250)
     return () => clearTimeout(t)
-  }, [welcome])
+  }, [minDone, ready])
 
   useEffect(() => {
     const m = setTimeout(() => setPhase(p => (p === 'show' ? 'fade' : p)), HARD)
@@ -223,143 +57,190 @@ export default function Splash({ ready }: { ready: boolean }) {
 
   if (phase === 'gone') return null
 
-  const color = b?.color || '#087a43'
+  const color = b?.color || '#6349EB'
   const name = b?.name || 'মানবসেবা ফাউন্ডেশন'
+  const words = name.split(' ').map(w => graphemes(w)).filter(w => w.length)
+  const letterList: { ch: string; w: number; j: number; gi: number }[] = []
+  words.forEach((g, w) => g.forEach((ch, j) => letterList.push({ ch, w, j, gi: letterList.length })))
+  const lStep = seen ? 0.075 : 0.19
+  const lBase = seen ? 0.1 : 0.3
+  const lDur = seen ? 0.5 : 0.9
+  const nameDone = lBase + letterList.length * lStep + lDur
+  const flyStart = Math.max(lBase + 0.2, nameDone - 0.55)
+  const flyDur = seen ? 0.8 : 1.15
+  // শেষ প্রজাপতি বসার পর স্বাগতম ওঠে
+  const welcomeAt = flyStart + flyDur + 3 * 0.28 + 0.1
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 text-white px-4 overflow-hidden"
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center text-white overflow-hidden px-6"
       style={{
-        background: `linear-gradient(160deg, ${color}, #062e1d 70%, #020b07)`,
+        background:
+          'radial-gradient(720px 420px at 85% -10%, rgba(99,73,235,.38), transparent 60%),' +
+          'radial-gradient(820px 520px at -10% 110%, rgba(175,80,255,.24), transparent 55%),' +
+          'linear-gradient(165deg, #1D1238 0%, #0D0819 58%, #070510 100%)',
         opacity: phase === 'fade' ? 0 : 1,
         transition: 'opacity .5s ease',
         pointerEvents: phase === 'fade' ? 'none' : 'auto',
       }}
     >
       <style>{`
-        @keyframes sp-spin{to{transform:rotate(360deg)}}
-        @keyframes sp-pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
-        @keyframes sp-walk{from{transform:translateX(-250px)}to{transform:translateX(112px)}}
-        @keyframes sp-road{to{stroke-dashoffset:-28}}
-        @keyframes sp-bob{from{transform:translateY(0)}to{transform:translateY(-1.8px)}}
-        @keyframes sp-leg{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
-        @keyframes sp-heart{0%{transform:translateY(0) scale(.5);opacity:0}25%{opacity:1}100%{transform:translateY(-52px) scale(1.1);opacity:0}}
-        @keyframes sp-word{0%{opacity:0;transform:translateY(10px);filter:blur(4px)}100%{opacity:1;transform:none;filter:none}}
-        @keyframes sp-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-        @keyframes sp-flash{0%{opacity:.95;transform:scale(.3)}100%{opacity:0;transform:scale(2.2)}}
-        @keyframes sp-screen{0%{opacity:1}100%{opacity:0}}
-        @keyframes sp-beam{from{transform:translateX(-60vw) skewX(-18deg)}to{transform:translateX(160vw) skewX(-18deg)}}
-        @keyframes sp-rot{to{transform:rotate(360deg)}}
-        @keyframes sp-rays{0%{opacity:0;transform:scale(.4) rotate(0deg)}30%{opacity:1}100%{opacity:1;transform:scale(1) rotate(90deg)}}
-        @keyframes sp-tw{0%,100%{opacity:.1;transform:scale(.3)}50%{opacity:1;transform:scale(1)}}
-        @keyframes sp-shine{to{background-position:-200% 0}}
-        @keyframes sp-rise{0%{opacity:0;transform:translateY(14px) scale(.96)}100%{opacity:1;transform:none}}
-        @media (prefers-reduced-motion:reduce){.sp-a{animation:none !important}}
+        @keyframes spx-ring-spin{to{transform:rotate(360deg)}}
+        @keyframes spx-pulse{0%{transform:scale(1);opacity:.55}70%{transform:scale(1.45);opacity:0}100%{transform:scale(1.45);opacity:0}}
+        @keyframes spx-heart{0%,100%{transform:scale(1)}25%{transform:scale(1.14)}45%{transform:scale(.96)}60%{transform:scale(1.08)}}
+        @keyframes spx-rise{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
+        @keyframes spx-fill{0%{transform:scaleX(0)}55%{transform:scaleX(.72)}100%{transform:scaleX(.94)}}
+        @keyframes spx-shine{to{background-position:-200% 0}}
+        @keyframes spx-glow{0%,100%{opacity:.5}50%{opacity:.95}}
+        @keyframes spx-letter{0%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.55);filter:blur(4px)}55%{opacity:1;filter:blur(0)}100%{opacity:1;transform:none;filter:blur(0)}}
+        @keyframes spx-fly{0%{transform:translate(42vw,-36vh) rotate(26deg) scale(.65);opacity:0}12%{opacity:1}48%{transform:translate(96px,-74px) rotate(-12deg) scale(.95)}72%{transform:translate(30px,-20px) rotate(7deg) scale(1)}88%{transform:translate(6px,-5px) rotate(-3deg)}100%{transform:translate(0,0) rotate(0deg) scale(1);opacity:1}}
+        @keyframes spx-fly2{0%{transform:translate(-46vw,-30vh) rotate(-24deg) scale(.6);opacity:0}12%{opacity:1}50%{transform:translate(-80px,-60px) rotate(10deg) scale(.9)}78%{transform:translate(-18px,-12px) rotate(-6deg) scale(1)}100%{transform:translate(0,0) rotate(0deg) scale(1);opacity:1}}
+        @keyframes spx-fly3{0%{transform:translate(-36vw,38vh) rotate(-18deg) scale(.6);opacity:0}12%{opacity:1}52%{transform:translate(-50px,60px) rotate(12deg) scale(.92)}80%{transform:translate(-10px,14px) rotate(-5deg) scale(1)}100%{transform:translate(0,0) rotate(0deg) scale(1);opacity:1}}
+        @keyframes spx-fly4{0%{transform:translate(46vw,32vh) rotate(20deg) scale(.6);opacity:0}12%{opacity:1}50%{transform:translate(70px,50px) rotate(-11deg) scale(.92)}80%{transform:translate(14px,10px) rotate(5deg) scale(1)}100%{transform:translate(0,0) rotate(0deg) scale(1);opacity:1}}
+        @keyframes spx-flap{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.45)}}
+        @keyframes spx-flap-slow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.78)}}
+        @keyframes spx-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+        .spx-a{animation-fill-mode:both}
+        @media (prefers-reduced-motion:reduce){.spx-a{animation:none !important}}
       `}</style>
 
-      {/* স্বাগতমের আলোর রশ্মি */}
-      {welcome && (
-        <div className="sp-a absolute pointer-events-none"
-          style={{
-            left: '50%', top: '42%', width: 1100, height: 1100, margin: '-550px 0 0 -550px',
-            background: 'repeating-conic-gradient(from 0deg, rgba(253,230,138,.22) 0 7deg, transparent 7deg 22deg)',
-            WebkitMaskImage: 'radial-gradient(circle, #000 0, transparent 62%)',
-            maskImage: 'radial-gradient(circle, #000 0, transparent 62%)',
-            animation: 'sp-rays 1.4s ease-out both',
-          }}>
-          <div className="sp-a w-full h-full" style={{ animation: 'sp-rot 24s linear infinite' }} />
-        </div>
-      )}
+      {/* নরম ভাসমান আভা */}
+      <div className="spx-a absolute rounded-full pointer-events-none"
+        style={{ width: 340, height: 340, right: -110, top: -120, background: 'radial-gradient(circle, rgba(99,73,235,.35), transparent 65%)', filter: 'blur(24px)', animation: 'spx-glow 5s ease-in-out infinite' }} />
+      <div className="spx-a absolute rounded-full pointer-events-none"
+        style={{ width: 380, height: 380, left: -130, bottom: -140, background: 'radial-gradient(circle, rgba(175,80,255,.26), transparent 65%)', filter: 'blur(26px)', animation: 'spx-glow 6.5s ease-in-out infinite' }} />
 
-      {/* লোগো সবসময় থাকে */}
-      <div className="sp-a relative w-24 h-24 flex items-center justify-center"
-        style={{
-          animation: 'sp-pop .6s ease-out',
-          transform: welcome ? 'scale(1.18)' : 'scale(1)',
-          transition: 'transform .6s ease',
-        }}>
-        <span className="sp-a absolute inset-0 rounded-full"
+      {/* লোগো — ঘূর্ণায়মান রিং ও পালসসহ */}
+      <div className="spx-a relative w-[118px] h-[118px] flex items-center justify-center"
+        style={{ animation: 'spx-rise .7s cubic-bezier(.22,1,.36,1) both' }}>
+        <span className="spx-a absolute inset-0 rounded-[34px] pointer-events-none"
+          style={{ border: '2px solid rgba(169,143,255,.5)', animation: 'spx-pulse 2.6s ease-out infinite' }} />
+        <span className="absolute inset-0 rounded-[34px]"
           style={{
-            background: 'conic-gradient(from 0deg, transparent 0%, #fbbf24 35%, transparent 70%)',
-            animation: `sp-spin ${welcome ? 3 : 1.6}s linear infinite`,
+            background: `conic-gradient(from 0deg, transparent 0%, ${color} 30%, #AF50FF 48%, transparent 68%)`,
+            animation: 'spx-ring-spin 2.8s linear infinite',
+            opacity: .9,
           }} />
-        <span className="absolute rounded-full" style={{ inset: 4, background: '#06261a' }} />
-        <div className="relative w-[74px] h-[74px] rounded-full overflow-hidden flex items-center justify-center"
-          style={{ background: 'rgba(255,255,255,.08)' }}>
+        <span className="absolute rounded-[30px] bg-white flex items-center justify-center overflow-hidden"
+          style={{ inset: 5, boxShadow: '0 22px 40px -14px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.9)' }}>
           {b?.logo ? (
-            <img src={b.logo} className="w-full h-full object-cover" />
+            <img src={b.logo} className="w-full h-full object-cover" alt="" />
           ) : (
-            <svg viewBox="0 0 24 24" className="w-10 h-10" fill="#4ade80">
+            <svg viewBox="0 0 24 24" className="spx-a w-12 h-12" fill="#E11D63"
+              style={{ animation: 'spx-heart 1.6s ease-in-out infinite' }}>
               <path d={HEART} />
             </svg>
           )}
-        </div>
+        </span>
       </div>
 
-      <div className="relative w-full max-w-[560px]" style={{ minHeight: 250 }}>
-        {/* গল্প: স্বেচ্ছাসেবক ও ক্ষুধার্ত পরিবার */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3"
-          style={{ opacity: welcome ? 0 : 1, transition: 'opacity .4s ease' }}>
-          <div className="w-full"><Scene happy={happy} /></div>
-          <p className="text-xl font-bold text-center leading-snug" style={{ color: '#fde68a', minHeight: 30 }}>
-            {WORDS.map((w, i) => (
-              <span key={w + i} className="sp-a inline-block mx-[4px]"
-                style={{ animation: `sp-word .6s ease ${(seen ? 0 : 0.35 + i * 0.6)}s both` }}>
-                {w}
+      {/* নাম — অক্ষরগুলো এক এক করে উড়ে এসে জোড়া লাগে, শেষে প্রজাপতি এসে বসে */}
+      <div className="relative mt-7">
+        <h1 aria-label={name}
+          className="text-[27px] sm:text-[32px] font-extrabold tracking-tight text-center leading-tight"
+          style={{ textShadow: '0 2px 0 rgba(0,0,0,.25), 0 12px 26px rgba(0,0,0,.45)' }}>
+          {letterList.map(({ ch, w, j, gi }) => {
+            // অক্ষরগুলো এক এক করে চারদিক থেকে আসে — বাম, উপর, ডান, নিচ — পালাক্রমে
+            const dir = gi % 4
+            const dx = dir === 0 ? -(120 + j * 14) : dir === 2 ? 120 + j * 10 : 0
+            const dy = dir === 1 ? -(125 + j * 8) : dir === 3 ? 118 : 0
+            const rot = dir === 0 ? -9 : dir === 1 ? 12 : dir === 2 ? 9 : -12
+            return (
+              <span key={gi} className="inline">
+                {gi > 0 && letterList[gi - 1].w !== w && <span className="inline-block" style={{ width: '.38em' }} />}
+                <span aria-hidden="true" className="spx-a inline-block"
+                  style={{
+                    ['--dx' as any]: `${dx}px`,
+                    ['--dy' as any]: `${dy}px`,
+                    ['--rot' as any]: `${rot}deg`,
+                    animation: `spx-letter ${lDur}s cubic-bezier(.22,1,.36,1) ${lBase + gi * lStep}s both`,
+                  }}>
+                  {ch}
+                </span>
               </span>
-            ))}
-          </p>
-          <div className="w-36 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,.2)' }}>
-            <div className="sp-a h-full w-full rounded-full"
-              style={{ background: '#fbbf24', transformOrigin: 'left', animation: `sp-fill ${STORY}ms linear both` }} />
-          </div>
-        </div>
+            )
+          })}
+        </h1>
 
-        {/* স্বাগতম */}
-        {welcome && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center gap-2">
-            <h1 className="sp-a font-bold leading-tight"
-              style={{
-                fontSize: 56, animation: 'sp-rise .7s ease .15s both, sp-shine 2.2s linear .8s infinite',
-                background: 'linear-gradient(100deg,#fde68a 25%,#ffffff 50%,#fde68a 75%)',
-                backgroundSize: '200% 100%', WebkitBackgroundClip: 'text', backgroundClip: 'text',
-                color: 'transparent', WebkitTextFillColor: 'transparent',
-              }}>
-              স্বাগতম
-            </h1>
-            <p className="sp-a text-base leading-snug px-2" style={{ animation: 'sp-rise .7s ease .5s both' }}>
-              আপনাকে <b style={{ color: '#fde68a' }}>{name}</b>-এর পক্ষ থেকে আন্তরিক শুভেচ্ছা
-            </p>
-            <span className="sp-a block h-[3px] w-28 rounded-full"
-              style={{ background: 'linear-gradient(90deg,transparent,#fbbf24,transparent)', animation: 'sp-rise .7s ease .8s both' }} />
-          </div>
-        )}
+        {/* প্রজাপতিগুলো — চারদিক থেকে উড়ে এসে নামের চারপাশে বসে */}
+        {[
+          { anim: 'spx-fly', pos: { right: -16, top: -30 }, size: 46, delay: 0 },
+          { anim: 'spx-fly2', pos: { left: -14, top: -26 }, size: 38, delay: 0.28 },
+          { anim: 'spx-fly3', pos: { left: '36%', bottom: -26 }, size: 34, delay: 0.56 },
+          { anim: 'spx-fly4', pos: { right: 4, top: 30 }, size: 36, delay: 0.84 },
+        ].map((bf, bi) => (
+          <span key={bi} className="spx-a absolute pointer-events-none" aria-hidden="true"
+            style={{ ...bf.pos, width: bf.size, height: bf.size * 0.78, animation: `${bf.anim} ${flyDur}s cubic-bezier(.3,.6,.4,1) ${flyStart + bf.delay}s both` }}>
+            <span className="spx-a block w-full h-full" style={{ animation: `spx-bob 2.6s ease-in-out ${flyStart + bf.delay + flyDur}s infinite` }}>
+              <svg viewBox="0 0 64 48" className="w-full h-full" style={{ filter: 'drop-shadow(0 4px 6px rgba(0,0,0,.4))' }}>
+                <defs>
+                  <linearGradient id={`spxWg${bi}`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#C77DFF" />
+                    <stop offset="55%" stopColor="#AF50FF" />
+                    <stop offset="100%" stopColor="#F472A0" />
+                  </linearGradient>
+                </defs>
+                <g className="spx-a" style={{ transformBox: 'fill-box', transformOrigin: 'right center', animation: `spx-flap .34s ease-in-out ${flyStart + bf.delay}s 6, spx-flap-slow 1.6s ease-in-out ${flyStart + bf.delay + flyDur}s infinite` }}>
+                  <path d="M30 19 C15 2 2 7 4 17 C5.5 25.5 17 26.5 30 23 Z" fill={`url(#spxWg${bi})`} />
+                  <path d="M30 25.5 C18 25 8.5 31.5 12 38.5 C15 44 26.5 40 30 30.5 Z" fill={`url(#spxWg${bi})`} opacity=".85" />
+                  <circle cx="13" cy="15" r="2.2" fill="#FFE3F1" opacity=".9" />
+                  <circle cx="18" cy="33" r="1.7" fill="#FFE3F1" opacity=".85" />
+                </g>
+                <g className="spx-a" style={{ transformBox: 'fill-box', transformOrigin: 'left center', animation: `spx-flap .34s ease-in-out ${flyStart + bf.delay}s 6, spx-flap-slow 1.6s ease-in-out ${flyStart + bf.delay + flyDur}s infinite` }}>
+                  <path d="M34 19 C49 2 62 7 60 17 C58.5 25.5 47 26.5 34 23 Z" fill={`url(#spxWg${bi})`} />
+                  <path d="M34 25.5 C46 25 55.5 31.5 52 38.5 C49 44 37.5 40 34 30.5 Z" fill={`url(#spxWg${bi})`} opacity=".85" />
+                  <circle cx="51" cy="15" r="2.2" fill="#FFE3F1" opacity=".9" />
+                  <circle cx="46" cy="33" r="1.7" fill="#FFE3F1" opacity=".85" />
+                </g>
+                <path d="M30.5 12 C29 7 26 4.5 23.5 3.5 M33.5 12 C35 7 38 4.5 40.5 3.5" stroke="#2A1150" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+                <ellipse cx="32" cy="24" rx="3.1" ry="10.5" fill="#2A1150" />
+                <circle cx="32" cy="12.5" r="3.4" fill="#2A1150" />
+              </svg>
+            </span>
+          </span>
+        ))}
       </div>
 
-      {/* আলোর ঝলকানি, আলোর রেখা ও তারা */}
-      {welcome && (
-        <>
-          <div className="sp-a absolute inset-0 pointer-events-none"
-            style={{
-              opacity: 0,
-              background: 'radial-gradient(circle at 50% 45%, #fff 0, rgba(253,230,138,.7) 40%, rgba(253,230,138,.2) 80%)',
-              animation: 'sp-screen .9s ease-out both',
-            }} />
-          <div className="sp-a absolute top-0 bottom-0 pointer-events-none"
-            style={{
-              left: 0, width: '26vw',
-              background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent)',
-              animation: 'sp-beam 1.1s ease-in-out .1s both',
-            }} />
-          {SPARKS.map(([x, y, d], i) => (
-            <svg key={i} viewBox="-8 -8 16 16" width={i % 3 === 0 ? 16 : 11} height={i % 3 === 0 ? 16 : 11}
-              className="sp-a absolute pointer-events-none"
-              style={{ left: x + '%', top: y + '%', opacity: 0, animation: `sp-tw 1.6s ease-in-out ${d}s infinite` }}>
-              <path d={STAR} fill="#fde68a" />
-            </svg>
-          ))}
-        </>
-      )}
+      <p className="spx-a text-sm font-semibold tracking-wide mt-2.5 text-center"
+        style={{ color: '#C9BDFF', animation: `spx-rise .7s cubic-bezier(.22,1,.36,1) ${nameDone + 0.1}s both` }}>
+        মানুষের পাশে, মানবতার পাশে
+      </p>
+
+      {/* স্বাগতম — নাম সাজানো শেষ হলে ফুটে ওঠে */}
+      <div className="spx-a flex items-center gap-3 mt-4" aria-hidden="true"
+        style={{ animation: `spx-rise .8s cubic-bezier(.22,1,.36,1) ${welcomeAt}s both` }}>
+        <span className="block h-px w-9" style={{ background: 'linear-gradient(90deg, transparent, #F5C86B)' }} />
+        <span className="text-[16px] font-extrabold tracking-[.22em]"
+          style={{ background: 'linear-gradient(90deg, #FFD98A, #F472A0, #C77DFF)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
+          স্বাগতম
+        </span>
+        <span className="block h-px w-9" style={{ background: 'linear-gradient(90deg, #F5C86B, transparent)' }} />
+      </div>
+
+      {/* পালসিং হার্ট লোডার */}
+      <div className="spx-a flex items-center gap-2 mt-7" style={{ animation: 'spx-rise .7s ease .36s both' }}>
+        <svg viewBox="0 0 24 24" className="spx-a w-4 h-4" fill="#F472A0"
+          style={{ animation: 'spx-heart 1.6s ease-in-out infinite' }}>
+          <path d={HEART} />
+        </svg>
+        <span className="text-xs font-medium" style={{ color: 'rgba(255,255,255,.65)' }}>লোড হচ্ছে</span>
+        <svg viewBox="0 0 24 24" className="spx-a w-4 h-4" fill="#F472A0"
+          style={{ animation: 'spx-heart 1.6s ease-in-out .3s infinite' }}>
+          <path d={HEART} />
+        </svg>
+      </div>
+
+      {/* সরু প্রগ্রেস শিমার */}
+      <div className="spx-a w-44 h-[5px] rounded-full overflow-hidden relative mt-4"
+        style={{ background: 'rgba(255,255,255,.14)', boxShadow: 'inset 0 1px 2px rgba(0,0,0,.3)', animation: 'spx-rise .7s ease .44s both' }}>
+        <div className="h-full w-full rounded-full"
+          style={{
+            background: 'linear-gradient(90deg, #6349EB, #AF50FF, #C77DFF)',
+            backgroundSize: '200% 100%',
+            transformOrigin: 'left',
+            animation: `spx-fill ${seen ? SEEN_SHOW : MIN_SHOW}ms cubic-bezier(.25,.6,.35,1) both, spx-shine 1.3s linear infinite`,
+          }} />
+      </div>
     </div>
   )
 }

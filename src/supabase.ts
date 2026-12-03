@@ -21,7 +21,7 @@ function createMockSupabase() {
         id: 1,
         org_name: 'মানবসেবা ফাউন্ডেশন',
         slogan: 'মানুষের পাশে, মানবতার পাশে',
-        theme_color: '#087a43',
+        theme_color: '#AF50FF',
         hotline: '01700-000000',
         bank_details: 'বিকাশ / নগদ: 01700-000000\nব্যাংক অ্যাকাউন্ট: মানবসেবা ফাউন্ডেশন',
         features: { clock: true, chat: true, ledger: true, meet: true },
@@ -55,7 +55,21 @@ function createMockSupabase() {
       { id: 'f3', name: 'শিক্ষা ও এতিম সহায়তা' },
       { id: 'f4', name: 'জরুরি চিকিৎসা' },
     ],
-    members: [],
+    members: [
+      // PREVIEW-ONLY demo member (mock client is used only when Supabase env is absent).
+      // Lets the owner browse the member/admin area with demo data in previews.
+      {
+        id: 'm1',
+        auth_user_id: 'demo-user-1',
+        full_name: 'ডেমো অ্যাডমিন (প্রিভিউ)',
+        role: 'admin',
+        member_code: 'MSF-001',
+        district: 'সাতক্ষীরা',
+        phone: '01700-000000',
+        is_active: true,
+        created_at: iso(30),
+      },
+    ],
     public_members: [
       { id: 'm1', full_name: 'আব্দুর রহমান', photo_url: null, role: 'president', member_code: 'MSF-001', district: 'সাতক্ষীরা', is_active: true },
       { id: 'm2', full_name: 'মাহমুদুল হাসান', photo_url: null, role: 'general_secretary', member_code: 'MSF-002', district: 'সাতক্ষীরা', is_active: true },
@@ -437,6 +451,14 @@ function createMockSupabase() {
     return q
   }
 
+  // PREVIEW-ONLY demo identity (see auth below).
+  const demoUser = {
+    id: 'demo-user-1',
+    email: 'demo@preview.local',
+    user_metadata: { full_name: 'ডেমো অ্যাডমিন (প্রিভিউ)' },
+  }
+  const demoSession = { user: demoUser, access_token: 'demo-token', token_type: 'bearer' }
+
   return {
     from: (table: string) => query(table),
     rpc: async (fn: string, args: any) => {
@@ -465,11 +487,21 @@ function createMockSupabase() {
       }),
     },
     auth: {
-      getSession: async () => ({ data: { session: null }, error: null }),
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      // PREVIEW-ONLY demo session: this mock client exists ONLY when Supabase env
+      // vars are absent, so returning a demo user here lets the owner enter and
+      // browse the app (dashboard, clock, features) with built-in demo data.
+      // When real Supabase keys are configured, the real client is used and
+      // none of this code runs — real auth behaviour is unchanged.
+      getSession: async () => ({ data: { session: demoSession }, error: null }),
+      onAuthStateChange: (cb: any) => {
+        if (typeof cb === 'function') {
+          setTimeout(() => { try { cb('SIGNED_IN', demoSession) } catch {} }, 0)
+        }
+        return { data: { subscription: { unsubscribe: () => {} } } }
+      },
       signInWithPassword: async () => ({
-        data: { user: null, session: null },
-        error: { message: 'Supabase সংযোগ সেট করা হয়নি (.env-এ VITE_SUPABASE_URL ও VITE_SUPABASE_ANON_KEY যোগ করুন)' },
+        data: { user: demoUser, session: demoSession },
+        error: null,
       }),
       signUp: async () => ({
         data: { user: null, session: null },

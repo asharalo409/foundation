@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Delete, Fingerprint, Home, KeyRound, Lock, ShieldCheck } from 'lucide-react'
 import { verifyAppLockPin, verifyBiometricPasskey, getAppLockConfig } from './appLock'
+import FingerprintPulse from './r5/fingerprint'
 import { playSound } from './sound'
 
 const bn = (n: number) => Number(n || 0).toLocaleString('bn-BD')
 
 export default function AppLockScreen({
-  color = '#087a43',
+  color = '#AF50FF',
   orgName = 'মানবসেবা ফাউন্ডেশন',
   onUnlocked,
   onReturnHome,
@@ -78,11 +79,8 @@ export default function AppLockScreen({
     <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md text-white flex items-center justify-center p-4">
       <div className="w-full max-w-sm bg-slate-900 border border-white/15 rounded-3xl p-6 shadow-2xl space-y-5 text-center">
         <div className="space-y-2">
-          <div
-            className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center text-white shadow-lg"
-            style={{ background: color }}
-          >
-            <Lock size={26} />
+          <div className="flex justify-center py-1">
+            <FingerprintPulse color={color} size={92} />
           </div>
           <h2 className="text-lg font-extrabold">{orgName}</h2>
           <p className="text-xs text-slate-300 flex items-center justify-center gap-1">

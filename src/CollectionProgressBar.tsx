@@ -18,7 +18,7 @@ export default function CollectionProgressBar({
   supabase,
   settings: initialSettings,
   fallbackCollected = 0,
-  color = '#087a43',
+  color = '#AF50FF',
   member,
   onNav,
 }: CollectionProgressBarProps) {
@@ -98,7 +98,7 @@ export default function CollectionProgressBar({
   }, [pct])
 
   return (
-    <section className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm space-y-3 border border-emerald-100">
+    <section className="mint-card p-4 sm:p-5 lg:p-6 space-y-3.5">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <span
@@ -109,11 +109,11 @@ export default function CollectionProgressBar({
           </span>
           <div className="min-w-0">
             <p className="text-[11px] font-semibold text-green-700">সংগ্রহ অগ্রগতি</p>
-            <h3 className="font-bold text-sm sm:text-base truncate">{title}</h3>
+            <h3 className="font-extrabold tracking-tight text-sm sm:text-base text-slate-900 truncate">{title}</h3>
           </div>
         </div>
         <span
-          className="px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0"
+          className="mint-num px-2.5 py-1 rounded-full text-sm shrink-0"
           style={{ background: color + '1a', color }}
         >
           {bn(pct)}%
@@ -121,7 +121,7 @@ export default function CollectionProgressBar({
       </div>
 
       <div
-        className="w-full h-4 rounded-full bg-gray-100 overflow-hidden"
+        className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden"
         role="progressbar"
         aria-valuenow={pct}
         aria-valuemin={0}
@@ -137,16 +137,16 @@ export default function CollectionProgressBar({
         />
       </div>
 
-      <div className="flex items-center justify-between text-xs gap-2 flex-wrap">
+      <div className="flex items-end justify-between text-xs gap-2 flex-wrap">
         <div>
-          <span className="text-gray-500">সংগৃহীত: </span>
-          <b className="text-sm" style={{ color }}>
+          <span className="text-slate-400 block text-[11px] font-semibold mb-0.5">সংগৃহীত</span>
+          <b className="mint-num text-lg leading-none" style={{ color }}>
             {taka(collectedAmount)}
           </b>
         </div>
-        <div>
-          <span className="text-gray-500">লক্ষ্যমাত্রা: </span>
-          <b className="text-sm">{taka(targetAmount)}</b>
+        <div className="text-right">
+          <span className="text-slate-400 block text-[11px] font-semibold mb-0.5">লক্ষ্যমাত্রা</span>
+          <b className="mint-num text-lg leading-none text-slate-900">{taka(targetAmount)}</b>
         </div>
       </div>
 

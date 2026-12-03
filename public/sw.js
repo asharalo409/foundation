@@ -1,4 +1,4 @@
-const SHELL = 'shell-v5'
+const SHELL = 'shell-v33'
 const IMG = 'img-v1'
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png']
 
@@ -12,7 +12,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys()
-    await Promise.all(keys.filter(k => k !== SHELL && k !== IMG).map(k => caches.delete(k)))
+    await Promise.all(keys.filter(k => k !== SHELL && k !== IMG && k !== 'quran-audio-v1').map(k => caches.delete(k)))
     await self.clients.claim()
   })())
 })

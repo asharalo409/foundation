@@ -88,7 +88,7 @@ export function applyCachedBranding() {
 export async function applyBranding(s: any) {
   if (!s) return
   const name = s.org_name || 'ফাউন্ডেশন'
-  const color = s.theme_color || '#087a43'
+  const color = s.theme_color || '#AF50FF'
 
   if (!s.logo_url) {
     document.title = name

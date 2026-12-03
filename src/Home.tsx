@@ -15,6 +15,7 @@ import { t } from './i18n'
 import { feat } from './features'
 import Committee from './Committee'
 import CollectionProgressBar from './CollectionProgressBar'
+import { StepSection, StepsStyle } from './Steps'
 
 const input =
   'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white outline-none focus:border-green-600'
@@ -43,7 +44,7 @@ function Title({ small, big }: { small: string; big: string }) {
 }
 
 export default function Home({ supabase, settings, member, user, onNav }: any) {
-  const color = settings?.theme_color || '#087a43'
+  const color = settings?.theme_color || '#AF50FF'
   const org = settings?.org_name || 'আমাদের ফাউন্ডেশন'
   const isMember = !!member && member.is_active !== false
   const editor = isMember && can(member, 'post_notices')
@@ -138,10 +139,14 @@ export default function Home({ supabase, settings, member, user, onNav }: any) {
 
   return (
     <div className="space-y-5">
+      <StepsStyle />
+
+      {/* ধাপ ১ — আজকের তথ্য */}
+      <StepSection n={1} title="আজকের তথ্য" color={color} lite>
       <section className="-mx-4 -mt-4 sm:mx-0 sm:mt-0">
         <div className="relative">
           <div className="h-52 w-full overflow-hidden sm:rounded-2xl"
-            style={settings?.cover_url ? undefined : { background: `linear-gradient(135deg, ${color}, #0b3d2e)` }}>
+            style={settings?.cover_url ? undefined : { background: `linear-gradient(135deg, ${color}, #150A26)` }}>
             {settings?.cover_url && (
               <img src={settings.cover_url} className="w-full h-full object-cover" />
             )}
@@ -216,6 +221,10 @@ export default function Home({ supabase, settings, member, user, onNav }: any) {
         </section>
       )}
 
+      </StepSection>
+
+      {/* ধাপ ২ — সেবা */}
+      <StepSection n={2} title="সেবা" color={color} lite>
       {isMember && (
         <section className="space-y-2">
           <Title small="আপনার জন্য" big="সব সেবা ও কার্যক্রম" />
@@ -236,6 +245,29 @@ export default function Home({ supabase, settings, member, user, onNav }: any) {
         </section>
       )}
 
+      <section id="activities" className="space-y-3">
+        <Title small="আমাদের উদ্যোগ" big="প্রধান কার্যক্রমসমূহ" />
+        {ACTS.map(a => (
+          <div key={a.title} className="bg-white rounded-xl p-4 shadow-sm flex gap-3">
+            <span className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+              style={{ background: color + '22', color }}>
+              <Ic i={a.icon} s={24} />
+            </span>
+            <div>
+              <p className="text-xs font-semibold text-green-700">{a.tag}</p>
+              <h3 className="font-bold">{a.title}</h3>
+              <p className="text-sm text-gray-600">{a.text}</p>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      {/* কার্যনির্বাহী পরিষদ / কমিটি সেকশন */}
+      <Committee supabase={supabase} color={color} />
+      </StepSection>
+
+      {/* ধাপ ৩ — আমার তথ্য ও পছন্দ */}
+      <StepSection n={3} title="আমার তথ্য ও পছন্দ" color={color} lite>
       <CollectionProgressBar
         supabase={supabase}
         settings={settings}
@@ -283,7 +315,10 @@ export default function Home({ supabase, settings, member, user, onNav }: any) {
           </button>
         </section>
       )}
+      </StepSection>
 
+      {/* ধাপ ৪ — আপডেট */}
+      <StepSection n={4} title="আপডেট" color={color} lite last>
       {works.length > 0 && (
         <section className="space-y-3">
           <Title small="ফিল্ড কার্যক্রম" big="সাম্প্রতিক যাচাইকৃত কাজ" />
@@ -332,26 +367,6 @@ export default function Home({ supabase, settings, member, user, onNav }: any) {
             আমাদের সঙ্গে যুক্ত হোন
           </button>
         )}
-      </section>
-
-      {/* কার্যনির্বাহী পরিষদ / কমিটি সেকশন */}
-      <Committee supabase={supabase} color={color} />
-
-      <section id="activities" className="space-y-3">
-        <Title small="আমাদের উদ্যোগ" big="প্রধান কার্যক্রমসমূহ" />
-        {ACTS.map(a => (
-          <div key={a.title} className="bg-white rounded-xl p-4 shadow-sm flex gap-3">
-            <span className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: color + '22', color }}>
-              <Ic i={a.icon} s={24} />
-            </span>
-            <div>
-              <p className="text-xs font-semibold text-green-700">{a.tag}</p>
-              <h3 className="font-bold">{a.title}</h3>
-              <p className="text-sm text-gray-600">{a.text}</p>
-            </div>
-          </div>
-        ))}
       </section>
 
       <section id="notices" className="space-y-3">
@@ -460,7 +475,7 @@ export default function Home({ supabase, settings, member, user, onNav }: any) {
       {!isMember && (
         <section
           className="rounded-2xl text-white p-6 text-center space-y-3"
-          style={{ background: `linear-gradient(135deg, ${color}, #0b3d2e)` }}
+          style={{ background: `linear-gradient(135deg, ${color}, #150A26)` }}
         >
           <h2 className="text-lg font-bold">মানবতার কল্যাণে আমাদের সঙ্গে যুক্ত হোন</h2>
           <p className="text-sm opacity-90">
@@ -492,6 +507,7 @@ export default function Home({ supabase, settings, member, user, onNav }: any) {
         )}
         <p>© {org} — সর্বস্বত্ব সংরক্ষিত</p>
       </footer>
+      </StepSection>
     </div>
   )
 }

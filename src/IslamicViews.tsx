@@ -180,7 +180,7 @@ export function Roza({ loc }: { loc: Loc }) {
   return (
     <div className="space-y-3">
       <div className="rounded-2xl p-4 text-white space-y-1"
-        style={{ background: 'linear-gradient(135deg,#0f766e,#064e3b)' }}>
+        style={{ background: 'linear-gradient(135deg,#3B1470,#150A26)' }}>
         <p className="text-xs opacity-80">{label}</p>
         <p className="text-2xl font-bold">{fmtLeft(at - now)}</p>
         <p className="text-sm">

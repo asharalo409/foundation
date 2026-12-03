@@ -155,72 +155,79 @@ export default function FoundationSummaryCard({
   }
 
   return (
-    <div className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 space-y-3">
+    <div className="mint-card p-4 lg:p-5 space-y-3.5">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-bold text-green-700">এক নজরে ফাউন্ডেশন</p>
-          <p className="text-[11px] text-gray-400">সরাসরি সদস্য, প্রকল্প ও অনুদান পরিসংখ্যান</p>
+          <p className="text-sm font-extrabold tracking-tight text-slate-900">এক নজরে ফাউন্ডেশন</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">সরাসরি সদস্য, প্রকল্প ও অনুদান পরিসংখ্যান</p>
         </div>
-        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 inline-flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
           লাইভ
         </span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 lg:gap-3">
         <button
           type="button"
           onClick={() => (isMem ? onNav('members') : onScrollTo?.('people'))}
-          className="rounded-xl p-3 text-left bg-emerald-50/70 border border-emerald-100 active:scale-[.98] transition"
+          className="rounded-2xl p-3.5 text-left bg-white border border-slate-100 active:scale-[.98] transition hover:border-emerald-200"
+          style={{ boxShadow: '0 1px 2px rgba(16,24,40,.04), 0 8px 20px -12px rgba(16,24,40,.10)' }}
         >
-          <div className="flex items-center gap-1.5 text-emerald-700 text-xs font-semibold">
+          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-50 text-emerald-600">
             <Users className="w-4 h-4 shrink-0" />
-            <span>মোট সদস্য</span>
-          </div>
-          <p className="text-xl font-extrabold mt-1" style={{ color }}>
-            {loadingStats && !totalMembers ? '...' : `${bn(totalMembers)} জন`}
+          </span>
+          <p className="mint-num text-[22px] leading-none mt-2.5 text-slate-900">
+            {loadingStats && !totalMembers ? '...' : `${bn(totalMembers)}`}
+            <span className="text-xs font-bold text-slate-400 ml-1">জন</span>
           </p>
+          <p className="text-[11px] font-semibold text-slate-500 mt-1.5">মোট সদস্য</p>
         </button>
 
         <button
           type="button"
           onClick={() => (isMem ? onNav('projects') : onScrollTo?.('campaigns'))}
-          className="rounded-xl p-3 text-left bg-sky-50/70 border border-sky-100 active:scale-[.98] transition"
+          className="rounded-2xl p-3.5 text-left bg-white border border-slate-100 active:scale-[.98] transition hover:border-sky-200"
+          style={{ boxShadow: '0 1px 2px rgba(16,24,40,.04), 0 8px 20px -12px rgba(16,24,40,.10)' }}
         >
-          <div className="flex items-center gap-1.5 text-sky-700 text-xs font-semibold">
+          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-sky-50 text-sky-600">
             <FolderKanban className="w-4 h-4 shrink-0" />
-            <span>সক্রিয় প্রকল্প</span>
-          </div>
-          <p className="text-xl font-extrabold mt-1 text-sky-700">
-            {loadingStats ? '...' : `${bn(activeProjects)} টি`}
+          </span>
+          <p className="mint-num text-[22px] leading-none mt-2.5 text-slate-900">
+            {loadingStats ? '...' : `${bn(activeProjects)}`}
+            <span className="text-xs font-bold text-slate-400 ml-1">টি</span>
           </p>
+          <p className="text-[11px] font-semibold text-slate-500 mt-1.5">সক্রিয় প্রকল্প</p>
         </button>
 
-        <div className="rounded-xl p-3 bg-amber-50/70 border border-amber-100">
-          <div className="flex items-center gap-1.5 text-amber-700 text-xs font-semibold">
+        <div className="rounded-2xl p-3.5 bg-white border border-slate-100"
+          style={{ boxShadow: '0 1px 2px rgba(16,24,40,.04), 0 8px 20px -12px rgba(16,24,40,.10)' }}>
+          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-amber-50 text-amber-600">
             <TrendingUp className="w-4 h-4 shrink-0" />
-            <span>মোট অনুদান</span>
-          </div>
-          <p className="text-xl font-extrabold mt-1 text-amber-700">
+          </span>
+          <p className="mint-num text-[22px] leading-none mt-2.5 text-slate-900">
             {compact(totalDonations)}
           </p>
+          <p className="text-[11px] font-semibold text-slate-500 mt-1.5">মোট অনুদান</p>
         </div>
 
-        <div className="rounded-xl p-3 bg-rose-50/70 border border-rose-100">
-          <div className="flex items-center gap-1.5 text-rose-700 text-xs font-semibold">
+        <div className="rounded-2xl p-3.5 bg-white border border-slate-100"
+          style={{ boxShadow: '0 1px 2px rgba(16,24,40,.04), 0 8px 20px -12px rgba(16,24,40,.10)' }}>
+          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-rose-50 text-rose-600">
             <HeartHandshake className="w-4 h-4 shrink-0" />
-            <span>উপকৃত পরিবার</span>
-          </div>
-          <p className="text-xl font-extrabold mt-1 text-rose-700">
+          </span>
+          <p className="mint-num text-[22px] leading-none mt-2.5 text-slate-900">
             {bn(familiesHelped)}+
           </p>
+          <p className="text-[11px] font-semibold text-slate-500 mt-1.5">উপকৃত পরিবার</p>
         </div>
       </div>
 
       {/* মানবসেবা AI কর্তৃক ফাউন্ডেশনের অবস্থা ও স্বাস্থ্য বিশ্লেষণ */}
-      <div className="rounded-xl p-3 border border-emerald-200/80 bg-emerald-50/60 flex items-start gap-2.5">
+      <div className="rounded-2xl p-3.5 border border-emerald-100 bg-emerald-50/50 flex items-start gap-2.5">
         <span
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0 mt-0.5"
-          style={{ background: color }}
+          className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+          style={{ background: color + '1a', color }}
         >
           <Sparkles className="w-4 h-4" />
         </span>

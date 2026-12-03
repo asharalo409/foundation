@@ -1,6 +1,6 @@
 export type Tab =
   | 'home' | 'overview' | 'members' | 'projects' | 'ledger' | 'groups' | 'finance' | 'volunteers' | 'calendar' | 'chat' | 'map'
-  | 'works' | 'blood' | 'islamic' | 'weather' | 'voices' | 'polls' | 'notices' | 'gallery' | 'ai' | 'apply' | 'login' | 'me' | 'admin'
+  | 'works' | 'blood' | 'islamic' | 'weather' | 'voices' | 'polls' | 'notices' | 'gallery' | 'ai' | 'apply' | 'login' | 'me' | 'admin' | 'tools' | 'settings' | 'plus'
 
 export const MENU: [Tab, string, string, string][] = [
   ['home', '', 'হোম', ''],
@@ -20,17 +20,20 @@ export const MENU: [Tab, string, string, string][] = [
   ['blood', '', 'রক্তদান SOS', 'রক্তদাতা খুঁজুন, জরুরি যোগাযোগ'],
   ['islamic', '', 'ইসলামিক কর্নার', 'নামাজের সময়, অ্যালার্ম, রোজা, কিবলা, তসবিহ, আমল, জাকাত'],
   ['weather', '', 'আবহাওয়া', 'তাপমাত্রা, বৃষ্টি, বাতাস ও মাঠকর্মী সূচক'],
+  ['tools', '', 'টুলস', 'লাইভ সংবাদ, সরকারি ছুটি, মুদ্রার হার ও দুর্যোগ তথ্য'],
   ['voices', '', 'মতামত দেওয়াল', 'দাতা ও সদস্যদের মতামত'],
   ['polls', '', 'ভোট ও মতামত', 'সদস্যদের গোপন ভোটে সিদ্ধান্ত'],
   ['notices', '', 'নোটিশ', 'অফিসিয়াল ঘোষণা'],
   ['gallery', '', 'গ্যালারি', 'ছবি ও ভিডিও'],
   ['apply', '', 'সদস্য হওয়ার আবেদন', ''],
+  ['settings', '', 'সেটিংস', 'থিম, নামাজের অ্যালার্ম, ভাষা ও অ্যাডমিন নিয়ন্ত্রণ'],
+  ['plus', '', 'আরও সেবা', 'হাজিরা, ভল্ট, পয়েন্ট, অ্যালবাম, পরামর্শ ও আরও'],
 ]
 
 export const GROUPS: [string, Tab[]][] = [
   ['প্রধান', ['home', 'overview', 'ai', 'finance', 'me', 'members']],
   ['তহবিল ও কার্যক্রম', ['calendar', 'projects', 'ledger', 'groups', 'works', 'map', 'volunteers']],
-  ['সেবা', ['chat', 'blood', 'islamic', 'weather', 'voices', 'polls', 'notices', 'gallery']],
-  ['অ্যাকাউন্ট', ['apply', 'login']],
+  ['সেবা', ['chat', 'blood', 'islamic', 'weather', 'tools', 'voices', 'polls', 'notices', 'gallery', 'plus']],
+  ['অ্যাকাউন্ট', ['apply', 'login', 'settings']],
   ['ব্যবস্থাপনা', ['admin']],
 ]

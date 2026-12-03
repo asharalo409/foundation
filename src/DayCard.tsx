@@ -88,14 +88,18 @@ export default function DayCard({ loc, accent }: { loc: Loc; accent: string }) {
   const nextIftar = now < tod.maghrib ? tod.maghrib : tom.maghrib
 
   const five = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
-  const box = { background: 'rgba(100,116,139,.1)', border: '1px solid rgba(100,116,139,.18)' }
+  const box = {
+    background: 'linear-gradient(165deg, rgba(255,255,255,.95), rgba(13,169,92,.08))',
+    border: '1px solid rgba(8,122,67,.16)',
+    boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,.95), inset 0 -8px 14px rgba(8,122,67,.07), 0 10px 18px -10px rgba(15,34,51,.28)',
+  }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+    <div className="card-3d bg-white overflow-hidden">
       <div className="text-white text-center px-4 py-3 relative"
-        style={{ background: 'linear-gradient(135deg,' + accent + ',#047857)' }}>
+        style={{ background: 'linear-gradient(135deg,' + accent + ',#150A26)' }}>
         <div className="flex items-center justify-between gap-2">
-          <button className="w-9 h-9 rounded-full text-xl" style={{ background: 'rgba(255,255,255,.18)' }}
+          <button className="glass-3d w-9 h-9 rounded-full text-xl" style={{ background: 'rgba(255,255,255,.18)' }}
             onClick={() => setOff(off - 1)} aria-label="prev">‹</button>
           <div className="min-w-0">
             <p className="font-semibold text-sm flex items-center justify-center gap-2 flex-wrap">
@@ -106,7 +110,7 @@ export default function DayCard({ loc, accent }: { loc: Loc; accent: string }) {
             </p>
             <p className="text-xs opacity-90 mt-0.5">{line2}</p>
           </div>
-          <button className="w-9 h-9 rounded-full text-xl" style={{ background: 'rgba(255,255,255,.18)' }}
+          <button className="glass-3d w-9 h-9 rounded-full text-xl" style={{ background: 'rgba(255,255,255,.18)' }}
             onClick={() => setOff(off + 1)} aria-label="next">›</button>
         </div>
         {off !== 0 && (

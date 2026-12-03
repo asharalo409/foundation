@@ -39,7 +39,7 @@ function Switch({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="w-11 h-6 rounded-full p-0.5 flex items-center shrink-0 transition-colors disabled:opacity-45"
+      className="switch-3d w-11 h-6 rounded-full p-0.5 flex items-center shrink-0 transition-colors disabled:opacity-45"
       style={{
         background: on && !disabled ? '#16a34a' : '#cbd5e1',
         justifyContent: on && !disabled ? 'flex-end' : 'flex-start',
@@ -67,7 +67,7 @@ export default function AppFeatureControl({ compact = false }: { compact?: boole
   const hasCustomOff = Object.values(prefs).some(v => v === false)
 
   return (
-    <div className="rounded-xl p-3 space-y-2.5 border border-slate-200 bg-slate-50/90 text-slate-800">
+    <div className="card-3d rounded-xl p-3 space-y-2.5 bg-slate-50/90 text-slate-800">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h3 className="font-bold text-sm flex items-center gap-1.5 text-slate-900">
@@ -99,7 +99,7 @@ export default function AppFeatureControl({ compact = false }: { compact?: boole
           return (
             <div
               key={item.key}
-              className="flex items-center justify-between gap-2.5 bg-white rounded-lg px-2.5 py-2 border border-slate-200/80"
+              className="row-3d flex items-center justify-between gap-2.5 bg-white rounded-lg px-2.5 py-2"
             >
               <div className="flex items-start gap-2 min-w-0">
                 <Icon size={16} className="text-emerald-700 mt-0.5 shrink-0" />
@@ -120,7 +120,7 @@ export default function AppFeatureControl({ compact = false }: { compact?: boole
           )
         })}
 
-        <div className="flex items-center justify-between gap-2.5 bg-white rounded-lg px-2.5 py-2 border border-slate-200/80">
+        <div className="row-3d flex items-center justify-between gap-2.5 bg-white rounded-lg px-2.5 py-2">
           <div className="flex items-start gap-2 min-w-0">
             {soundOn ? (
               <Volume2 size={16} className="text-emerald-700 mt-0.5 shrink-0" />

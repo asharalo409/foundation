@@ -138,7 +138,7 @@ function Row({
 }
 
 export default function AlarmPanel({ supabase, settings, isAdmin, onChange }: any) {
-  const accent = settings?.theme_color || '#087a43'
+  const accent = settings?.theme_color || '#AF50FF'
   const [cfg, setCfgS] = useState<Cfg>(getCfg())
   const [adj, setAdjS] = useState(getAdj())
   const [asr, setAsrS] = useState(getAsr())

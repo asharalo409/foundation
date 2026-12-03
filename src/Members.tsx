@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Download, Printer, Search, X } from 'lucide-react'
+import { cacheGet, cacheSet, markStaleUsed } from './cache'
+import { Download, Printer, QrCode, RotateCw, Search, X } from 'lucide-react'
+import { Ic } from './UI'
+import { memberQrUrl } from './memberQr'
 import { ICONS } from './Icons'
 import { roleLabel } from './roles'
 import MemberView, { ROLE_COLOR, Photo } from './MemberView'
+import HelixCarousel from './HelixCarousel'
 import { exportCsv, exportPdf } from './exportUtils'
 import { playSound } from './sound'
 
@@ -52,81 +56,100 @@ function IdCard({ p, paid, w }: { p: any; paid: boolean; w: number | string }) {
   )
 }
 
-function Ring({ people, paid, onOpen }: { people: any[]; paid: Set<string>; onOpen: (id: string) => void }) {
-  const n = people.length
-  const W = 132
-  const H = 176
-  const R = n < 2 ? 0 : Math.max(170, Math.round((n * (W + 20)) / (2 * Math.PI)))
-  const step = n ? 360 / n : 0
-  const ringEl = useRef<HTMLDivElement>(null)
-  const st = useRef({ a: 0, v: 0.018, drag: false, lastX: 0, moved: 0 })
-
-  useEffect(() => {
-    const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    let raf = 0
-    let last = performance.now()
-    const loop = (t: number) => {
-      raf = requestAnimationFrame(loop)
-      const dt = Math.min(48, t - last)
-      last = t
-      const s = st.current
-      if (!s.drag) {
-        const auto = reduce || n < 2 ? 0 : 0.018
-        s.v += (auto - s.v) * 0.04
-        s.a += s.v * dt
-      }
-      if (ringEl.current) ringEl.current.style.transform = `translateZ(${-R}px) rotateY(${s.a}deg)`
-    }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [n, R])
-
-  if (n === 0) return <p className="text-center text-sm text-gray-500 py-10">কোনো সদস্য পাওয়া যায়নি</p>
-
+/* সদস্য তালিকার সারি-কার্ড — QR বাটনে উল্টে (rotateY) পেছনে সদস্যের
+   vCard QR কোড দেখায়; সামনের অংশে চাপ দিলে বিস্তারিত খোলে */
+function MemberRowCard({ p, paid, total, accent, onOpen }: { p: any; paid: Set<string>; total: number; accent: string; onOpen: (id: string) => void }) {
+  const [flip, setFlip] = useState(false)
+  const c = ROLE_COLOR[p.role] || '#16a34a'
+  const face: any = { gridArea: '1 / 1', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }
   return (
-    <div
-      style={{ perspective: 900, height: 300, overflow: 'hidden', position: 'relative', touchAction: 'pan-y', userSelect: 'none' }}
-      onPointerDown={e => {
-        const s = st.current
-        s.drag = true
-        s.lastX = e.clientX
-        s.moved = 0
-        s.v = 0
-      }}
-      onPointerMove={e => {
-        const s = st.current
-        if (!s.drag) return
-        const dx = e.clientX - s.lastX
-        s.lastX = e.clientX
-        s.moved += Math.abs(dx)
-        s.a += dx * 0.35
-        s.v = Math.max(-0.4, Math.min(0.4, (dx * 0.35) / 16))
-      }}
-      onPointerUp={e => {
-        const s = st.current
-        s.drag = false
-        if (s.moved < 8) {
-          const el = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null
-          const card = el ? (el.closest('[data-mid]') as HTMLElement | null) : null
-          if (card && card.dataset.mid) onOpen(card.dataset.mid)
-        }
-      }}
-      onPointerCancel={() => { st.current.drag = false }}
-      onPointerLeave={() => { st.current.drag = false }}
-    >
-      <div ref={ringEl}
-        style={{ position: 'absolute', left: '50%', top: '50%', width: 0, height: 0, transformStyle: 'preserve-3d' }}>
-        {people.map((p, i) => (
-          <div key={p.id}
-            style={{
-              position: 'absolute', left: 0, top: 0, width: W, marginLeft: -W / 2, marginTop: -H / 2,
-              transform: `rotateY(${i * step}deg) translateZ(${R}px)`,
-              backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden',
-            }}>
-            <IdCard p={p} paid={paid.has(p.id)} w={W} />
+    <div style={{ perspective: 900 }}>
+      <div style={{
+        display: 'grid', transformStyle: 'preserve-3d',
+        transition: 'transform .55s cubic-bezier(.4,.2,.2,1)',
+        transform: flip ? 'rotateY(180deg)' : 'none',
+      }}>
+        <div style={face}>
+          <div onClick={() => onOpen(p.id)} role="button"
+            className="tilt3d w-full bg-white rounded-2xl shadow-sm p-3 flex items-center gap-3 text-left cursor-pointer"
+            style={{ borderLeft: `4px solid ${c}` }}>
+            <Photo p={p} size={52} ring={c} bg={c} />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5">
+                <p className="font-bold text-sm truncate">{p.full_name}</p>
+                {p.is_active === false && (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 shrink-0">
+                    নিষ্ক্রিয়
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-gray-500 truncate">
+                <span style={{ color: c }} className="font-semibold">{roleLabel(p.role)}</span>
+                {p.member_code ? ' · ' + p.member_code : ''}{p.phone ? ' · ' + p.phone : ''}{p.district ? ' · ' + p.district : ''}
+              </p>
+              <p className="text-[11px] mt-0.5 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full" style={{ background: p.is_active === false ? '#ef4444' : paid.has(p.id) ? '#16a34a' : '#f59e0b' }} />
+                {p.is_active === false ? 'সদস্যপদ নিষ্ক্রিয়' : paid.has(p.id) ? 'এ মাসের ফি দিয়েছেন' : 'এ মাসের ফি বাকি'}
+              </p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-sm font-bold" style={{ color: accent }}>{taka(total)}</p>
+              <p className="text-[10px] text-gray-400">মোট দান</p>
+            </div>
+            <button type="button" aria-label="QR কোড দেখুন"
+              onClick={e => { e.stopPropagation(); playSound('tap'); setFlip(true) }}
+              className="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 bg-white" style={{ color: c, borderColor: c + '55' }}>
+              <Ic i={QrCode} s={17} />
+            </button>
           </div>
-        ))}
+        </div>
+        <div style={{ ...face, transform: 'rotateY(180deg)' }}>
+          <div onClick={() => setFlip(false)} role="button"
+            className="w-full h-full bg-white rounded-2xl shadow-sm p-3 flex items-center gap-3 cursor-pointer"
+            style={{ borderLeft: `4px solid ${c}` }}>
+            <span className="shrink-0 rounded-xl border p-1 bg-white" style={{ lineHeight: 0 }}>
+              <img src={memberQrUrl(p, undefined, 200)} alt={p.full_name + '-এর QR কোড'} width={76} height={76} loading="lazy" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-sm truncate">{p.full_name}</p>
+              <p className="text-[11px] text-gray-500">{roleLabel(p.role)}{p.member_code ? ' · ' + p.member_code : ''}</p>
+              <p className="text-[11px] text-gray-500 leading-snug mt-0.5">স্ক্যান করে তথ্য সংরক্ষণ করুন</p>
+            </div>
+            <span className="text-[10px] text-gray-400 inline-flex items-center gap-1 shrink-0">
+              <Ic i={RotateCw} s={11} /> ফিরুন
+            </span>
+          </div>
+        </div>
       </div>
+    </div>
+  )
+}
+
+/* ঘূর্ণি — পূর্ণ-স্ক্রিন উল্লম্ব হেলিক্স (সর্পিল): কার্ড নিচ থেকে ঢুকে
+   পেঁচিয়ে ঘুরতে ঘুরতে উপরে ওঠে। দুই পাশে ভাসমান তথ্য-চিপ। */
+function Ring({ people, paid, onOpen }: { people: any[]; paid: Set<string>; onOpen: (id: string) => void }) {
+  if (people.length === 0) return <p className="text-center text-sm text-gray-500 py-10">কোনো সদস্য পাওয়া যায়নি</p>
+  const paidCount = people.filter(p => paid.has(p.id)).length
+  const chip = 'absolute z-10 rounded-full px-3 py-1.5 text-[11px] font-bold text-white shadow-lg pointer-events-none'
+  return (
+    <div className="relative">
+      <span data-plx="0.07" className={chip} style={{ left: 2, top: 8, background: 'linear-gradient(150deg,#C77DFF,#9B30E8)' }}>
+        মোট সদস্য {bn(people.length)} জন
+      </span>
+      <span data-plx="-0.06" className={chip} style={{ right: 2, top: 46, background: 'linear-gradient(150deg,#34d399,#059669)' }}>
+        ফি দিয়েছেন {bn(paidCount)} জন
+      </span>
+      <HelixCarousel
+        items={people.map(p => ({
+          id: p.id,
+          name: p.full_name || 'সদস্য',
+          sub: roleLabel(p.role) + (p.member_code ? ' · ' + p.member_code : ''),
+          img: p.photo_url || null,
+          ini: (p.full_name || 'স').trim().charAt(0),
+          hue: [...String(p.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 360,
+        }))}
+        onOpen={onOpen}
+      />
     </div>
   )
 }
@@ -179,7 +202,7 @@ function Rise({ people, paid, onOpen }: { people: any[]; paid: Set<string>; onOp
 }
 
 export default function Members({ supabase, settings, member, onNav }: any) {
-  const accent = settings?.theme_color || '#087a43'
+  const accent = settings?.theme_color || '#AF50FF'
   const [people, setPeople] = useState<any[] | null>(null)
   const [paid, setPaid] = useState<Set<string>>(new Set())
   const [totals, setTotals] = useState<Record<string, number>>({})
@@ -191,6 +214,13 @@ export default function Members({ supabase, settings, member, onNav }: any) {
   const [grp, setGrp] = useState(0)
 
   useEffect(() => {
+    /* অফলাইন/ধীর নেটে আগে ক্যাশ দেখাও, তারপর তাজা তথ্য এলে বদলে যাবে */
+    const cached = cacheGet<any>('members')
+    if (cached) {
+      setPeople(cached.data.list || [])
+      setPaid(new Set(cached.data.paid || []))
+      setTotals(cached.data.totals || {})
+    }
     const d = new Date()
     Promise.all([
       supabase.from('public_members')
@@ -200,6 +230,7 @@ export default function Members({ supabase, settings, member, onNav }: any) {
       supabase.from('donations').select('member_id, amount').not('member_id', 'is', null),
       supabase.from('members').select('id, full_name, phone, photo_url, role, member_code, district, is_active, joined_at'),
     ]).then(([a, b, c, mFull]: any) => {
+      if (a?.error && !(a.data || []).length) { markStaleUsed(); return }
       const byId = new Map<string, any>()
       ;(a.data || []).forEach((row: any) => {
         if (row?.id) byId.set(row.id, { ...row })
@@ -227,10 +258,12 @@ export default function Members({ supabase, settings, member, onNav }: any) {
           if (hit) setSel(hit)
         }
       } catch {}
-      setPaid(new Set((b.data || []).map((x: any) => x.member_id)))
+      const paidSet = new Set<string>((b.data || []).map((x: any) => x.member_id))
+      setPaid(paidSet)
       const t: Record<string, number> = {}
       ;(c.data || []).forEach((x: any) => { t[x.member_id] = (t[x.member_id] || 0) + Number(x.amount) })
       setTotals(t)
+      cacheSet('members', { list, paid: [...paidSet], totals: t })
     })
   }, [])
 
@@ -444,8 +477,8 @@ export default function Members({ supabase, settings, member, onNav }: any) {
       )}
 
       {mode === 'grid' && (
-        <div className="space-y-3">
-          <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:items-start">
+          <div className="flex gap-2 overflow-x-auto pb-1 lg:col-span-full">
             {roleChips.map(([k, l]) => (
               <button key={k} onClick={() => setRf(k)}
                 className={'px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ' + (rf === k ? 'text-white' : 'bg-white border')}
@@ -454,39 +487,10 @@ export default function Members({ supabase, settings, member, onNav }: any) {
               </button>
             ))}
           </div>
-          {filtered.length === 0 && <p className="text-center text-sm text-gray-500 py-6">কোনো সদস্য পাওয়া যায়নি</p>}
-          {filtered.map(p => {
-            const c = ROLE_COLOR[p.role] || '#16a34a'
-            return (
-              <button key={p.id} onClick={() => open(p.id)}
-                className="w-full bg-white rounded-2xl shadow-sm p-3 flex items-center gap-3 text-left"
-                style={{ borderLeft: `4px solid ${c}` }}>
-                <Photo p={p} size={52} ring={c} bg={c} />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <p className="font-bold text-sm truncate">{p.full_name}</p>
-                    {p.is_active === false && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 shrink-0">
-                        নিষ্ক্রিয়
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-gray-500 truncate">
-                    <span style={{ color: c }} className="font-semibold">{roleLabel(p.role)}</span>
-                    {p.member_code ? ' · ' + p.member_code : ''}{p.phone ? ' · ' + p.phone : ''}{p.district ? ' · ' + p.district : ''}
-                  </p>
-                  <p className="text-[11px] mt-0.5 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full" style={{ background: p.is_active === false ? '#ef4444' : paid.has(p.id) ? '#16a34a' : '#f59e0b' }} />
-                    {p.is_active === false ? 'সদস্যপদ নিষ্ক্রিয়' : paid.has(p.id) ? 'এ মাসের ফি দিয়েছেন' : 'এ মাসের ফি বাকি'}
-                  </p>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="text-sm font-bold" style={{ color: accent }}>{taka(totals[p.id] || 0)}</p>
-                  <p className="text-[10px] text-gray-400">মোট দান</p>
-                </div>
-              </button>
-            )
-          })}
+          {filtered.length === 0 && <p className="text-center text-sm text-gray-500 py-6 lg:col-span-full">কোনো সদস্য পাওয়া যায়নি</p>}
+          {filtered.map(p => (
+            <MemberRowCard key={p.id} p={p} paid={paid} total={totals[p.id] || 0} accent={accent} onOpen={open} />
+          ))}
         </div>
       )}
     </div>

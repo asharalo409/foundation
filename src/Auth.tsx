@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { playSound } from './sound'
 
 /* --- নিরাপদ ইনলাইন SVG আইকন --- */
@@ -61,7 +61,7 @@ function KeyIco() {
 
 function CheckCircleIco() {
   return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="inline-block mr-1 -mt-0.5 text-emerald-300 shrink-0">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="inline-block mr-1 -mt-0.5 text-emerald-600 shrink-0">
       <circle cx="12" cy="12" r="10" />
       <path d="m9 12 2 2 4-4" />
     </svg>
@@ -70,15 +70,9 @@ function CheckCircleIco() {
 
 /* --- সিএসএস অ্যানিমেশন --- */
 const CSS = `
-@keyframes lp-sway{0%,100%{transform:rotate(-1.8deg)}50%{transform:rotate(1.8deg)}}
-@keyframes lp-pulse-glow{0%,100%{filter:drop-shadow(0 0 6px rgba(134,239,172,.55))}50%{filter:drop-shadow(0 0 13px rgba(253,224,71,.95))}}
-@keyframes lp-twinkle{0%,100%{opacity:.2;transform:scale(.85)}50%{opacity:.85;transform:scale(1.15)}}
-.lp-cord-sway{transform-origin:122px 84px;animation:lp-sway 3.2s ease-in-out infinite}
-.lp-tassel{animation:lp-pulse-glow 2.2s ease-in-out infinite}
-.lp-star{animation:lp-twinkle 3.4s ease-in-out infinite}
 .lp-card-enter{animation:lp-card-in .35s cubic-bezier(.22,1,.36,1)}
 @keyframes lp-card-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.lp-cord-sway,.lp-tassel,.lp-star,.lp-card-enter{animation:none}}
+@media (prefers-reduced-motion:reduce){.lp-card-enter{animation:none}}
 `
 
 function useBrand(supabase: any) {
@@ -94,13 +88,14 @@ function useBrand(supabase: any) {
 }
 
 /* --- ইনপুট ফিল্ড ও ফ্রেম --- */
+const MINT = '#6349EB'
 const inputCls =
-  'w-full h-11 rounded-xl bg-slate-900/75 border border-emerald-400/25 focus:border-emerald-300 focus:bg-slate-900 text-white placeholder:text-slate-400 text-sm outline-none transition'
+  'w-full h-11 rounded-xl bg-white border border-slate-200 focus:border-[#6349EB] text-slate-900 placeholder:text-slate-400 text-sm outline-none transition shadow-[0_1px_2px_rgba(16,24,40,.04)]'
 
 function Field({ icon, right, ...p }: any) {
   return (
     <div className="relative flex items-center">
-      {icon && <span className="absolute left-3 text-emerald-200/70 pointer-events-none">{icon}</span>}
+      {icon && <span className="absolute left-3 text-slate-400 pointer-events-none">{icon}</span>}
       <input {...p} className={inputCls + (icon ? ' pl-10' : ' px-3.5') + (right ? ' pr-10' : ' pr-3.5')} />
       {right}
     </div>
@@ -109,34 +104,36 @@ function Field({ icon, right, ...p }: any) {
 
 function Brand({ st, title, sub }: any) {
   return (
-    <div className="text-center space-y-1 mb-4">
-      <div className="mx-auto w-14 h-14 rounded-full border-2 border-emerald-300/40 overflow-hidden flex items-center justify-center bg-white/10 shadow-md">
+    <div className="text-center space-y-1.5 mb-5">
+      <div className="mx-auto w-16 h-16 rounded-[20px] overflow-hidden flex items-center justify-center bg-white ring-1 ring-slate-200/80"
+        style={{ boxShadow: '0 14px 28px -12px rgba(99,73,235,.45)' }}>
         {st?.logo_url ? (
           <img src={st.logo_url} className="w-full h-full object-cover" alt="logo" />
         ) : (
-          <span className="text-xl font-bold text-white">{(st?.org_name || 'ফ').slice(0, 1)}</span>
+          <span className="text-2xl font-extrabold" style={{ color: MINT }}>{(st?.org_name || 'ম').slice(0, 1)}</span>
         )}
       </div>
-      <h1 className="text-xl font-extrabold text-white">{title}</h1>
-      <p className="text-emerald-100/75 text-xs">{sub}</p>
+      <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900">{title}</h1>
+      <p className="text-slate-500 text-xs">{sub}</p>
     </div>
   )
 }
 
+/* আধুনিক সাদা কার্ড — উপরে মিন্ট গ্র্যাডিয়েন্ট স্ট্রিপ */
 function Glass({ children, mode }: any) {
   const isReg = mode === 'apply'
   return (
     <div
       key={mode}
-      className="lp-card-enter relative bg-slate-950/75 backdrop-blur-xl rounded-2xl p-5 border overflow-hidden text-white"
-      style={{
-        borderColor: isReg ? 'rgba(250, 204, 21, 0.35)' : 'rgba(74, 222, 128, 0.35)',
-        boxShadow: isReg
-          ? '0 0 0 1px rgba(250,204,21,.22), 0 0 32px rgba(250,204,21,.16), 0 12px 40px rgba(0,0,0,.55)'
-          : '0 0 0 1px rgba(74,222,128,.22), 0 0 32px rgba(74,222,128,.16), 0 12px 40px rgba(0,0,0,.55)',
-      }}
+      className="lp-card-enter relative bg-white rounded-3xl border border-slate-200/70 overflow-hidden text-slate-900"
+      style={{ boxShadow: '0 1px 2px rgba(16,24,40,.05), 0 24px 48px -20px rgba(38,24,92,.25)' }}
     >
-      {children}
+      <div className="h-1.5" style={{
+        background: isReg
+          ? 'linear-gradient(90deg, #F59E0B, #FBBF24, #6349EB)'
+          : 'linear-gradient(90deg, #6349EB, #8B66FF, #AF50FF)',
+      }} />
+      <div className="p-5 sm:p-6">{children}</div>
     </div>
   )
 }
@@ -268,45 +265,46 @@ function LoginForm({ supabase, st, onDone, onShy, onSwitch }: any) {
           onFocus={() => onShy && onShy(true)}
           onBlur={() => onShy && onShy(false)}
           right={
-            <button type="button" className="absolute right-3 text-slate-300" onClick={() => setShow(!show)}>
+            <button type="button" className="absolute right-3 text-slate-400 hover:text-slate-600" onClick={() => setShow(!show)}>
               {show ? <EyeIco /> : <EyeOffIco />}
             </button>
           }
         />
         <div className="text-right">
-          <button type="button" className="text-xs text-emerald-200/80 hover:text-white" onClick={forgot}>
+          <button type="button" className="text-xs font-semibold hover:underline" style={{ color: MINT }} onClick={forgot}>
             পাসওয়ার্ড ভুলে গেছেন?
           </button>
         </div>
         <button
           type="submit"
           disabled={busy}
-          className="w-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold h-11 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-60 transition"
+          className="w-full text-white font-bold h-11 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-60 transition hover:brightness-110 shadow-[0_10px_20px_-8px_rgba(99,73,235,.55)]"
+          style={{ background: 'linear-gradient(150deg, #7447F5, #6349EB 55%, #5234C9)' }}
         >
           {busy ? 'যাচাই হচ্ছে...' : <>লগইন করুন <ArrowRightIco /></>}
         </button>
         <div className="relative flex items-center py-1">
-          <div className="flex-1 border-t border-white/15" />
+          <div className="flex-1 border-t border-slate-200" />
           <span className="px-2 text-[10px] text-slate-400">অথবা</span>
-          <div className="flex-1 border-t border-white/15" />
+          <div className="flex-1 border-t border-slate-200" />
         </div>
         <button
           type="button"
           disabled={busy}
           onClick={googleLogin}
-          className="w-full h-11 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+          className="w-full h-11 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-60 shadow-[0_1px_2px_rgba(16,24,40,.05)]"
         >
           <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
             <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z" />
           </svg>
           <span>Google দিয়ে লগইন করুন</span>
         </button>
-        {msg && <p className={'text-xs text-center ' + (ok ? 'text-emerald-300' : 'text-rose-300')}>{msg}</p>}
+        {msg && <p className={'text-xs text-center font-medium ' + (ok ? 'text-emerald-600' : 'text-rose-600')}>{msg}</p>}
       </form>
-      <p className="text-center text-xs text-slate-300 mt-4">
+      <p className="text-center text-xs text-slate-500 mt-4">
         নতুন সদস্য হতে চান?{' '}
-        <button type="button" onClick={onSwitch} className="text-amber-300 underline font-bold">
-          দড়িতে টান দিন অথবা এখানে চাপুন
+        <button type="button" onClick={onSwitch} className="underline font-bold" style={{ color: MINT }}>
+          রেজিস্ট্রেশন করুন
         </button>
       </p>
     </Glass>
@@ -559,7 +557,7 @@ function ApplyForm({ supabase, st, settings, onSwitch, onDone, onMemberJoined, o
           onFocus={() => onShy && onShy(true)}
           onBlur={() => onShy && onShy(false)}
           right={
-            <button type="button" className="absolute right-3 text-slate-300" onClick={() => setShowPass(!showPass)}>
+            <button type="button" className="absolute right-3 text-slate-400 hover:text-slate-600" onClick={() => setShowPass(!showPass)}>
               {showPass ? <EyeIco /> : <EyeOffIco />}
             </button>
           }
@@ -580,14 +578,14 @@ function ApplyForm({ supabase, st, settings, onSwitch, onDone, onMemberJoined, o
         </div>
 
         {/* গোপন কোড ফিল্ড */}
-        <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 p-2.5 space-y-1.5">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 space-y-1.5">
           <Field
             icon={<KeyIco />}
             placeholder="গোপন কোড (থাকলে দিন — অপেক্ষা লাগবে না)"
             value={f.join_code}
             onChange={(e: any) => set('join_code', e.target.value)}
           />
-          <p className="text-[11px] leading-snug text-amber-100/90">
+          <p className="text-[11px] leading-snug text-amber-800">
             {codeReady
               ? <><CheckCircleIco /> সঠিক কোড! জমা দিলেই অ্যাডমিন অনুমোদন ছাড়াই সাথে সাথে নতুন ড্যাশবোর্ড খুলবে।</>
               : 'কোড দিলে তাৎক্ষণিক সদস্যপদ পাবেন। কোড না থাকলে খালি রাখুন — অ্যাডমিন যাচাই করে অনুমোদন দেবেন।'}
@@ -605,12 +603,8 @@ function ApplyForm({ supabase, st, settings, onSwitch, onDone, onMemberJoined, o
         <button
           type="submit"
           disabled={busy}
-          className={
-            'w-full font-bold h-11 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-60 transition ' +
-            (codeReady
-              ? 'bg-emerald-400 hover:bg-emerald-300 text-slate-950'
-              : 'bg-amber-400 hover:bg-amber-300 text-slate-950')
-          }
+          className="w-full font-bold h-11 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-60 transition text-white hover:brightness-110 shadow-[0_10px_20px_-8px_rgba(99,73,235,.55)]"
+          style={{ background: 'linear-gradient(150deg, #7447F5, #6349EB 55%, #5234C9)' }}
         >
           {busy ? (
             'অপেক্ষা করুন...'
@@ -626,249 +620,92 @@ function ApplyForm({ supabase, st, settings, onSwitch, onDone, onMemberJoined, o
             className={
               'rounded-xl p-2.5 text-xs text-center font-medium ' +
               (statusKind === 'instant' || statusKind === 'confirm'
-                ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/35'
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                 : statusKind === 'pending'
-                  ? 'bg-amber-500/20 text-amber-200 border border-amber-400/35'
-                  : 'bg-rose-500/20 text-rose-200 border border-rose-400/35')
+                  ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                  : 'bg-rose-50 text-rose-700 border border-rose-200')
             }
           >
             {msg}
           </div>
         )}
       </form>
-      <p className="text-center text-xs text-slate-300 mt-3.5">
+      <p className="text-center text-xs text-slate-500 mt-3.5">
         আগে থেকেই সদস্য?{' '}
-        <button type="button" onClick={onSwitch} className="text-emerald-300 underline font-bold">
-          লগইন করতে দড়িতে টান দিন
+        <button type="button" onClick={onSwitch} className="underline font-bold" style={{ color: MINT }}>
+          লগইন করুন
         </button>
       </p>
     </Glass>
   )
 }
 
-/* --- মূল AuthPair মঞ্চ (আকর্ষণীয় দড়ি-টানা কিউট ল্যাম্প + লগইন/রেজিস্ট্রেশন) --- */
+/* --- মূল AuthPair মঞ্চ — আধুনিক, পরিষ্কার অথ টেমপ্লেট --- */
 export function AuthPair({ supabase, settings, onDone, onMemberJoined, initial = 'login' }: any) {
   const st = useBrand(supabase)
   const [mode, setMode] = useState<'login' | 'apply'>(initial === 'apply' ? 'apply' : 'login')
-  const [shy, setShy] = useState(false)
-  const [pullY, setPullY] = useState(0)
-  const [flash, setFlash] = useState(false)
-
-  const dragRef = useRef<{ active: boolean; startY: number; maxPull: number }>({
-    active: false,
-    startY: 0,
-    maxPull: 0,
-  })
 
   useEffect(() => {
     setMode(initial === 'apply' ? 'apply' : 'login')
   }, [initial])
 
   function triggerSwitch(target?: 'login' | 'apply') {
-    playSound('cord')
-    setFlash(true)
-    setPullY(20)
-    setTimeout(() => setPullY(0), 260)
-    setTimeout(() => setFlash(false), 380)
+    playSound('tap')
     setMode(prev => target || (prev === 'login' ? 'apply' : 'login'))
   }
 
-  function onCordDown(e: React.PointerEvent<SVGGElement | HTMLDivElement>) {
-    e.stopPropagation()
-    try { (e.currentTarget as any).setPointerCapture?.(e.pointerId) } catch {}
-    dragRef.current = { active: true, startY: e.clientY, maxPull: 0 }
-  }
-
-  function onCordMove(e: React.PointerEvent<SVGGElement | HTMLDivElement>) {
-    if (!dragRef.current.active) return
-    const dy = Math.max(0, Math.min(34, e.clientY - dragRef.current.startY))
-    dragRef.current.maxPull = Math.max(dragRef.current.maxPull, dy)
-    setPullY(dy)
-  }
-
-  function onCordUp(e: React.PointerEvent<SVGGElement | HTMLDivElement>) {
-    if (!dragRef.current.active) return
-    const pulled = dragRef.current.maxPull
-    dragRef.current.active = false
-    setPullY(0)
-    // ট্যাপ (< 6px) বা নিচে টান (>= 6px) যেকোনোটাতেই সাথে সাথে খুলবে/বদলাবে!
-    if (pulled >= 6 || Math.abs(e.clientY - dragRef.current.startY) < 12) {
-      triggerSwitch()
-    }
-  }
-
   const isApply = mode === 'apply'
-  const shadeColor = isApply ? '#eab308' : '#34d399'
-  const coneColor = isApply ? '#fde047' : '#86efac'
+  const org = st?.org_name || settings?.org_name || 'মানবসেবা ফাউন্ডেশন'
 
   return (
-    <div
-      className="relative overflow-hidden rounded-3xl px-3.5 pt-3 pb-7 min-h-[650px] transition-all duration-500"
-      style={{
-        background: isApply
-          ? 'radial-gradient(125% 75% at 50% 6%, #2b2610 0%, #0d1914 54%, #050a09 100%)'
-          : 'radial-gradient(125% 75% at 50% 6%, #0e3a28 0%, #081511 54%, #040908 100%)',
-      }}
-    >
+    <div className="relative overflow-hidden rounded-3xl px-3.5 py-8 sm:py-10">
       <style>{CSS}</style>
 
-      {/* হালকা নক্ষত্র/আলো কণা */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-75">
-        <span className="lp-star absolute w-1.5 h-1.5 rounded-full bg-emerald-200/70 top-10 left-8" />
-        <span className="lp-star absolute w-1 h-1 rounded-full bg-amber-200/80 top-16 right-12" style={{ animationDelay: '.8s' }} />
-        <span className="lp-star absolute w-1.5 h-1.5 rounded-full bg-emerald-300/60 top-32 left-16" style={{ animationDelay: '1.6s' }} />
-        <span className="lp-star absolute w-1 h-1 rounded-full bg-white/60 top-24 right-20" style={{ animationDelay: '2.1s' }} />
-      </div>
+      {/* হালকা মিন্ট-ল্যাভেন্ডার ওয়াশ + সূক্ষ্ম ডট প্যাটার্ন */}
+      <div className="absolute inset-0 pointer-events-none" style={{
+        background:
+          'radial-gradient(560px 300px at 88% -6%, rgba(175,80,255,.16), transparent 60%),' +
+          'radial-gradient(520px 320px at -8% 108%, rgba(99,73,235,.14), transparent 58%),' +
+          'linear-gradient(170deg, #F5F2FF 0%, #EFEBFD 52%, #F8F6FE 100%)',
+      }} />
+      <div className="absolute inset-0 pointer-events-none opacity-[.35]" style={{
+        backgroundImage: 'radial-gradient(rgba(99,73,235,.20) 1px, transparent 1.4px)',
+        backgroundSize: '22px 22px',
+        maskImage: 'radial-gradient(90% 60% at 50% 0%, black, transparent)',
+        WebkitMaskImage: 'radial-gradient(90% 60% at 50% 0%, black, transparent)',
+      }} />
 
-      <div className="relative z-10 w-full max-w-sm mx-auto">
-        {/* ইন্টারঅ্যাক্টিভ দড়ি-টানা কিউট ল্যাম্প */}
-        <div className="flex flex-col items-center select-none touch-none">
-          <svg
-            viewBox="0 0 180 188"
-            width="206"
-            height="214"
-            role="img"
-            aria-label="লগইন ও রেজিস্ট্রেশন ল্যাম্প"
-            style={{ overflow: 'visible' }}
+      <div className="relative z-10 w-full max-w-sm mx-auto space-y-4">
+        {/* পরিচিতি */}
+        <div className="text-center space-y-1">
+          <p className="text-[15px] font-extrabold tracking-tight text-slate-900">{org}</p>
+          <p className="text-xs text-slate-500">মানুষের পাশে, মানবতার পাশে</p>
+        </div>
+
+        {/* লগইন / রেজিস্ট্রেশন ট্যাব */}
+        <div className="flex rounded-2xl p-1 bg-white/80 border border-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,.05)] gap-1">
+          <button
+            type="button"
+            onClick={() => triggerSwitch('login')}
+            className={
+              'flex-1 py-2.5 rounded-xl text-sm font-bold transition ' +
+              (!isApply ? 'text-white shadow-[0_8px_16px_-6px_rgba(99,73,235,.55)]' : 'text-slate-500 hover:text-slate-800')
+            }
+            style={!isApply ? { background: 'linear-gradient(150deg, #7447F5, #6349EB 55%, #5234C9)' } : undefined}
           >
-            <defs>
-              <linearGradient id="lp-cone-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor={coneColor} stopOpacity={flash ? '.85' : '.48'} />
-                <stop offset="1" stopColor={coneColor} stopOpacity="0" />
-              </linearGradient>
-              <linearGradient id="lp-pole-grad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stopColor="#94a3b8" />
-                <stop offset=".5" stopColor="#f8fafc" />
-                <stop offset="1" stopColor="#64748b" />
-              </linearGradient>
-              <radialGradient id="lp-bulb-glow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#fef9c3" stopOpacity="1" />
-                <stop offset="60%" stopColor={coneColor} stopOpacity=".5" />
-                <stop offset="100%" stopColor={coneColor} stopOpacity="0" />
-              </radialGradient>
-            </defs>
-
-            {/* আলোর ছটা */}
-            <polygon
-              points="46,84 126,84 168,184 4,184"
-              fill="url(#lp-cone-grad)"
-              style={{ transition: 'opacity .35s ease' }}
-            />
-
-            {/* ল্যাম্প স্ট্যান্ড */}
-            <rect x="82" y="88" width="8" height="78" rx="4" fill="url(#lp-pole-grad)" />
-            <ellipse cx="86" cy="170" rx="34" ry="8" fill="#475569" />
-            <ellipse cx="86" cy="167" rx="34" ry="8" fill="#cbd5e1" />
-
-            {/* বাল্ব গ্লো */}
-            <circle cx="86" cy="88" r={flash ? 24 : 16} fill="url(#lp-bulb-glow)" />
-
-            {/* ল্যাম্পের মাথা (ট্যাপ করলে মোড বদলাবে) */}
-            <g style={{ cursor: 'pointer' }} onClick={() => triggerSwitch()}>
-              <path
-                d="M54 24 H118 L136 84 H36 Z"
-                fill={shadeColor}
-                stroke="rgba(255,255,255,.35)"
-                strokeWidth="1.5"
-                style={{ transition: 'fill .4s ease' }}
-              />
-              <ellipse
-                cx="86"
-                cy="84"
-                rx="50"
-                ry="6.5"
-                fill={isApply ? '#fef08a' : '#dcfce7'}
-                style={{ transition: 'fill .4s ease' }}
-              />
-
-              {/* চোখ ও হাসি */}
-              {shy ? (
-                <g fill="none" stroke="#0f172a" strokeWidth="2.8" strokeLinecap="round">
-                  <path d="M62 49 q7 6 14 0" />
-                  <path d="M96 49 q7 6 14 0" />
-                </g>
-              ) : (
-                <g fill="#0f172a">
-                  <ellipse cx="69" cy="48" rx="4.2" ry="5.2" />
-                  <ellipse cx="103" cy="48" rx="4.2" ry="5.2" />
-                  <circle cx="70.5" cy="46" r="1.5" fill="#fff" />
-                  <circle cx="104.5" cy="46" r="1.5" fill="#fff" />
-                </g>
-              )}
-
-              {shy && (
-                <g fill="#fb7185" opacity=".6">
-                  <ellipse cx="59" cy="59" rx="6" ry="3.5" />
-                  <ellipse cx="113" cy="59" rx="6" ry="3.5" />
-                </g>
-              )}
-
-              <path d="M74 60 q12 13 24 0 z" fill="#0f172a" />
-              <path d="M80 65 q6 6 12 0 q-6 -3 -12 0 z" fill="#fb7185" />
-            </g>
-
-            {/* বড় এবং সহজে টানার মতো গ্লোয়িং দড়ি */}
-            <g
-              className={pullY > 0 ? '' : 'lp-cord-sway'}
-              style={{ cursor: 'grab' }}
-              onPointerDown={onCordDown}
-              onPointerMove={onCordMove}
-              onPointerUp={onCordUp}
-              onPointerCancel={() => { dragRef.current.active = false; setPullY(0) }}
-            >
-              {/* বড় অদৃশ্য টাচ হিট-বক্স যেন আঙুল দিয়ে সহজেই ধরা যায় */}
-              <rect x="100" y="76" width="56" height={78 + pullY} fill="transparent" />
-              <line
-                x1="126"
-                y1="84"
-                x2="126"
-                y2={132 + pullY}
-                stroke="#e2e8f0"
-                strokeWidth="2.2"
-                strokeDasharray="3 2"
-              />
-              <circle
-                cx="126"
-                cy={138 + pullY}
-                r="9"
-                fill={isApply ? '#fde047' : '#86efac'}
-                stroke="#0f172a"
-                strokeWidth="1.5"
-                className="lp-tassel"
-              />
-              <circle cx="126" cy={138 + pullY} r="3" fill="#0f172a" opacity=".55" />
-            </g>
-          </svg>
-
-          {/* স্পষ্ট নির্দেশনা ও সরাসরি সুইচ ট্যাব */}
-          <p className="text-[11px] text-emerald-100/80 -mt-2 mb-2.5 text-center">
-            {isApply
-              ? 'দড়ি টেনে বা নিচে চাপ দিয়ে লগইনে যান'
-              : 'দড়ি টেনে বা নিচে চাপ দিয়ে নতুন রেজিস্ট্রেশন খুলুন'}
-          </p>
-
-          <div className="inline-flex rounded-full p-1 bg-white/10 border border-white/15 mb-3.5 gap-1">
-            <button
-              type="button"
-              onClick={() => triggerSwitch('login')}
-              className={
-                'px-4 py-1.5 rounded-full text-xs font-bold transition ' +
-                (!isApply ? 'bg-emerald-400 text-slate-950 shadow' : 'text-white/80 hover:text-white')
-              }
-            >
-              সদস্য লগইন
-            </button>
-            <button
-              type="button"
-              onClick={() => triggerSwitch('apply')}
-              className={
-                'px-4 py-1.5 rounded-full text-xs font-bold transition ' +
-                (isApply ? 'bg-amber-400 text-slate-950 shadow' : 'text-white/80 hover:text-white')
-              }
-            >
-              নতুন রেজিস্ট্রেশন
-            </button>
-          </div>
+            সদস্য লগইন
+          </button>
+          <button
+            type="button"
+            onClick={() => triggerSwitch('apply')}
+            className={
+              'flex-1 py-2.5 rounded-xl text-sm font-bold transition ' +
+              (isApply ? 'text-white shadow-[0_8px_16px_-6px_rgba(99,73,235,.55)]' : 'text-slate-500 hover:text-slate-800')
+            }
+            style={isApply ? { background: 'linear-gradient(150deg, #7447F5, #6349EB 55%, #5234C9)' } : undefined}
+          >
+            নতুন রেজিস্ট্রেশন
+          </button>
         </div>
 
         {/* ফর্ম কনটেইনার */}
@@ -877,7 +714,6 @@ export function AuthPair({ supabase, settings, onDone, onMemberJoined, initial =
             supabase={supabase}
             st={st}
             onDone={onDone}
-            onShy={setShy}
             onSwitch={() => triggerSwitch('apply')}
           />
         ) : (
@@ -887,10 +723,13 @@ export function AuthPair({ supabase, settings, onDone, onMemberJoined, initial =
             settings={settings}
             onDone={onDone}
             onMemberJoined={onMemberJoined}
-            onShy={setShy}
             onSwitch={() => triggerSwitch('login')}
           />
         )}
+
+        <p className="text-center text-[11px] text-slate-400">
+          আপনার তথ্য নিরাপদে সংরক্ষিত থাকে — পাসওয়ার্ড কখনোই শেয়ার করবেন না।
+        </p>
       </div>
     </div>
   )

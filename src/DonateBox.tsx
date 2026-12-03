@@ -100,6 +100,24 @@ export default function DonateBox({ supabase, settings, member, isMember, onClos
           <p className="text-sm">হটলাইন: <a href={'tel:' + settings.hotline}>{settings.hotline}</a></p>
         )}
 
+        <div className="flex items-center gap-3 rounded-xl border border-violet-100 bg-violet-50/60 p-3">
+          <img
+            src={'https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=6&color=4c1d95&data=' +
+              encodeURIComponent((typeof window !== 'undefined' ? window.location.origin + window.location.pathname : ''))}
+            alt="দান পেজের QR কোড"
+            width={76}
+            height={76}
+            className="rounded-lg bg-white shrink-0"
+            onError={e => { (e.currentTarget.parentElement as HTMLElement).style.display = 'none' }}
+          />
+          <div className="min-w-0">
+            <p className="font-bold text-sm">QR স্ক্যান করে দান করুন</p>
+            <p className="text-xs text-gray-500">
+              পোস্টার বা ব্যানারে এই QR ছাপিয়ে দিলে যে কেউ স্ক্যান করেই এই দান পেজে পৌঁছে যাবে।
+            </p>
+          </div>
+        </div>
+
         <div className="border-t pt-3 space-y-2">
           <p className="font-bold text-sm">দানের তথ্য জমা দিন</p>
           <p className="text-[11px] text-gray-500">

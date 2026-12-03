@@ -17,7 +17,7 @@ const left = (p: any) => {
   return d > 0 ? `আর ${bn(d)} দিন বাকি` : `আর ${bn(h)} ঘণ্টা বাকি`
 }
 
-export default function Polls({ supabase, member, color = '#087a43' }: any) {
+export default function Polls({ supabase, member, color = '#AF50FF' }: any) {
   const admin = !!member && ['admin', 'president'].includes(member.role)
   const [polls, setPolls] = useState<any[]>([])
   const [mine, setMine] = useState<Record<string, number>>({})

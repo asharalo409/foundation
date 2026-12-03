@@ -33,13 +33,13 @@ function loadImg(src: string): Promise<HTMLImageElement | null> {
 async function draw(cv: HTMLCanvasElement, d: Data, y: number, m: number, s: any) {
   const W = 1080, H = 1350, c = cv.getContext('2d')!
   cv.width = W; cv.height = H
-  const col = s?.theme_color || '#087a43'
+  const col = s?.theme_color || '#AF50FF'
   const FONT = '"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif'
   try { await (document as any).fonts?.ready } catch {}
 
   c.fillStyle = '#f6f8f5'; c.fillRect(0, 0, W, H)
   const g = c.createLinearGradient(0, 0, W, 360)
-  g.addColorStop(0, col); g.addColorStop(1, '#0b2a1c')
+  g.addColorStop(0, col); g.addColorStop(1, '#150A26')
   c.fillStyle = g; c.fillRect(0, 0, W, 360)
   c.globalAlpha = .08; c.strokeStyle = '#fff'; c.lineWidth = 2
   for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(W - 60, 40, 80 + i * 44, 0, 7); c.stroke() }
@@ -67,13 +67,13 @@ async function draw(cv: HTMLCanvasElement, d: Data, y: number, m: number, s: any
     c.fillStyle = '#64748b'; c.font = `600 28px ${FONT}`; c.fillText(label, x, 462)
     c.fillStyle = color; c.font = `800 60px ${FONT}`; c.fillText(val, x, 540)
   }
-  cell(96, 'মোট আয়', money(d.income), '#0f7a45')
+  cell(96, 'মোট আয়', money(d.income), '#9B30E8')
   cell(60 + half + 36, 'মোট ব্যয়', money(d.expense), '#b45309')
   c.strokeStyle = '#e5e7eb'; c.lineWidth = 2
   c.beginPath(); c.moveTo(60 + half, 440); c.lineTo(60 + half, 540); c.stroke()
   c.beginPath(); c.moveTo(96, 568); c.lineTo(W - 96, 568); c.stroke()
   c.fillStyle = '#64748b'; c.font = `600 26px ${FONT}`; c.fillText('মাস শেষে অবশিষ্ট', 96, 608)
-  c.fillStyle = net >= 0 ? '#0f7a45' : '#b91c1c'; c.font = `800 34px ${FONT}`
+  c.fillStyle = net >= 0 ? '#9B30E8' : '#b91c1c'; c.font = `800 34px ${FONT}`
   c.textAlign = 'right'; c.fillText((net < 0 ? '- ' : '') + money(Math.abs(net)), W - 96, 612); c.textAlign = 'left'
 
   const stats: [string, number][] = [['দাতা', d.donors], ['নতুন সদস্য', d.members], ['রক্তের আবেদন', d.blood]]

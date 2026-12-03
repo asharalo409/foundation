@@ -38,6 +38,9 @@ import AccountLinkCard from './ai/AccountLinkCard'
 import AppFeatureControl from './AppFeatureControl'
 import EventCalendar from './EventCalendar'
 import AppLockSettings from './AppLockSettings'
+import ToolsPage from './ToolsPage'
+import SettingsPage from './SettingsPage'
+import PlusPage from './r5/PlusPage'
 
 function Off({ name }: { name: string }) {
   return (
@@ -102,6 +105,12 @@ export default function Pages({ tab, ctx }: any) {
       )
     case 'weather':
       return <Weather settings={settings} />
+    case 'tools':
+      return <ToolsPage ctx={ctx} />
+    case 'settings':
+      return <SettingsPage ctx={ctx} />
+    case 'plus':
+      return <PlusPage ctx={ctx} />
     case 'voices':
       return <VoicesPage supabase={supabase} member={member} color={settings?.theme_color} />
     case 'polls':

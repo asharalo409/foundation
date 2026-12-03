@@ -12,6 +12,7 @@ import { Ico } from './Icons'
 import './Icons2'
 import { useAlerts, AlertBanner, AlertsPanel } from './Notify'
 import { startFx } from './fx'
+import { startMotion3d } from './motion3d'
 import { resolveTheme, accentOf, applyTheme } from './theme'
 import { t, getLang, setLang } from './i18n'
 import { setFeatures, feat, subscribeUserFeatures } from './features'
@@ -26,13 +27,37 @@ import FloatingAssistant from './ai/FloatingAssistant'
 import { installGlobalClickSounds, playSound } from './sound'
 import AppLockScreen from './AppLockScreen'
 import { getAppLockConfig, setAppLockState, subscribeAppLock } from './appLock'
+import { handleSubPop } from './subnav'
+import { forceUnlockScroll, scrubBodyInline } from './scrollLock'
+import { initPrayerNotifications } from './notify'
+import { syncNotifications, checkNoticesAndNotify, effectiveNotify } from './notifyPrefs'
+import { withCache } from './cache'
+import './round5.css'
+import { activeSeason, seasonInfo } from './seasonal'
+import { installHaptics } from './r5/haptics'
+import QuickFab from './r5/fab'
+import { upcomingBirthdays } from './r5/birthdays'
 
-const PUBLIC: Tab[] = ['home', 'apply', 'login', 'islamic', 'weather', 'ai', 'calendar']
+const PUBLIC: Tab[] = ['home', 'apply', 'login', 'islamic', 'weather', 'ai', 'calendar', 'tools', 'settings']
 const read = (k: string, d: string) => {
   try { return localStorage.getItem(k) || d } catch { return d }
 }
 const write = (k: string, v: string) => {
   try { localStorage.setItem(k, v) } catch {}
+}
+
+// hex রঙ দুটো মেশানো (amt = প্রথম রঙের ভাগ) — নেভ বারের প্যাস্টেল টিন্টের জন্য
+const mixHex = (hex: string, other: string, amt: number): string => {
+  const p = (h: string): [number, number, number] => {
+    const m = h.replace('#', '')
+    const v = m.length === 3 ? m.split('').map(c => c + c).join('') : m
+    const n = parseInt(v, 16)
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  }
+  try {
+    const a = p(hex), b = p(other)
+    return `rgb(${a.map((v, i) => Math.round(v * amt + b[i] * (1 - amt))).join(',')})`
+  } catch { return hex }
 }
 
 export default function App() {
@@ -41,6 +66,7 @@ export default function App() {
   const [user, setUser] = useState<any>(null)
   const [member, setMember] = useState<any>(null)
   const [lang, setL] = useState(getLang())
+  /* নতুন ভিজিটরের ডিফল্ট: মিন্ট হালকা থিম (আগের পছন্দ localStorage-এ থাকলে সেটাই) */
   const [dark, setDark] = useState(read('dark', '0') === '1')
   const [side, setSide] = useState(false)
   const [panel, setPanel] = useState(false)
@@ -64,6 +90,10 @@ export default function App() {
   const depth = useRef(0)
   const ovPushed = useRef(false)
   const skipPop = useRef(0)
+  /* লোডের সময় বসানো পাহারা-এন্ট্রি: প্রথম ব্যাক-জেসচারেই যেন অ্যাপ
+     থেকে ছিটকে বেরিয়ে না যায় — ড্রয়ার/সাব-ভিউ খোলা থাকলে আগে
+     সেগুলো বন্ধ হবে; একদম মূলে পৌঁছলেই কেবল পরের ব্যাকে বেরোনো যাবে */
+  const guardRef = useRef(false)
   const goRef = useRef<(k: Tab) => void>(() => {})
 
   useRoles(supabase)
@@ -77,10 +107,16 @@ export default function App() {
     isMemberEarly &&
     (can(member, '*') || can(member, 'manage_theme') || themeEditors.includes(member.id))
 
-  const eff = canEditTheme ? resolveTheme(ui, settings) : resolveTheme({}, settings)
-  const color = accentOf(eff, settings?.theme_color || '#087a43')
+  /* ব্যক্তিগত (এই ডিভাইসের) পছন্দ সবার জন্যই প্রযোজ্য; সাইট-ডিফল্ট settings থেকে আসে।
+     সবার জন্য সেভ করার ক্ষমতা আগের মতোই শুধু থিম-এডিটরদের। */
+  const eff = resolveTheme(ui, settings)
+  const color = accentOf(eff, settings?.theme_color || '#AF50FF')
   const S = settings ? { ...settings, theme_color: color } : settings
-  const bg = settings?.theme_bg_url
+  /* নিজের ছবি ব্যাকগ্রাউন্ড (ডিভাইস-লোকাল) থাকলে সেটাই আগে */
+  const bgPhoto = read('bgphoto-v1', '')
+  const bg = bgPhoto || settings?.theme_bg_url
+  const season = activeSeason()
+  const seasonTxt = seasonInfo(season)
   const al = useAlerts(supabase, user, settings?.logo_url)
 
   function setUi(v: any) {
@@ -92,7 +128,9 @@ export default function App() {
       .then(({ data }: any) => setSettings(data))
   }
 
+  const backStateRef = useRef({ anyOv: false, depth: 0 })
   const anyOv = side || panel || studio || bell || donate || searchOpen
+  backStateRef.current = { anyOv, depth: depth.current }
   function closeAll() {
     setSide(false)
     setPanel(false)
@@ -115,7 +153,111 @@ export default function App() {
   }
 
   useEffect(() => startFx(), [])
+  useEffect(() => startMotion3d(), [])
+  useEffect(() => { installHaptics() }, [])
+
+  /* অন-স্ক্রিন কীবোর্ড খোলা থাকলে নিচের নেভ বার ও ভাসমান বাটন (AI/FAB)
+     লুকিয়ে থাকে — নাহলে সেগুলো কীবোর্ডের উপরে উঠে ফর্ম ঢেকে ফেলে।
+     শনাক্তকরণ দুইভাবে: কোনো লেখার ফিল্ডে ফোকাস, অথবা visualViewport
+     উল্লেখযোগ্যভাবে ছোট হয়ে যাওয়া। ফোকাস পাওয়া ফিল্ডটাকে কীবোর্ডের
+     উপরে দেখা যায় এমন জায়গায় স্ক্রলও করে আনা হয়। */
+  useEffect(() => {
+    const isField = (el: any): boolean => {
+      if (!el || el === document.body || el === document.documentElement) return false
+      const tag = el.tagName
+      if (tag === 'TEXTAREA' || tag === 'SELECT') return true
+      if (tag === 'INPUT') {
+        const t = String(el.type || 'text').toLowerCase()
+        return !['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'range', 'color', 'image'].includes(t)
+      }
+      return el.isContentEditable === true
+    }
+    let focusKb = false
+    let vvKb = false
+    const apply = () => {
+      document.documentElement.classList.toggle('kb-open', focusKb || vvKb)
+    }
+    const onIn = (e: FocusEvent) => {
+      if (!isField(e.target)) return
+      focusKb = true
+      apply()
+      const el = e.target as HTMLElement
+      /* কীবোর্ড পুরোপুরি ওঠার পর ফিল্ডটাকে মাঝামাঝি এনে দেখানো */
+      setTimeout(() => {
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch {}
+      }, 380)
+    }
+    const onOut = () => {
+      setTimeout(() => {
+        if (!isField(document.activeElement)) { focusKb = false; apply() }
+      }, 140)
+    }
+    const vv = window.visualViewport
+    const onVv = () => {
+      if (!vv) return
+      vvKb = window.innerHeight - vv.height > 130
+      apply()
+    }
+    document.addEventListener('focusin', onIn)
+    document.addEventListener('focusout', onOut)
+    vv?.addEventListener('resize', onVv)
+    onVv()
+    return () => {
+      document.removeEventListener('focusin', onIn)
+      document.removeEventListener('focusout', onOut)
+      vv?.removeEventListener('resize', onVv)
+      document.documentElement.classList.remove('kb-open')
+    }
+  }, [])
+
+  /* ছবি লোডে ব্লার থেকে পরিষ্কার হয়ে ওঠা (সারা অ্যাপে) */
+  useEffect(() => {
+    const seen = new WeakSet<HTMLImageElement>()
+    const tag = (img: HTMLImageElement) => {
+      if (seen.has(img)) return
+      seen.add(img)
+      if (img.complete && img.naturalWidth > 0) return
+      img.classList.add('blur-up')
+      const done = () => img.classList.add('loaded')
+      img.addEventListener('load', done, { once: true })
+      img.addEventListener('error', done, { once: true })
+    }
+    const scan = (root: ParentNode) =>
+      root.querySelectorAll?.('img').forEach(n => tag(n as HTMLImageElement))
+    scan(document)
+    const obs = new MutationObserver(recs => {
+      for (const r of recs) {
+        r.addedNodes.forEach(n => {
+          if (n instanceof HTMLImageElement) tag(n)
+          else if (n instanceof Element) scan(n)
+        })
+      }
+    })
+    obs.observe(document.body, { childList: true, subtree: true })
+    return () => obs.disconnect()
+  }, [])
   useEffect(() => installGlobalClickSounds(), [])
+  useEffect(() => { initPrayerNotifications() }, [])
+  /* বিজ্ঞপ্তি শিডিউল (আয়াত/টুলস রিমাইন্ডার) ও সংবাদ যাচাই — settings এলেই */
+  useEffect(() => { if (settings) syncNotifications(settings) }, [settings])
+  useEffect(() => { if (settings && notes.length) checkNoticesAndNotify(notes, settings) }, [notes, settings])
+
+  /* ইনস্টল করা APK-তে Android ব্যাক বাটন: সাব-ভিউ/ওভারলে আগে বন্ধ হবে,
+     তারপর ইন-অ্যাপ ইতিহাসে ফিরবে; একদম মূল পেজে থাকলেই কেবল অ্যাপ বন্ধ হবে। */
+  useEffect(() => {
+    const plug = (window as any).Capacitor?.Plugins?.App
+    if (!plug?.addListener) return
+    let handle: any = null
+    try {
+      handle = plug.addListener('backButton', () => {
+        if (backStateRef.current.anyOv) { closeAll(); return }
+        if (handleSubPop()) return
+        if (depth.current > 0 || guardRef.current) { history.back(); return }
+        try { plug.exitApp() } catch {}
+      })
+    } catch {}
+    return () => { try { handle?.remove?.() } catch {} }
+  }, [])
   useEffect(() => {
     // Clean OAuth error query/hash parameters and stabilize mobile viewport on return
     const fixViewport = () => {
@@ -124,7 +266,11 @@ export default function App() {
         vp.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover')
       }
       document.documentElement.style.maxWidth = '100%'
-      document.body.style.overflowX = 'hidden'
+      /* body-তে ইনলাইন overflow-x:hidden বসাবে না — ওটা + overscroll
+         মিলে WebView-তে স্ক্রল জমিয়ে দিত (scrollLock.ts দেখুন)।
+         html-এ clip-ই যথেষ্ট, আর body-র পুরনো ইনলাইন স্টাইল মুছে দাও। */
+      try { document.documentElement.style.overflowX = 'clip' } catch {}
+      scrubBodyInline()
     }
     fixViewport()
 
@@ -181,8 +327,22 @@ export default function App() {
     }
   }, [])
 
+  /* ড্যাশবোর্ডের Mint সার্চ পিল থেকে GlobalSearch খোলার ইভেন্ট ব্রিজ */
   useEffect(() => {
-    try { history.replaceState({ tab: 'home' }, '') } catch {}
+    const onSearch = () => setSearchOpen(true)
+    window.addEventListener('open-global-search', onSearch)
+    return () => window.removeEventListener('open-global-search', onSearch)
+  }, [])
+
+  useEffect(() => {
+    try {
+      history.replaceState({ tab: 'home' }, '')
+      /* পাহারা-এন্ট্রি: অ্যাপ খোলার পর প্রথম ব্যাক-জেসচার এই এন্ট্রিটাই
+         খরচ করবে — ড্রয়ার/সাব-ভিউ খোলা থাকলে সেগুলো আগে বন্ধ হবে,
+         সরাসরি অ্যাপ ছেড়ে বেরিয়ে যাবে না */
+      history.pushState({ tab: 'home', guard: 1 }, '')
+      guardRef.current = true
+    } catch {}
     const onPop = (e: PopStateEvent) => {
       if (skipPop.current > 0) { skipPop.current--; return }
       if (ovPushed.current) {
@@ -190,9 +350,22 @@ export default function App() {
         closeAll()
         return
       }
-      depth.current = Math.max(0, depth.current - 1)
-      setTab(((e.state && e.state.tab) || 'home') as Tab)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      /* পেজের ভেতরের ড্রিল-ডাউন ভিউ খোলা থাকলে আগে সেটা বন্ধ হবে — অ্যাপ থেকে বের হবে না */
+      if (handleSubPop()) {
+        try { history.pushState({ tab: tabRef.current }, '') } catch {}
+        guardRef.current = true
+        return
+      }
+      if (depth.current > 0) {
+        depth.current--
+        setTab(((e.state && e.state.tab) || 'home') as Tab)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        return
+      }
+      /* পাহারা-এন্ট্রি খরচ হয়ে গেল, একদম মূল পেজে আছি — পরের ব্যাকে
+         বেরিয়ে যাওয়া চলবে, এখন অ্যাপেই থাকছি */
+      guardRef.current = false
+      setTab('home')
     }
     window.addEventListener('popstate', onPop)
     const onMsg = (e: MessageEvent) => {
@@ -203,6 +376,20 @@ export default function App() {
       window.removeEventListener('popstate', onPop)
       navigator.serviceWorker?.removeEventListener('message', onMsg)
     }
+  }, [])
+
+  /* পাহারা-এন্ট্রি একবার খরচ হয়ে গেলে, মূল ট্যাবে নতুন সাব-ভিউ খুললে
+     আবার বসিয়ে দেওয়া হয় — যাতে ব্যাক-জেসচার আগে সাব-ভিউটাই বন্ধ করে */
+  useEffect(() => {
+    const rearm = () => {
+      if (guardRef.current || depth.current > 0 || ovPushed.current) return
+      try {
+        history.pushState({ tab: tabRef.current, guard: 1 }, '')
+        guardRef.current = true
+      } catch {}
+    }
+    window.addEventListener('subnav-open', rearm)
+    return () => window.removeEventListener('subnav-open', rearm)
   }, [])
 
   useEffect(() => {
@@ -241,10 +428,38 @@ export default function App() {
   }, [dark])
 
   useEffect(() => {
-    const load = () =>
-      supabase.from('notices').select('id,title,kind,is_urgent,created_at')
-        .neq('kind', 'gallery').order('created_at', { ascending: false }).limit(10)
-        .then(({ data }: any) => setNotes(data || []))
+    document.documentElement.classList.toggle('season-on', season !== 'none')
+  }, [season])
+
+  /* জন্মদিনের মনে করানো: আজ কারো জন্মদিন হলে দিনে একবার টোস্ট */
+  useEffect(() => {
+    if (!member || !settings) return
+    const effN = effectiveNotify(settings) as any
+    if (effN.birthdays && !effN.birthdays.on) return
+    const key = 'bday-notified-' + new Date().toDateString()
+    if (read(key, '')) return
+    supabase.from('members').select('id, full_name').eq('is_active', true)
+      .then(({ data }: any) => {
+        if (!data) return
+        const ups = upcomingBirthdays(data, 0).filter((u: any) => u.inDays === 0)
+        if (ups.length) {
+          write(key, '1')
+          setToast('🎂 আজ জন্মদিন: ' + ups.map((u: any) => u.member.full_name).join(', ') + ' — শুভেচ্ছা জানাতে ভুলবেন না!')
+        }
+      })
+      .catch(() => {})
+  }, [member?.id, settings?.id])
+
+  useEffect(() => {
+    const load = async () => {
+      const { data } = await withCache<any[]>('notices', async () => {
+        const { data, error } = await supabase.from('notices').select('id,title,kind,is_urgent,created_at')
+          .neq('kind', 'gallery').order('created_at', { ascending: false }).limit(10)
+        if (error) return null
+        return data || []
+      })
+      if (data) setNotes(data)
+    }
     load()
     const id = setInterval(load, 60000)
     return () => clearInterval(id)
@@ -276,9 +491,16 @@ export default function App() {
     const el = pageRef.current
     if (!el) return
     el.classList.remove('fx-page')
+    el.classList.remove('fx-page-flip')
     void el.offsetWidth
-    el.classList.add('fx-page')
-  }, [cur])
+    el.classList.add(ui?.pagefx === 'flip' ? 'fx-page-flip' : 'fx-page')
+  }, [cur, ui?.pagefx])
+
+  /* স্ক্রল পাহারাদার: ট্যাব বদলালেই সব স্ক্রল-লক জোর করে মুক্ত —
+     কোনো ওভারলে/ড্রয়ার লক ছাড়তে ভুলে গেলেও নতুন পেজে স্ক্রল
+     আটকে থাকবে না (ব্যবহারকারীর "পেজ টানলে ওঠে না" বাগের প্রতিষেধক) */
+  useEffect(() => { forceUnlockScroll() }, [cur])
+  useEffect(() => { forceUnlockScroll() }, [])
 
   function openBell() {
     playSound('pop')
@@ -335,7 +557,8 @@ export default function App() {
 
   function back() {
     if (anyOv) { closeAll(); return }
-    if (depth.current > 0) {
+    if (handleSubPop()) return
+    if (depth.current > 0 || guardRef.current) {
       history.back()
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } else {
@@ -370,6 +593,87 @@ export default function App() {
   }
   const showNav = cur !== 'home' && nav.length > 0
 
+  // নেভ বারের উঠে-থাকা বৃত্ত + খাঁজ: একই rAF ঘড়িতে বৃত্ত, খাঁজ আর লাফ একসঙ্গে চলে
+  const navBarRef = useRef<HTMLDivElement | null>(null)
+  const navBtnRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const [blobAnim, setBlobAnim] = useState({ x: 0, y: 0, show: false })
+  const [barSize, setBarSize] = useState({ w: 0, h: 0 })
+  const blobXRef = useRef(0)
+  const blobShownRef = useRef(false)
+  const blobRafRef = useRef(0)
+  const navSig = nav.map(n => n[0]).join('|')
+  const activeNavIdx = nav.findIndex(n => n[0] === cur)
+  useLayoutEffect(() => {
+    if (!showNav) return
+    const measureTarget = () => {
+      const i = nav.findIndex(n => n[0] === cur)
+      const btn = i >= 0 ? navBtnRefs.current[i] : null
+      return btn ? btn.offsetLeft + btn.offsetWidth / 2 : null
+    }
+    const measureBar = () => {
+      const el = navBarRef.current
+      if (el) setBarSize(s => (s.w === el.clientWidth && s.h === el.clientHeight ? s : { w: el.clientWidth, h: el.clientHeight }))
+    }
+    measureBar()
+    const target = measureTarget()
+    if (target == null) {
+      blobShownRef.current = false
+      setBlobAnim(b => ({ ...b, show: false }))
+    } else {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (!blobShownRef.current || reduced) {
+        cancelAnimationFrame(blobRafRef.current)
+        blobXRef.current = target
+        blobShownRef.current = true
+        setBlobAnim({ x: target, y: 0, show: true })
+      } else if (Math.abs(target - blobXRef.current) > 1) {
+        // লাফ: স্প্রিং-ভঙ্গিতে পাশে সরে যায়, মাঝপথে ওপরে লাফিয়ে উঠে আবার নেমে বসে
+        const from = blobXRef.current, to = target, t0 = performance.now(), dur = 340
+        cancelAnimationFrame(blobRafRef.current)
+        const stepFn = (now: number) => {
+          const p = Math.min(1, (now - t0) / dur)
+          const s = 1.15, q = p - 1
+          const ex = p === 1 ? 1 : 1 + (s + 1) * q * q * q + s * q * q
+          const x = from + (to - from) * ex
+          const y = p === 1 ? 0 : -Math.sin(p * Math.PI) * 15
+          blobXRef.current = x
+          setBlobAnim({ x, y, show: true })
+          if (p < 1) blobRafRef.current = requestAnimationFrame(stepFn)
+        }
+        blobRafRef.current = requestAnimationFrame(stepFn)
+      }
+    }
+    const onResize = () => {
+      measureBar()
+      const t2 = measureTarget()
+      if (t2 != null) {
+        cancelAnimationFrame(blobRafRef.current)
+        blobXRef.current = t2
+        blobShownRef.current = true
+        setBlobAnim({ x: t2, y: 0, show: true })
+      }
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cur, navSig, showNav])
+  const navPastel = mixHex(color, '#ffffff', 0.10)
+  const navPastelDark = mixHex(color, '#17121f', 0.28)
+  const navBorder = mixHex(color, '#ffffff', 0.22)
+  const activeNavKey = activeNavIdx >= 0 ? nav[activeNavIdx][0] : null
+  // বারের SVG আকৃতি: পিল + সক্রিয় ট্যাবের নিচে মসৃণ অবতল খাঁজ (খাঁজ বৃত্তের সঙ্গে ভ্রমণ করে)
+  const barPath = (() => {
+    const { w, h } = barSize
+    if (!w || !h) return ''
+    const r = h / 2
+    const pill = `M ${r} 0 L ${w - r} 0 A ${r} ${r} 0 0 1 ${w - r} ${h} L ${r} ${h} A ${r} ${r} 0 0 1 ${r} 0 Z`
+    if (!blobAnim.show) return pill
+    const nw = 36, d = 14
+    const cx = Math.max(38, Math.min(w - 38, blobAnim.x))
+    const x0 = cx - nw, x1 = cx + nw
+    return `M ${r} 0 L ${x0 - 12} 0 C ${x0 + 2} 0, ${x0 + 7} ${d * 1.3}, ${cx - 13} ${d * 0.94} C ${cx - 4.5} ${d * 1.05}, ${cx + 4.5} ${d * 1.05}, ${cx + 13} ${d * 0.94} C ${x1 - 7} ${d * 1.3}, ${x1 - 2} 0, ${x1 + 12} 0 L ${w - r} 0 A ${r} ${r} 0 0 1 ${w - r} ${h} L ${r} ${h} A ${r} ${r} 0 0 1 ${r} 0 Z`
+  })()
+
   const soon = MENU.find(m => m[0] === cur)
   const title = cur === 'home' ? '' : soon ? soon[2] : ''
   const iconBtn =
@@ -380,7 +684,7 @@ export default function App() {
 
   return (
     <div
-      className={'min-h-screen ' + (showNav ? 'pb-28' : 'pb-8')}
+      className={'min-h-screen ' + (showNav ? 'pb-36' : 'pb-8')}
       key={lang}
       style={bg ? {
         backgroundImage: `url(${bg})`,
@@ -396,7 +700,7 @@ export default function App() {
         .fixed.inset-0 > .bg-white{color:#111827}
         html.dark .fixed.inset-0 > .bg-white{color:#e5e7eb}
         html.glass .fixed.inset-0 > .bg-white{background-color:rgba(255,255,255,.97) !important}
-        html.dark.glass .fixed.inset-0 > .bg-white{background-color:rgba(22,32,51,.98) !important}
+        html.dark.glass .fixed.inset-0 > .bg-white{background-color:rgba(16,16,18,.98) !important}
       `}</style>
 
       <Backdrop kind={eff.bg} dark={dark} accent={color} transparent={!!bg} />
@@ -407,41 +711,52 @@ export default function App() {
 
       {bg && (
         <div className="fixed inset-0 pointer-events-none"
-          style={{ background: dark ? 'rgba(11,18,32,.88)' : 'rgba(248,250,252,.84)' }} />
+          style={{ background: dark ? 'rgba(5,5,8,.88)' : 'rgba(248,250,252,.84)' }} />
       )}
 
-      <header className="sticky top-0 z-30 bg-white border-b px-3 py-2 flex items-center gap-2">
-        <button className={iconBtn} onClick={() => setSide(true)} aria-label="menu">
+      <header className="sticky top-0 z-30 bg-white border-b px-3 py-2 lg:px-6 lg:py-2.5 flex items-center gap-2">
+        <button className={iconBtn + ' lg:hidden'} onClick={() => setSide(true)} aria-label="menu">
           <Ico name="menu" size={22} />
         </button>
 
         {cur !== 'home' ? (
           <>
-            <button className={iconBtn} onClick={back} aria-label="back">
+            <button className={iconBtn + ' lg:hidden'} onClick={back} aria-label="back">
               <Ico name="back" size={22} />
             </button>
-            <p className="flex-1 min-w-0 font-bold truncate text-[15px]">{t(title)}</p>
+            <p className="flex-1 min-w-0 font-bold truncate text-[15px] lg:flex-none lg:w-52 lg:text-base lg:tracking-tight">{t(title)}</p>
           </>
         ) : (
           <>
             {settings?.logo_url ? (
-              <img src={settings.logo_url} className="w-9 h-9 rounded-xl object-cover shrink-0" />
+              <img src={settings.logo_url} className="w-10 h-10 rounded-xl object-cover shrink-0" style={{ boxShadow: '0 12px 20px -6px rgba(10,30,22,.5), inset 0 1px 0 rgba(255,255,255,.4)', border: '1.5px solid rgba(255,255,255,.7)' }} />
             ) : (
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0"
-                style={{ background: color }}>
+              <div className="tile-3d w-10 h-10 flex items-center justify-center text-white shrink-0"
+                style={{ background: `linear-gradient(150deg, ${color}f2, ${color} 55%, ${color}b0)`, borderRadius: 13 }}>
                 <Ico name="heart" size={20} tint={0.5} />
               </div>
             )}
-            <div className="flex-1 min-w-0">
-              <p className="font-bold leading-tight truncate text-sm">{settings?.org_name || '...'}</p>
+            <div className="flex-1 min-w-0 lg:flex-none lg:w-52">
+              <p className="font-bold leading-tight truncate text-sm lg:text-[15px] lg:tracking-tight">{settings?.org_name || '...'}</p>
               <p className="text-[10px] text-gray-500 truncate">{settings?.slogan}</p>
             </div>
           </>
         )}
 
+        {/* ডেস্কটপ: Mint-স্টাইল সার্চ পিল (GlobalSearch খোলে) */}
         <button
           type="button"
-          className={iconBtn}
+          aria-label="অনুসন্ধান"
+          onClick={() => { playSound('pop'); setSearchOpen(true) }}
+          className="hidden lg:flex items-center gap-2.5 flex-1 max-w-md mx-auto rounded-full bg-slate-100 hover:bg-slate-200/70 transition-colors text-slate-400 text-[13px] font-medium pl-4 pr-3 py-2.5"
+        >
+          <Search size={16} className="shrink-0" />
+          <span className="truncate">নোটিশ, সদস্যের নাম/আইডি/ফোন বা রসিদ খুঁজুন...</span>
+        </button>
+
+        <button
+          type="button"
+          className={iconBtn + ' lg:hidden'}
           aria-label="অনুসন্ধান"
           title="অনুসন্ধান"
           onClick={() => { playSound('pop'); setSearchOpen(true) }}
@@ -471,9 +786,21 @@ export default function App() {
             <Ico name="me" size={20} />
           )}
         </button>
-        <span className="fx-shimmer absolute left-0 right-0 bottom-0 h-[2px] pointer-events-none"
+        <span className="fx-shimmer absolute left-0 right-0 bottom-0 h-[2px] pointer-events-none lg:hidden"
           style={{ backgroundImage: `linear-gradient(90deg, transparent, ${color}, #f59e0b, ${color}, transparent)` }} />
       </header>
+
+      {seasonTxt && (
+        <div className="relative z-20 px-3 pt-2.5 lg:px-6">
+          <div className="season-band px-4 py-2.5 flex items-center gap-3">
+            <span className="text-xl relative z-10">{seasonTxt.emoji}</span>
+            <div className="relative z-10 min-w-0">
+              <p className="font-extrabold text-[15px] leading-tight season-accent">{seasonTxt.title}</p>
+              <p className="text-[11px] text-white/85 truncate">{seasonTxt.sub}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {notes.length > 0 && feat('notice_ticker') && (
         <div className="relative z-20 overflow-hidden py-1.5 text-sm border-b cursor-pointer"
@@ -491,55 +818,127 @@ export default function App() {
         </div>
       )}
 
-      <main className="relative p-4 max-w-2xl mx-auto">
-        <div ref={pageRef} className="fx-page">
-          <Pages tab={cur}
-            ctx={{ supabase, settings: S, member, user, isAdmin, canEdit, go, setTab: navTo, setMember, soon }} />
-        </div>
-      </main>
+      <div className="lg:flex lg:items-start lg:max-w-[1440px] lg:mx-auto">
+        <Sidebar docked open onClose={() => {}} items={sideItems} cur={cur} go={go}
+          color={color} settings={S} supabase={supabase} isMember={isMember}
+          badges={notes.length ? { notices: notes.length > 9 ? '9+' : notes.length } : {}} />
+        <main className="desk-main relative px-3 py-4 sm:px-4 w-full mx-auto lg:mx-0 lg:max-w-none lg:flex-1 lg:min-w-0 lg:px-8 lg:py-6">
+          <div ref={pageRef} className="fx-page">
+            <Pages tab={cur}
+              ctx={{
+                supabase, settings: S, member, user, isAdmin, canAdmin, canEdit, go, setTab: navTo, setMember, soon,
+                dark, setDark, lang, toggleLang, ui, setUi, eff, canEditTheme,
+                openTheme: () => { if (canEditTheme) setStudio(true) },
+                reloadSettings: loadSettings,
+              }} />
+          </div>
+        </main>
+      </div>
 
       {showNav && (
-        <nav
-          className="fixed bottom-3 inset-x-3 z-30 rounded-2xl flex px-1 py-1 border shadow-2xl"
-          style={{
-            background: dark ? 'rgba(15,23,42,.82)' : 'rgba(255,255,255,.86)',
-            backdropFilter: 'blur(14px)',
-            WebkitBackdropFilter: 'blur(14px)',
-            borderColor: dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.06)',
-          }}
-        >
-          {nav.map(([key, label]) => {
-            const on = cur === key
-            return (
-              <button key={key}
-                onClick={() => go(key)}
-                className="flex-1 py-1.5 rounded-xl flex flex-col items-center transition-all duration-300"
+        <nav className="kb-hide fixed bottom-3 inset-x-3 z-30 lg:hidden">
+          <style>{`
+            .bnav-lbl{transition:color .25s ease}
+            .bnav-slotico{transition:opacity .2s ease}
+            .bnav-dot{transition:opacity .25s ease,transform .35s cubic-bezier(.34,1.56,.64,1)}
+            @keyframes bnavIconPop{0%{transform:scale(.35);opacity:.2}100%{transform:scale(1);opacity:1}}
+            .bnav-blobico{animation:bnavIconPop .4s cubic-bezier(.34,1.56,.64,1)}
+            @media (prefers-reduced-motion: reduce){.bnav-blobico{animation:none}.bnav-lbl,.bnav-slotico,.bnav-dot{transition:none}}
+          `}</style>
+          {/* সিলেবাস-অ্যাপ স্টাইল + রিল #৩: প্যাস্টেল পিল বার, ওপরের ধারে অবতল খাঁজ, খাঁজে বসা ঘন-বেগুনি গ্রেডিয়েন্ট বৃত্তে সক্রিয় আইকন — ট্যাব বদলালে বৃত্ত লাফ দিয়ে নতুন খাঁজে বসে */}
+          <div
+            ref={navBarRef}
+            className="relative flex px-2 pt-1.5 pb-1"
+          >
+            {/* বারের আকৃতি (খাঁজসহ) — SVG স্তর, বৃত্তের সঙ্গে খাঁজও সরে */}
+            <svg aria-hidden="true" className="absolute inset-0 pointer-events-none"
+              width="100%" height="100%" style={{ zIndex: 0, filter: 'drop-shadow(0 16px 26px rgba(46,20,90,.30))' }}>
+              <path d={barPath} fill={dark ? navPastelDark : navPastel}
+                stroke={dark ? 'rgba(255,255,255,.08)' : navBorder} strokeWidth="1" />
+            </svg>
+
+            {/* উঠে-থাকা বৃত্ত: ঘন গ্রেডিয়েন্ট, সাদা আইকন; লাফের গতি rAF থেকে আসে */}
+            <div aria-hidden="true" className="absolute left-0 pointer-events-none"
+              style={{
+                bottom: 'calc(100% - 20px)',
+                width: 56, height: 56, zIndex: 20,
+                opacity: blobAnim.show ? 1 : 0,
+                transform: `translateX(${blobAnim.x - 28}px)`,
+              }}>
+              <div className="relative flex items-center justify-center"
                 style={{
-                  color: on ? color : dark ? '#94a3b8' : '#6b7280',
-                  background: on ? color + '22' : 'transparent',
+                  width: 56, height: 56, borderRadius: '50%',
+                  transform: `translateY(${blobAnim.y}px)`,
+                  background: `linear-gradient(150deg, ${mixHex(color, '#ffffff', 0.85)}, ${color} 52%, ${mixHex(color, '#160329', 0.78)})`,
+                  boxShadow: `0 12px 22px -8px ${color}cc, inset 0 1.5px 2px rgba(255,255,255,.5)`,
+                  color: '#fff',
                 }}>
-                <span className="transition-transform duration-300"
-                  style={{ transform: on ? 'translateY(-2px) scale(1.15)' : 'none' }}>
-                  <Ico name={key} size={22} tint={on ? 0.4 : 0.16} />
+                {activeNavKey && (
+                  <span key={activeNavKey} className="bnav-blobico flex items-center justify-center">
+                    <Ico name={activeNavKey} size={25} tint={0.5} />
+                  </span>
+                )}
+              </div>
+              {activeNavKey === 'notices' && notes.length > 0 && (
+                <span className="absolute bg-red-600 text-white text-[9.5px] font-bold rounded-full min-w-4 h-4 px-1 flex items-center justify-center shadow"
+                  style={{ top: -2, right: -2 }}>
+                  {notes.length > 9 ? '9+' : notes.length}
                 </span>
-                <span className="text-[10px] font-semibold mt-0.5">{t(label)}</span>
-                <span className="h-1 mt-0.5 rounded-full transition-all duration-300"
-                  style={{ width: on ? 16 : 0, background: color }} />
-              </button>
-            )
-          })}
+              )}
+              {activeNavKey === 'plus' && (
+                <span className="absolute text-white text-[9.5px] font-bold rounded-full min-w-4 h-4 px-1 flex items-center justify-center shadow"
+                  style={{ top: -2, right: -2, background: color }}>নতুন</span>
+              )}
+            </div>
+
+            {nav.map(([key, label], i) => {
+              const on = cur === key
+              return (
+                <button key={key}
+                  ref={el => { navBtnRefs.current[i] = el }}
+                  onClick={() => go(key)}
+                  aria-current={on ? 'page' : undefined}
+                  className="flex-1 rounded-full flex flex-col items-center relative z-10 active:opacity-80"
+                  style={{ color: on ? color : dark ? '#a49ebd' : '#7e7a8f' }}>
+                  <span className="relative flex items-center justify-center" style={{ width: 38, height: 30 }}>
+                    <span className="bnav-slotico flex items-center justify-center"
+                      style={{ opacity: on ? 0 : 1 }}>
+                      <Ico name={key} size={22} tint={0.16} />
+                    </span>
+                    {!on && key === 'notices' && notes.length > 0 && (
+                      <span className="absolute -top-0.5 right-0.5 bg-red-600 text-white text-[9.5px] font-bold rounded-full min-w-4 h-4 px-1 flex items-center justify-center shadow">
+                        {notes.length > 9 ? '9+' : notes.length}
+                      </span>
+                    )}
+                    {!on && key === 'plus' && (
+                      <span className="absolute -top-0.5 -right-1 text-white text-[9.5px] font-bold rounded-full min-w-4 h-4 px-1 flex items-center justify-center shadow"
+                        style={{ background: color }}>নতুন</span>
+                    )}
+                  </span>
+                  <span className="bnav-lbl text-[10px] leading-tight"
+                    style={{ color: on ? color : undefined, fontWeight: on ? 800 : 600 }}>{t(label)}</span>
+                  <span className="bnav-dot rounded-full" aria-hidden="true"
+                    style={{
+                      width: 4, height: 4, marginTop: 2, background: color,
+                      opacity: on ? 1 : 0, transform: on ? 'scale(1)' : 'scale(.3)',
+                    }} />
+                </button>
+              )
+            })}
+          </div>
         </nav>
       )}
 
       {toast && (
         <div className={'fixed inset-x-4 z-50 bg-gray-900 text-white text-sm rounded-xl px-4 py-3 text-center shadow-lg ' +
-          (showNav ? 'bottom-28' : 'bottom-8')}>
+          (showNav ? 'bottom-36' : 'bottom-8')}>
           {toast}
         </div>
       )}
 
       <Sidebar open={side} onClose={() => setSide(false)} items={sideItems} cur={cur} go={go}
-        color={color} settings={S} supabase={supabase} isMember={isMember} />
+        color={color} settings={S} supabase={supabase} isMember={isMember}
+        badges={notes.length ? { notices: notes.length > 9 ? '9+' : notes.length } : {}} />
 
       {panel && (
         <ProfilePanel
@@ -556,7 +955,7 @@ export default function App() {
       {studio && canEditTheme && (
         <ThemeStudio ui={ui} setUi={setUi} eff={eff} isAdmin={isAdmin} canEditTheme={canEditTheme}
           settings={settings} supabase={supabase} color={color} onClose={() => setStudio(false)}
-          onSaved={loadSettings} />
+          onSaved={loadSettings} dark={dark} setDark={setDark} />
       )}
 
       <GlobalSearch
@@ -602,7 +1001,14 @@ export default function App() {
         />
       )}
 
+      {isMember && (
+        <div className="kb-hide">
+          <QuickFab go={go} onDonate={() => setDonate(true)} color={color} isAdmin={isAdmin} />
+        </div>
+      )}
+
       {feat('ai_assistant') && (
+        <div className="kb-hide">
         <FloatingAssistant
           supabase={supabase}
           member={member}
@@ -613,6 +1019,7 @@ export default function App() {
           lang={lang}
           onNav={go}
         />
+        </div>
       )}
     </div>
   )

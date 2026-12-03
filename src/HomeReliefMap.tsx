@@ -42,7 +42,7 @@ function makeMarkerIcon(active: boolean, color: string) {
 
 export default function HomeReliefMap({
   supabase,
-  color = '#087a43',
+  color = '#AF50FF',
   isMem,
   onNav,
 }: {

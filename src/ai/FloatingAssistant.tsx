@@ -65,7 +65,7 @@ function ManobsebaLogo({ size = 28 }: { size?: number }) {
       <defs>
         <linearGradient id="msai-grad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#10b981" />
-          <stop offset="55%" stopColor="#087a43" />
+          <stop offset="55%" stopColor="#AF50FF" />
           <stop offset="100%" stopColor="#0284c7" />
         </linearGradient>
       </defs>
@@ -173,7 +173,7 @@ export default function FloatingAssistant({
   lang,
   onNav,
 }: FloatingAssistantProps) {
-  const accent = settings?.theme_color || '#087a43'
+  const accent = settings?.theme_color || '#AF50FF'
   const isMember = !!member && member.is_active !== false
 
   // Position state persisted in localStorage
@@ -933,7 +933,7 @@ export default function FloatingAssistant({
           onPointerDown={onBtnPointerDown}
           aria-label="মানবসেবা AI খুলুন বা সরান"
           className={
-            'msai-orb group select-none flex flex-col items-center justify-center w-16 h-16 rounded-full bg-white dark:bg-slate-900 border-2 border-emerald-500/70 shadow-2xl ' +
+            'msai-orb group select-none flex flex-col items-center justify-center w-16 h-16 rounded-full bg-white dark:bg-slate-900 border border-emerald-200/80 ring-4 ring-white/60 shadow-[0_14px_30px_-10px_rgba(6,60,35,.4)] ' +
             (isDragging ? 'cursor-grabbing ring-4 ring-emerald-400/40' : 'cursor-grab hover:brightness-105')
           }
         >

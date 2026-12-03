@@ -213,7 +213,7 @@ export function VoiceSection({ supabase, color, member }: any) {
   const [items, setItems] = useState<any[]>([])
   const [photos, setPhotos] = useState<Record<string, string>>({})
   const [open, setOpen] = useState(false)
-  const c = color || '#087a43'
+  const c = color || '#AF50FF'
 
   useEffect(() => {
     Promise.all([

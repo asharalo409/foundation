@@ -43,7 +43,7 @@ export default function NavEditor({ supabase }: any) {
   const rest = NAV_ALLOWED.filter(k => !sel.includes(k))
 
   return (
-    <div className="bg-white rounded-xl p-3 shadow-sm space-y-3">
+    <div className="card-3d bg-white p-3 space-y-3">
       <button className="w-full flex justify-between items-center" onClick={() => setOpen(!open)}>
         <b className="text-sm">নিচের মেনু বার সাজান</b>
         <span className="text-gray-400">{open ? <ChevronUp size={17} /> : <ChevronDown size={17} />}</span>
@@ -55,7 +55,7 @@ export default function NavEditor({ supabase }: any) {
             সদস্যদের নিচের বারে যা থাকবে (সর্বোচ্চ {NAV_MAX}টি)। ডানের মেনু আইকন সবসময় থাকবে।
           </p>
 
-          <div className="flex rounded-xl border p-1 bg-gray-50">
+          <div className="sub-3d flex rounded-xl p-1">
             {sel.map(k => (
               <div key={k} className="flex-1 flex flex-col items-center py-1">
                 <span className="text-lg flex items-center justify-center h-6"><Ico name={k} size={20} /></span>
@@ -71,7 +71,7 @@ export default function NavEditor({ supabase }: any) {
           <div className="space-y-1">
             <p className="text-xs font-semibold">বারে আছে ({sel.length}/{NAV_MAX})</p>
             {sel.map((k, i) => (
-              <div key={k} className="flex items-center gap-2 rounded-lg border px-2 py-1.5">
+              <div key={k} className="row-3d flex items-center gap-2 rounded-lg px-2 py-1.5">
                 <span className="text-lg w-7 flex items-center justify-center"><Ico name={k} size={20} /></span>
                 <span className="flex-1 text-sm">{info(k)?.[2]}</span>
                 <button className="px-2 py-1 border rounded disabled:opacity-30"
@@ -104,7 +104,7 @@ export default function NavEditor({ supabase }: any) {
             <button className="flex-1 border rounded-lg py-2 text-sm" onClick={() => setSel(NAV_DEFAULT)}>
               ↺ আগের মতো
             </button>
-            <button className="flex-1 bg-green-700 text-white font-semibold rounded-lg py-2 text-sm disabled:opacity-50"
+            <button className="btn-3d flex-1 bg-green-700 text-white font-semibold rounded-lg py-2 text-sm disabled:opacity-50"
               disabled={busy} onClick={save}>
               {busy ? 'অপেক্ষা করুন...' : 'সেভ করুন'}
             </button>

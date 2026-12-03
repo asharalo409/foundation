@@ -53,7 +53,11 @@ const KEYS = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900
 const R = (a: string[]) => Object.fromEntries(KEYS.map((k, i) => [k, a[i]])) as Record<string, string>
 
 export const PALETTES: Record<string, { label: string; main: string | null; ramp?: Record<string, string> }> = {
-  green: { label: 'সবুজ', main: null },
+  mint: {
+    label: 'মিন্ট বেগুনি', main: '#6349EB',
+    ramp: R(['#F2EFFF', '#E4DEFF', '#C9BDFF', '#A98FFF', '#8B66FF', '#7447F5', '#6349EB', '#5234C9', '#422AA3', '#2A1B66']),
+  },
+  green: { label: 'সিগন্যাল বেগুনি', main: null },
   blue: {
     label: 'নীল', main: '#1d4ed8',
     ramp: R(['#eff6ff', '#dbeafe', '#bfdbfe', '#93c5fd', '#60a5fa', '#3b82f6', '#2563eb', '#1d4ed8', '#1e40af', '#1e3a8a']),
@@ -82,9 +86,9 @@ export const PALETTES: Record<string, { label: string; main: string | null; ramp
 
 export function resolveTheme(ui: any, s: any): Eff {
   return {
-    bg: ui?.bg || s?.ui_bg || 'particles',
+    bg: ui?.bg || s?.ui_bg || 'bubbles',
     font: ui?.font || s?.ui_font || 'classic',
-    palette: ui?.palette || s?.ui_palette || 'green',
+    palette: ui?.palette || s?.ui_palette || 'mint',
     glass: ui?.glass || s?.ui_glass || 'flat',
   }
 }
@@ -118,6 +122,7 @@ export function applyTheme(e: Eff) {
     `html.dark.glass .bg-white{background-color:rgba(22,32,51,.66) !important}`
 
   document.documentElement.classList.toggle('glass', e.glass === 'glass')
+  document.documentElement.dataset.palette = e.palette
 
   const p = PALETTES[e.palette]
   const root = document.documentElement.style
@@ -125,4 +130,17 @@ export function applyTheme(e: Eff) {
     if (p && p.ramp) root.setProperty('--color-green-' + k, p.ramp[k])
     else root.removeProperty('--color-green-' + k)
   })
+  /* প্রিমিয়াম টোকেনগুলোও (বাটন, গ্র্যাডিয়েন্ট, শ্যাডো) প্যালেট অনুসরণ করে,
+     যাতে থিম বদলালে পুরো অ্যাপ একসাথে বদলায় */
+  if (p && p.ramp && p.main) {
+    root.setProperty('--prem-primary', p.main)
+    root.setProperty('--prem-primary-deep', p.ramp['700'])
+    root.setProperty('--prem-primary-bright', p.ramp['400'])
+    root.setProperty('--prem-gold', p.ramp['200'])
+  } else {
+    root.removeProperty('--prem-primary')
+    root.removeProperty('--prem-primary-deep')
+    root.removeProperty('--prem-primary-bright')
+    root.removeProperty('--prem-gold')
+  }
 }

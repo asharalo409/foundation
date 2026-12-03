@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
   Shield, Crown, PenTool, Coins, Stethoscope,
-  Trophy, Megaphone, Users, Star, Droplet, Check, RotateCw
+  Trophy, Megaphone, Users, Star, Droplet, Check, RotateCw, QrCode
 } from 'lucide-react'
+import { memberQrUrl } from './memberQr'
+import ShareQR from './r5/shareqr'
 import { roleLabel } from './roles'
 import { Ic } from './UI'
 import { feeFor } from './feeRate'
@@ -39,21 +41,6 @@ export function Photo({ p, size, ring, bg }: { p: any; size: number; ring: strin
     }}>
       {(p.full_name || '?').slice(0, 1)}
     </span>
-  )
-}
-
-function BackItem({ k, v, href, wide }: { k: string; v?: string | null; href?: string; wide?: boolean }) {
-  if (!v) return null
-  return (
-    <div className={'min-w-0 ' + (wide ? 'col-span-2' : '')}>
-      <p className="text-[10px] opacity-70 leading-tight">{k}</p>
-      {href ? (
-        <a href={href} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}
-          className="block text-xs font-semibold underline truncate">{v}</a>
-      ) : (
-        <p className="text-xs font-semibold truncate">{v}</p>
-      )}
-    </div>
   )
 }
 
@@ -175,11 +162,6 @@ function FlipHero({ p, c, onBack, due = null, blood = null, own = false }: {
   const pill = { background: 'rgba(255,255,255,.18)' }
   const feeColor = due === null ? 'rgba(255,255,255,.85)' : due === 0 ? '#4ade80' : '#f87171'
   const hasPrivate = 'phone' in p
-  const joinedFull = p.joined_at
-    ? new Date(p.joined_at).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })
-    : ''
-  const phone = p.phone ? bd(p.phone) : ''
-  const wa = p.whatsapp ? bd(p.whatsapp) : ''
   const hint: any = { position: 'absolute', bottom: 8, right: 16, fontSize: 10, opacity: 0.7 }
   const medal: any = {
     position: 'absolute', top: -6, left: -8, width: 30, height: 30, borderRadius: '50%',
@@ -203,7 +185,7 @@ function FlipHero({ p, c, onBack, due = null, blood = null, own = false }: {
         transition: tilt.on ? 'transform .08s linear' : 'transform .5s ease-out',
       }}>
         <div role="button" tabIndex={0} aria-pressed={flip}
-          aria-label="আইডি কার্ড। ছুঁলে উল্টে পেছনের তথ্য দেখাবে"
+          aria-label="আইডি কার্ড। ছুঁলে উল্টে পেছনের QR কোড দেখাবে"
           onClick={toggle}
           onKeyDown={e => {
             if (e.target !== e.currentTarget) return
@@ -293,6 +275,12 @@ function FlipHero({ p, c, onBack, due = null, blood = null, own = false }: {
                       সদস্য হয়েছেন: {new Date(p.joined_at).toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' })}
                     </span>
                   )}
+                  <button type="button" aria-label="QR কোড দেখুন"
+                    onClick={e => { e.stopPropagation(); setFlip(true) }}
+                    className="rounded-full px-3 py-1 font-semibold inline-flex items-center gap-1"
+                    style={{ background: 'rgba(255,255,255,.3)' }}>
+                    <Ic i={QrCode} s={12} /> QR কোড
+                  </button>
                 </div>
               </div>
               <p style={hint} className="inline-flex items-center gap-1">
@@ -311,7 +299,7 @@ function FlipHero({ p, c, onBack, due = null, blood = null, own = false }: {
               <span style={{ position: 'absolute', top: -50, left: -30, width: 150, height: 150, borderRadius: '50%', background: 'rgba(255,255,255,.08)' }} />
               <span style={{ position: 'absolute', bottom: -50, right: -20, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,.06)' }} />
               <div className="relative">
-                <div className="flex items-center justify-between gap-3 pb-2 mb-2"
+                <div className="flex items-center justify-between gap-3 pb-2 mb-3"
                   style={{ borderBottom: `1px solid ${th.acc}40` }}>
                   <div className="min-w-0">
                     <p className="text-[10px] leading-tight flex items-center gap-1" style={{ color: th.acc }}>
@@ -323,22 +311,23 @@ function FlipHero({ p, c, onBack, due = null, blood = null, own = false }: {
                   <span className="rounded-full px-3 py-0.5 text-xs font-extrabold shrink-0"
                     style={{ background: th.acc, color: '#1a1205' }}>{p.member_code}</span>
                 </div>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                  <BackItem k="পদবী" v={roleName} />
-                  <BackItem k="মোবাইল" v={phone} href={p.phone ? 'tel:' + p.phone : undefined} />
-                  <BackItem k="হোয়াটসঅ্যাপ" v={wa} href={p.whatsapp ? 'https://wa.me/' + String(p.whatsapp).replace(/\D/g, '') : undefined} />
-                  <BackItem k="রক্তের গ্রুপ" v={p.blood_group} />
-                  <BackItem k="জেলা" v={p.district} />
-                  <BackItem k="থানা/উপজেলা" v={p.upazila} />
-                  <BackItem k="সদস্য হয়েছেন" v={joinedFull} />
-                  <BackItem k="ফেসবুক" v={p.facebook_url ? 'প্রোফাইল দেখুন' : ''} href={p.facebook_url || undefined} />
-                  <BackItem k="ইমেইল" v={p.email} wide />
-                </div>
-                {!hasPrivate && (
-                  <p className="text-[10px] opacity-70 pt-2">
-                    ফোন, ইমেইল ও ব্যক্তিগত তথ্য এখানে প্রকাশ করা হয় না।
+                {/* পেছনের পাশে শুধু QR কোড — বড় করে মাঝখানে */}
+                <div className="flex flex-col items-center text-center">
+                  <span style={{ background: '#fff', borderRadius: 18, padding: 9, lineHeight: 0, boxShadow: '0 10px 24px -10px rgba(0,0,0,.45)' }}>
+                    <img src={memberQrUrl(p, blood?.blood_group || undefined, 340)} alt="সদস্যের QR কোড" width={158} height={158} style={{ borderRadius: 10 }} loading="lazy" />
+                  </span>
+                  <p className="text-xs font-bold flex items-center gap-1.5 mt-3">
+                    <Ic i={QrCode} s={13} /> সদস্যের QR কোড
                   </p>
-                )}
+                  <p className="text-[10px] opacity-75 leading-snug mt-1" style={{ maxWidth: 250 }}>
+                    যেকোনো ফোনের ক্যামেরায় স্ক্যান করলেই নাম, পদবী{hasPrivate ? ', ফোন' : ''} ও রক্তের গ্রুপসহ তথ্য কন্ট্যাক্টে সেভ করা যাবে।
+                  </p>
+                  {!hasPrivate && (
+                    <p className="text-[10px] opacity-70 mt-1.5">
+                      ফোন, ইমেইল ও ব্যক্তিগত তথ্য এখানে প্রকাশ করা হয় না।
+                    </p>
+                  )}
+                </div>
               </div>
               <p style={hint} className="inline-flex items-center gap-1">
                 <Ic i={RotateCw} s={11} />
@@ -475,7 +464,55 @@ export default function MemberView({ supabase, settings, p, selfId, onBack, onNa
 
   return (
     <div className="space-y-4">
+      {/* ফেসবুক-স্টাইল প্রোফাইল হেডার: কভার + বড় ছবি */}
+      <div className="pl-card overflow-hidden">
+        <div className="relative h-32 sm:h-40" style={{ background: `linear-gradient(130deg, ${c}, #150A26)` }}>
+          {p.photo_url && (
+            <img src={p.photo_url} alt="" className="absolute inset-0 w-full h-full object-cover opacity-40 scale-110" style={{ filter: 'blur(3px)' }} />
+          )}
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, transparent 30%, rgba(0,0,0,.38))' }} />
+          <span className="absolute top-3 right-3 pl-badge" style={{ background: 'rgba(255,255,255,.85)' }}>
+            {roleLabel(p.role || '')}
+          </span>
+        </div>
+        <div className="relative px-4 pb-4">
+          <div className="-mt-12 mb-2 w-24 h-24">
+            {p.photo_url ? (
+              <img src={p.photo_url} alt={p.full_name} className="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg" />
+            ) : (
+              <span className="w-24 h-24 rounded-full border-4 border-white shadow-lg flex items-center justify-center text-3xl font-extrabold text-white" style={{ background: c }}>
+                {(p.full_name || '?').slice(0, 1)}
+              </span>
+            )}
+          </div>
+          <h2 className="text-[22px] font-extrabold leading-tight">{p.full_name}</h2>
+          <p className="text-xs text-gray-500">
+            আইডি: {p.member_code || '—'}
+            {p.district ? ' · ' + p.district : ''}{p.upazila ? ', ' + p.upazila : ''}
+            {d.blood?.blood_group ? ' · রক্ত: ' + d.blood.blood_group : ''}
+          </p>
+        </div>
+      </div>
+
       <FlipHero p={p} c={c} onBack={onBack} due={curDue} blood={d.blood} own={selfId === null} />
+
+      <details className="pl-card p-4">
+        <summary className="font-bold text-sm cursor-pointer">QR দিয়ে তথ্য শেয়ার করুন (ইন্টারনেট ছাড়াই)</summary>
+        <div className="pt-3">
+          <ShareQR
+            title={p.full_name}
+            text={[
+              'নাম: ' + (p.full_name || ''),
+              'পদবি: ' + roleLabel(p.role || ''),
+              p.member_code ? 'সদস্য আইডি: ' + p.member_code : '',
+              p.phone ? 'ফোন: ' + p.phone : '',
+              d.blood?.blood_group ? 'রক্তের গ্রুপ: ' + d.blood.blood_group : '',
+              (p.upazila || p.district) ? 'ঠিকানা: ' + [p.upazila, p.district].filter(Boolean).join(', ') : '',
+              '— মানবসেবা ফাউন্ডেশন',
+            ].filter(Boolean).join('\n')}
+          />
+        </div>
+      </details>
 
       {selfId === p.id && (
         <button onClick={() => onNav('me')}

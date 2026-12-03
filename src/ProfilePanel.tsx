@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Lock, ShieldCheck } from 'lucide-react'
+import { Lock, ShieldCheck, Sun, Moon } from 'lucide-react'
 import { ROLES } from './Dashboard'
 import { Ico } from './Icons'
 import AppFeatureControl from './AppFeatureControl'
@@ -9,12 +9,22 @@ function Switch({ on, onClick }: { on: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={on}
       onClick={onClick}
-      className="w-11 h-6 rounded-full p-0.5 flex shrink-0"
-      style={{ background: on ? '#16a34a' : '#cbd5e1', justifyContent: on ? 'flex-end' : 'flex-start' }}
+      className="switch-3d w-11 h-6 rounded-full p-0.5 flex shrink-0 transition-colors"
+      style={{ background: on ? '#6349EB' : '#cbd5e1', justifyContent: on ? 'flex-end' : 'flex-start' }}
     >
       <span className="w-5 h-5 rounded-full" style={{ background: '#fff' }} />
     </button>
+  )
+}
+
+function GroupTitle({ children }: { children: any }) {
+  return (
+    <p className="text-[11px] font-bold tracking-wide text-gray-400 uppercase-none px-0.5 pt-1">
+      {children}
+    </p>
   )
 }
 
@@ -56,6 +66,7 @@ export default function ProfilePanel({
     rows.push(['login', 'লগইন', () => go('login')])
     rows.push(['apply', 'সদস্য হওয়ার আবেদন', () => go('apply')])
   }
+  rows.push(['settings', 'সেটিংস (সব নিয়ন্ত্রণ)', () => go('settings')])
   rows.push(['ai', 'মানবসেবা AI হাব ও চ্যাট হিস্ট্রি', () => go('ai')])
   if (canEditTheme) rows.push(['palette', 'থিম ও ব্যাকগ্রাউন্ড', openTheme])
   rows.push(['bell', 'নোটিফিকেশন', openBell, unread])
@@ -70,18 +81,20 @@ export default function ProfilePanel({
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
         onClick={e => e.stopPropagation()}
-        className="absolute right-2 top-14 w-[92%] max-w-sm bg-white rounded-2xl shadow-2xl p-4 space-y-3 max-h-[82vh] overflow-y-auto border"
+        className="absolute right-2 top-14 w-[92%] max-w-sm bg-slate-100 rounded-3xl shadow-2xl p-3.5 space-y-3 max-h-[84vh] overflow-y-auto border border-slate-200/70"
       >
-        <div className="flex items-center gap-3">
+        {/* প্রোফাইল হেডার */}
+        <div className="bg-white rounded-2xl border border-slate-200/70 p-3.5 flex items-center gap-3"
+          style={{ boxShadow: '0 1px 2px rgba(16,24,40,.05)' }}>
           {member?.photo_url ? (
             <img src={member.photo_url} className="w-12 h-12 rounded-full object-cover" />
           ) : (
-            <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-xl">
+            <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-xl shrink-0">
               {user ? name.slice(0, 1) : <Ico name="me" size={24} />}
             </div>
           )}
           <div className="min-w-0">
-            <p className="text-sm">
+            <p className="text-sm truncate">
               {greet}, <b>{name}</b>
             </p>
             <p className="text-xs text-gray-500">
@@ -91,13 +104,54 @@ export default function ProfilePanel({
         </div>
 
         <input
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:border-green-600"
+          className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white outline-none focus:border-[#6349EB]"
           placeholder="সেটিংস বা অপশন খুঁজুন..."
           value={q}
           onChange={e => setQ(e.target.value)}
         />
 
-        <div className="rounded-xl p-3 space-y-2" style={{ background: '#fff8e1', color: '#5d4037' }}>
+        {/* চেহারা */}
+        <div className="space-y-1.5">
+          <GroupTitle>চেহারা</GroupTitle>
+          <div className="bg-white rounded-2xl border border-slate-200/70 p-3.5 space-y-3"
+            style={{ boxShadow: '0 1px 2px rgba(16,24,40,.05)' }}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold flex items-center gap-2">
+                {dark ? <Moon size={17} className="text-[#6349EB]" /> : <Sun size={17} className="text-amber-500" />}
+                {dark ? 'ডার্ক থিম' : 'মিন্ট হালকা থিম'}
+              </span>
+              <Switch on={dark} onClick={() => setDark(!dark)} />
+            </div>
+            <div className="flex gap-1 p-1 rounded-xl bg-slate-100">
+              <button
+                type="button"
+                onClick={() => setDark(false)}
+                className={
+                  'flex-1 py-1.5 rounded-lg text-xs font-bold transition ' +
+                  (!dark ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500')
+                }
+              >
+                মিন্ট হালকা
+              </button>
+              <button
+                type="button"
+                onClick={() => setDark(true)}
+                className={
+                  'flex-1 py-1.5 rounded-lg text-xs font-bold transition ' +
+                  (dark ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500')
+                }
+              >
+                ডার্ক
+              </button>
+            </div>
+            <p className="text-[11px] text-gray-500">
+              পছন্দটি এই ডিভাইসে সংরক্ষিত থাকে এবং পুরো অ্যাপে প্রয়োগ হয়।
+            </p>
+          </div>
+        </div>
+
+        {/* অনুদান আহ্বান */}
+        <div className="rounded-2xl p-3.5 space-y-2 border border-amber-200" style={{ background: '#FFFBEB', color: '#5d4037' }}>
           <p className="font-bold text-sm flex items-center gap-2">
             <Ico name="heart" size={18} tint={0.5} /> অনুদানের হাত বাড়ান
           </p>
@@ -111,81 +165,80 @@ export default function ProfilePanel({
           </button>
         </div>
 
-        <div className="rounded-xl p-3" style={{ background: '#e3f2fd', color: '#0d47a1' }}>
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold flex items-center gap-2">
-              <Ico name="moon" size={18} /> ডার্ক মোড
-            </span>
-            <Switch on={dark} onClick={() => setDark(!dark)} />
-          </div>
-        </div>
-
-        {/* অ্যাপ লক (বায়োমেট্রিক ও পিন) দ্রুত অ্যাক্সেস */}
-        {(() => {
-          const lockCfg = getAppLockConfig()
-          return (
-            <div className="rounded-xl p-3 border border-emerald-200 bg-emerald-50/70 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => go(user ? 'me' : 'login')}
-                className="flex items-center gap-2 text-left min-w-0 flex-1"
-              >
-                <ShieldCheck size={18} className="text-emerald-700 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-900 truncate">
-                    বায়োমেট্রিক ও পিন অ্যাপ লক
-                  </p>
-                  <p className="text-[10px] text-slate-600 truncate">
-                    {lockCfg.enabled
-                      ? lockCfg.biometricEnabled
-                        ? 'বায়োমেট্রিক + পিন সুরক্ষা চালু'
-                        : 'পিন সুরক্ষা চালু আছে'
-                      : 'সেটিংস থেকে চালু করুন'}
-                  </p>
-                </div>
-              </button>
-              {lockCfg.enabled && (
+        {/* নিরাপত্তা */}
+        <div className="space-y-1.5">
+          <GroupTitle>নিরাপত্তা</GroupTitle>
+          {(() => {
+            const lockCfg = getAppLockConfig()
+            return (
+              <div className="rounded-2xl p-3.5 border border-emerald-200 bg-emerald-50/70 flex items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    onClose()
-                    setAppLockState(true)
-                  }}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
+                  onClick={() => go(user ? 'me' : 'login')}
+                  className="flex items-center gap-2 text-left min-w-0 flex-1"
                 >
-                  <Lock size={12} />
-                  <span>লক</span>
+                  <ShieldCheck size={18} className="text-emerald-700 shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block text-xs font-bold text-slate-900 truncate">
+                      বায়োমেট্রিক ও পিন অ্যাপ লক
+                    </span>
+                    <span className="block text-[10px] text-slate-600 truncate">
+                      {lockCfg.enabled
+                        ? lockCfg.biometricEnabled
+                          ? 'বায়োমেট্রিক + পিন সুরক্ষা চালু'
+                          : 'পিন সুরক্ষা চালু আছে'
+                        : 'সেটিংস থেকে চালু করুন'}
+                    </span>
+                  </span>
                 </button>
-              )}
-            </div>
-          )
-        })()}
+                {lockCfg.enabled && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose()
+                      setAppLockState(true)
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
+                  >
+                    <Lock size={12} />
+                    <span>লক</span>
+                  </button>
+                )}
+              </div>
+            )
+          })()}
+        </div>
 
         {/* অ্যাপ ফিচার কন্ট্রোল সেকশন */}
         <AppFeatureControl compact />
 
-        <div>
-          {list.map(([icon, label, fn, badge]) => (
-            <button
-              key={label}
-              onClick={fn}
-              className="w-full flex items-center gap-3 px-2 py-2.5 rounded-lg text-left text-sm hover:bg-black/5"
-            >
-              <span className="w-6 flex justify-center">
-                <Ico name={icon} size={20} />
-              </span>
-              <span className="flex-1">{label}</span>
-              {!!badge && (
-                <span
-                  className="text-xs font-bold rounded-full px-2 py-0.5"
-                  style={{ background: '#ffe082', color: '#5d4037' }}
-                >
-                  {badge}
+        {/* অপশনসমূহ */}
+        <div className="space-y-1.5">
+          <GroupTitle>অপশন</GroupTitle>
+          <div className="bg-white rounded-2xl border border-slate-200/70 p-1.5"
+            style={{ boxShadow: '0 1px 2px rgba(16,24,40,.05)' }}>
+            {list.map(([icon, label, fn, badge]) => (
+              <button
+                key={label}
+                onClick={fn}
+                className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-left text-sm hover:bg-slate-50"
+              >
+                <span className="w-6 flex justify-center">
+                  <Ico name={icon} size={20} />
                 </span>
-              )}
-            </button>
-          ))}
-          {list.length === 0 && <p className="text-xs text-gray-400 text-center py-2">কিছু পাওয়া যায়নি</p>}
+                <span className="flex-1">{label}</span>
+                {!!badge && (
+                  <span
+                    className="text-xs font-bold rounded-full px-2 py-0.5"
+                    style={{ background: '#ffe082', color: '#5d4037' }}
+                  >
+                    {badge}
+                  </span>
+                )}
+              </button>
+            ))}
+            {list.length === 0 && <p className="text-xs text-gray-400 text-center py-2">কিছু পাওয়া যায়নি</p>}
+          </div>
         </div>
       </div>
     </div>

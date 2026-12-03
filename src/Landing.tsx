@@ -3,13 +3,16 @@ import type { LucideIcon } from 'lucide-react'
 import {
   Eye, BadgeCheck, Receipt, TrendingUp, Droplet, PhoneCall, LifeBuoy, UserPlus, Mail,
   Phone, MapPin, Clock, Users, AlertTriangle, Send, FolderKanban, HeartHandshake,
-  ChevronDown, ChevronUp, CalendarDays, ChevronRight,
+  ChevronDown, ChevronUp, CalendarDays, ChevronRight, MessageCircle,
+  Heart, BookOpen, GraduationCap, Stethoscope, Sparkles,
 } from 'lucide-react'
 import { Social } from './Widgets'
 import { fmtDT } from './time'
 import DonateBox from './DonateBox'
 import RequestModal from './PublicForms'
 import ClockCard from './ClockCard'
+import RingCarousel from './RingCarousel'
+import TouchLeaves from './TouchLeaves'
 import UrgentBoard from './UrgentBoard'
 import Committee from './Committee'
 import Transparency from './Transparency'
@@ -27,6 +30,14 @@ import { feat } from './features'
 import HomeReliefMap from './HomeReliefMap'
 import RecentActivityFeed from './RecentActivityFeed'
 import NoticeReactions from './NoticeReactions'
+import { DailyVerse } from './HomeExtras'
+import { ToolsNavHint } from './ToolsPage'
+import { PinnedRow } from './Favs'
+import StoryRings from './r5/stories'
+import HeroSlider from './r5/heroslider'
+import DonationGoal from './r5/goalbar'
+import { StepSection, StepsStyle } from './Steps'
+import { can } from './roles'
 
 const bn = (n: number) => Number(n || 0).toLocaleString('bn-BD')
 const taka = (n: number) => '৳' + Math.round(n || 0).toLocaleString('bn-BD')
@@ -41,7 +52,7 @@ const KINDS: Record<string, string> = { notice: 'সাধারণ নোটি
 const CATS: Record<string, string> = {
   flood: 'বন্যা ও ত্রাণ', winter: 'শীতবস্ত্র', edu: 'শিক্ষা ও এতিম', medical: 'জরুরি চিকিৎসা', other: 'অন্যান্য',
 }
-const SVC = ['#16a34a', '#2563eb', '#d97706', '#7c3aed', '#0891b2', '#e11d48']
+const SVC = ['#AF50FF', '#3EA8F5', '#FFB020', '#C77DFF', '#22B573', '#F4506A']
 const WHY: [LucideIcon, string, string][] = [
   [Eye, 'স্বচ্ছ হিসাব', 'প্রতিটি অনুদান ও খরচ রসিদ-ভাউচারসহ সময় ধরে লেখা থাকে, সদস্যরা পুরো হিসাব দেখতে পান।'],
   [BadgeCheck, 'যাচাইকৃত কাজ', 'মাঠের প্রতিটি কাজ ছবি ও প্রমাণসহ দায়িত্বশীলরা যাচাই করার পরই প্রকাশ পায়।'],
@@ -92,6 +103,41 @@ function Skel({ h = 'h-40' }: { h?: string }) {
   return <div className={'lp-sk rounded-2xl ' + h} />
 }
 
+/* হিরো রিংয়ের ফিচার প্যানেল — রঙিন গ্রেডিয়েন্ট, বড় মোটা টাইপ, সিলুয়েট আইকন */
+const RING_FEATURES: [any, string, string, string][] = [
+  [Heart, 'দান ও সহায়তা', 'অসহায়ের পাশে', 'linear-gradient(155deg,#C77DFF,#AF50FF 60%,#9B30E8)'],
+  [Droplet, 'রক্তদান', 'জরুরি রক্তের ব্যবস্থা', 'linear-gradient(155deg,#f87171,#dc2626 60%,#991b1b)'],
+  [Users, 'সদস্য পরিবার', 'একসাথে এগিয়ে চলা', 'linear-gradient(155deg,#a78bfa,#7c3aed 60%,#5b21b6)'],
+  [FolderKanban, 'প্রকল্প', 'চলমান কার্যক্রম', 'linear-gradient(155deg,#fbbf24,#d97706 60%,#92400e)'],
+  [BookOpen, 'ইসলামিক কর্নার', 'কুরআন, হাদিস, সালাত', 'linear-gradient(155deg,#38bdf8,#0284c7 60%,#075985)'],
+  [GraduationCap, 'শিক্ষা সহায়তা', 'শিক্ষার্থীদের পাশে', 'linear-gradient(155deg,#34d399,#059669 60%,#065f46)'],
+  [Stethoscope, 'চিকিৎসা সহায়তা', 'স্বাস্থ্যসেবায় এগিয়ে', 'linear-gradient(155deg,#f472b6,#db2777 60%,#9d174d)'],
+  [Sparkles, 'স্বেচ্ছাসেবা', 'মানবতার সেবায়', 'linear-gradient(155deg,#facc15,#ca8a04 60%,#854d0e)'],
+]
+
+/* পোলারয়েড মুড-বোর্ড — ছড়ানো ছবির গুচ্ছ, প্রতিটিতে টেপ + ক্যাপশন, ছোঁয়ায় 3D tilt */
+function PolaroidCluster({ photos }: { photos: any[] }) {
+  const pics = photos.slice(0, 5)
+  const rots = [-7, 5, -3, 8, -5]
+  return (
+    <div className="flex flex-wrap justify-center items-start px-2 pt-4 pb-2">
+      {pics.map((g, i) => (
+        <div key={g.id}
+          style={{
+            width: i % 2 ? 148 : 164, marginLeft: i ? -14 : 0, marginTop: i % 2 ? 14 : 0,
+            transform: `rotate(${rots[i % rots.length]}deg)`, zIndex: 5 - i, position: 'relative',
+          }}>
+          <figure className="polaroid tilt3d" style={{ margin: 0 }}>
+            <span className="tape" />
+            <img src={g.media_url} alt={g.title || ''} className="w-full h-28 object-cover rounded-[3px]" loading="lazy" />
+            <figcaption>{g.title || 'কার্যক্রমের স্মৃতি'}</figcaption>
+          </figure>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // খাত অনুযায়ী অনুদানের ডোনাট চার্ট
 function Donut({ rows, total }: { rows: [string, number][]; total: number }) {
   const R = 52, C = 2 * Math.PI * R
@@ -127,14 +173,14 @@ function Head({ tag, title, sub }: { tag: string; title: string; sub?: string })
         style={{ background: '#dcfce7', color: '#166534' }}>
         {tag}
       </span>
-      <h2 className="text-2xl font-bold leading-snug">{title}</h2>
+      <h2 className="text-[27px] font-extrabold tracking-tight text-slate-900 leading-tight">{title}</h2>
       {sub && <p className="text-sm text-gray-500">{sub}</p>}
     </div>
   )
 }
 
 export default function Landing({ supabase, settings, user, onNav, member, children }: any) {
-  const color = settings?.theme_color || '#087a43'
+  const color = settings?.theme_color || '#AF50FF'
   const org = settings?.org_name || 'আমাদের ফাউন্ডেশন'
   const isMem = !!member && member.is_active !== false
 
@@ -292,34 +338,97 @@ export default function Landing({ supabase, settings, user, onNav, member, child
   return (
     <div className="space-y-10">
       <style>{LP_CSS}</style>
+      <StepsStyle />
 
+      {/* ধাপ ১ — হিরো */}
+      <StepSection n={1} title="হিরো" sub="স্বাগতম ও পরিচিতি" color={color}>
       {feat('clock') && (
         <div className="-mt-4">
           <ClockCard settings={settings} onNav={onNav} />
         </div>
       )}
 
-      <section className="-mx-4 sm:mx-0">
+      <section className="relative -mx-3 sm:mx-0">
+        <TouchLeaves />
         <div className="relative">
-          <div className="h-52 w-full overflow-hidden sm:rounded-2xl"
-            style={settings?.cover_url ? undefined : { background: `linear-gradient(135deg, ${color}, #0b3d2e)` }}>
-            {settings?.cover_url && <img src={settings.cover_url} className="w-full h-full object-cover" />}
+          <div className="relative h-60 w-full overflow-hidden sm:rounded-3xl"
+            style={settings?.cover_url ? undefined : {
+              background: `radial-gradient(420px 200px at 85% 0%, rgba(245,158,11,.22), transparent 60%), linear-gradient(140deg, ${color} 10%, #150A26 90%)`,
+              boxShadow: '0 20px 36px -20px rgba(8,60,38,.55)',
+            }}>
+            <div className="hero-slider-fill absolute inset-0">
+              <HeroSlider supabase={supabase} settings={settings} color={color} onNav={onNav} />
+            </div>
+            <span className="absolute top-3.5 right-3.5 rounded-full px-3 py-1.5 text-[11px] font-bold z-10 pointer-events-none"
+              style={{ background: '#f59e0b', color: '#3a2503', boxShadow: '0 10px 20px -8px rgba(245,158,11,.8)' }}>
+              স্বচ্ছ হিসাব
+            </span>
           </div>
-          <div className="absolute left-1/2 -bottom-14 -translate-x-1/2">
-            <div className="w-32 h-32 rounded-full overflow-hidden bg-white flex items-center justify-center"
-              style={{ border: `5px solid ${color}`, boxShadow: '0 0 0 4px #fff, 0 10px 30px rgba(0,0,0,.35)' }}>
+          <div className="absolute left-1/2 -bottom-12 -translate-x-1/2">
+            <div data-plx="0.03" className="w-28 h-28 sm:w-32 sm:h-32 rounded-[26px] bg-white p-1.5 flex items-center justify-center"
+              style={{ boxShadow: '0 18px 34px -14px rgba(6,40,26,.4), 0 0 0 1px rgba(15,34,51,.05)' }}>
               {settings?.logo_url
-                ? <img src={settings.logo_url} className="w-full h-full object-cover" />
-                : <Ico name="heart" size={56} tint={0.4} />}
+                ? <img src={settings.logo_url} className="w-full h-full object-cover rounded-[20px]" />
+                : (
+                  <span className="w-full h-full rounded-[20px] flex items-center justify-center" style={{ background: `${color}12` }}>
+                    <Ico name="heart" size={52} tint={0.4} />
+                  </span>
+                )}
             </div>
           </div>
         </div>
-        <div className="pt-16 text-center px-4">
-          <h2 className="text-3xl font-bold leading-tight" style={{ color }}>{org}</h2>
-          {settings?.slogan && <p className="text-sm text-gray-500 mt-1">{settings.slogan}</p>}
+        <div className="pt-14 text-center px-4">
+          <h2 className="text-[32px] font-extrabold tracking-tight leading-tight" style={{ color }}>{org}</h2>
+          {settings?.slogan && <p className="text-sm mt-1" style={{ color: '#5b7a68' }}>{settings.slogan}</p>}
         </div>
       </section>
+      </StepSection>
 
+      {/* ধাপ ২ — আজকের ঝলক */}
+      <StepSection n={2} title="আজকের ঝলক" sub="আজকের আয়াত, হাদিস ও সর্বশেষ ঘোষণা" color={color}>
+      <StoryRings supabase={supabase} settings={settings} member={member} go={onNav} color={color} />
+
+      {feat('home_daily') && <DailyVerse />}
+
+      {feat('home_notices') && notices.length > 0 && (
+        <section className="space-y-3">
+          <Head tag="ঘোষণা" title="সর্বশেষ নোটিশ" />
+          {notices.map(n => (
+            <div key={n.id}
+              className={'bg-white rounded-xl p-4 shadow-sm flex gap-3 ' + (n.is_urgent ? 'border border-red-400' : '')}>
+              <div className="text-center text-white rounded-xl px-3 py-2 h-fit shrink-0"
+                style={{ background: n.is_urgent ? '#dc2626' : color }}>
+                <p className="font-bold text-lg leading-none">{bn(new Date(n.created_at).getDate())}</p>
+                <p className="text-[10px] mt-0.5">{new Date(n.created_at).toLocaleDateString('bn-BD', { month: 'short' })}</p>
+              </div>
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-xs font-semibold" style={{ color: n.is_urgent ? '#dc2626' : '#9B30E8' }}>
+                  {n.is_urgent ? 'জরুরি · ' : ''}{KINDS[n.kind] || n.kind}
+                </p>
+                <h3 className="font-bold text-sm">
+                  {n.is_urgent && <Ic i={AlertTriangle} s={14} className="text-red-600 mr-1" />}
+                  {n.title}
+                </h3>
+                {n.body && <p className="text-sm text-gray-600 whitespace-pre-line">{n.body}</p>}
+                <p className="text-[11px] text-gray-400"><Ic i={Clock} s={12} /> {fmtDT(n.created_at)}</p>
+                <NoticeReactions supabase={supabase} noticeId={n.id} member={member} accent={color} compact />
+                <a
+                  href={'https://api.whatsapp.com/send?text=' + encodeURIComponent('📢 ' + n.title + (n.body ? '\n' + n.body : '') + '\n— ' + org + '\n' + (typeof window !== 'undefined' ? window.location.origin + window.location.pathname : ''))}
+                  target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-full mt-1"
+                  style={{ background: '#25D3661a', color: '#128C4B' }}
+                >
+                  <MessageCircle size={13} /> WhatsApp-এ শেয়ার
+                </a>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+      </StepSection>
+
+      {/* ধাপ ৩ — সেবা ও টুলস */}
+      <StepSection n={3} title="সেবা ও টুলস" sub="আবেদন, পছন্দের সেবা ও সব টুলস" color={color}>
       {/* ছবির নিচে সরাসরি রক্ত দান, সাহায্য আবেদন ও জরুরি রক্তের তালিকা */}
       {feat('home_actions') && (
         <section className="space-y-4">
@@ -328,22 +437,22 @@ export default function Landing({ supabase, settings, user, onNav, member, child
             title="আমরা পাশে আছি"
             sub="রক্ত বা সাহায্যের আবেদন সরাসরি করুন — রক্তের আবেদন সাথে সাথেই প্রকাশিত হয়।"
           />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
             {actions.map(([Icon, t, d, fn, c]) => (
               <button key={t} onClick={fn}
-                className="bg-white rounded-2xl p-4 shadow-sm text-left space-y-2 active:scale-95 transition border border-gray-100">
-                <span className="w-11 h-11 rounded-xl flex items-center justify-center text-white"
-                  style={{ background: c }}>
+                className="tilt3d mint-card prem-lift p-4 lg:p-5 text-left space-y-2.5">
+                <span className="w-11 h-11 rounded-xl flex items-center justify-center"
+                  style={{ background: `${c}1a`, color: c }}>
                   <Ic i={Icon} s={22} />
                 </span>
-                <p className="font-bold text-sm">{t}</p>
-                <p className="text-[11px] text-gray-500">{d}</p>
+                <p className="font-bold text-sm text-slate-900">{t}</p>
+                <p className="text-[11px] text-slate-500 leading-relaxed">{d}</p>
               </button>
             ))}
           </div>
           {hotline && (
             <a href={'tel:' + hotline}
-              className="flex items-center justify-center gap-2 rounded-xl py-3 font-semibold text-white"
+              className="mint-hotline flex items-center justify-center gap-2 rounded-2xl py-3.5 font-bold text-white text-[15px]"
               style={{ background: '#dc2626' }}>
               <Ic i={Phone} s={16} /> জরুরি হটলাইন: {hotline}
             </a>
@@ -351,16 +460,21 @@ export default function Landing({ supabase, settings, user, onNav, member, child
         </section>
       )}
 
+      <PinnedRow onNav={onNav} />
+
+      {/* সংবাদ, ছুটি, মুদ্রার হার ও দুর্যোগ তথ্য এখন আলাদা টুলস পেজে */}
+      <ToolsNavHint onNav={onNav} />
+
       {/* জরুরি রক্তের আবেদন (Emergency Blood Requests) */}
       {feat('home_blood') && (
-        <section className="bg-white rounded-2xl p-4 sm:p-5 border border-red-200/80 shadow-sm space-y-3.5">
+        <section className="mint-card p-4 sm:p-5 lg:p-6 space-y-3.5" style={{ borderColor: 'rgba(220,38,38,.10)' }}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-bold text-red-600 flex items-center gap-1.5">
                 <Droplet className="w-3.5 h-3.5" />
                 <span>জরুরি রক্তের আবেদন</span>
               </p>
-              <h2 className="text-lg font-extrabold text-slate-900 leading-snug">
+              <h2 className="text-lg lg:text-[22px] font-extrabold tracking-tight text-slate-900 leading-snug">
                 এখন যাদের রক্ত দরকার
               </h2>
             </div>
@@ -454,8 +568,151 @@ export default function Landing({ supabase, settings, user, onNav, member, child
       {isMem && (
         <UrgentBoard supabase={supabase} settings={settings} member={member} aidOnly onNav={onNav} />
       )}
+      </StepSection>
 
-      {/* এর নিচে এক নজরে ফাউন্ডেশন (FoundationSummaryCard + AI বিশ্লেষণ) ও সংগ্রহ অগ্রগতি */}
+      {/* ধাপ ৪ — সদস্যরা */}
+      <StepSection n={4} title="সদস্যরা" sub="আমাদের পরিবার — মুখ, সংখ্যা ও কমিটি" color={color}>
+
+      {!isMem && (
+        <section className="relative text-center space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-12 lg:gap-y-3 lg:items-center lg:text-left lg:space-y-0">
+          {/* hero glow + floating orbs */}
+          <div className="absolute rounded-full pointer-events-none"
+            style={{ width: 300, height: 300, left: '50%', top: -60, transform: 'translateX(-50%)', background: 'radial-gradient(circle, rgba(13,169,92,.28), transparent 65%)', filter: 'blur(18px)' }} />
+          <div className="prem-float absolute rounded-full pointer-events-none"
+            style={{ width: 46, height: 46, right: 6, top: 26, background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,.95), rgba(245,158,11,.55) 48%, rgba(245,158,11,.06) 78%)', boxShadow: '0 14px 24px -8px rgba(180,120,10,.5)', opacity: .9 }} />
+          <div className="prem-float-d absolute rounded-full pointer-events-none"
+            style={{ width: 24, height: 24, left: 10, top: 74, background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,.95), rgba(13,169,92,.5) 50%, rgba(13,169,92,.06) 78%)', boxShadow: '0 10px 18px -6px rgba(8,122,67,.5)', opacity: .85 }} />
+          <span className="relative inline-block rounded-full px-3.5 py-1.5 text-xs font-bold"
+            style={{ background: 'linear-gradient(150deg, #f0fdf4, #bbf7d0)', color: '#166534', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.9), inset 0 -4px 8px rgba(8,122,67,.12), 0 10px 18px -8px rgba(8,122,67,.45)', border: '1px solid rgba(8,122,67,.2)' }}>
+            {families > 0 ? bn(families) + '+ পরিবার আমাদের সহায়তা পেয়েছে' : 'সমাজসেবা • মানবতা • স্বেচ্ছাসেবা'}
+          </span>
+          <h1 className="relative text-[38px] font-extrabold tracking-tight leading-[1.15]" style={{ textShadow: '0 2px 0 rgba(255,255,255,.6), 0 10px 24px rgba(8,90,50,.18)' }}>
+            ছোট একটি দান হয়ে ওঠে{' '}
+            <span className="prem-grad-text" style={{ ['--prem-primary-deep' as any]: color }}>
+              কারও
+            </span>{' '}
+            পুরো আগামীকাল।
+          </h1>
+          <p className="relative text-sm text-gray-600 max-w-md mx-auto lg:mx-0">
+            {org} অসহায়, সুবিধাবঞ্চিত ও বিপদগ্রস্ত মানুষের পাশে দাঁড়ায়। খাদ্য, শিক্ষা, চিকিৎসা, রক্তদান ও দুর্যোগ সহায়তায়, প্রতিটি টাকার হিসাবসহ।
+          </p>
+          <div className="flex flex-wrap justify-center lg:justify-start gap-2.5">
+            <button className="mint-cta prem-lift text-white font-bold rounded-full px-8 py-4 text-[15px]"
+              style={{
+                background: `linear-gradient(150deg, #C77DFF, ${color} 55%, #9B30E8)`,
+              }}
+              onClick={() => setDonate('')}>
+              দান করুন
+            </button>
+            <button className="mint-cta prem-lift prem-glass rounded-full px-8 py-4 font-bold text-gray-800 text-[15px]"
+              onClick={() => onNav('apply')}>
+              সদস্য হোন
+            </button>
+          </div>
+          {faces.length > 0 && (
+            <div className="flex items-center justify-center lg:justify-start gap-3">
+              <div className="flex">
+                {faces.map((p, i) => (
+                  <img key={p.id} src={p.photo_url}
+                    className="w-9 h-9 rounded-full object-cover border-2 border-white"
+                    style={{ marginLeft: i ? -10 : 0 }} />
+                ))}
+              </div>
+              <p className="text-xs text-left text-gray-500">
+                <b className="text-gray-800 text-sm">{bn(pm.length)}+ সদস্য</b>
+                <br />আমাদের সাথে আছেন
+              </p>
+            </div>
+          )}
+          {/* আসল 3D রিং ক্যারোসেল — ছবি নিজে ঘোরে, টেনে ঘোরানো যায় (ডেস্কটপে হিরোর ডান কলামে) */}
+          <div className="relative pt-3 lg:pt-0 lg:col-start-2 lg:row-start-1 lg:row-span-6">
+            <p className="text-center text-[11px] font-bold tracking-wide text-gray-500 mb-1">
+              আমাদের কার্যক্রম — 3D রিং (টেনে ঘোরান)
+            </p>
+            {gallery.length >= 4 ? (
+              <RingCarousel
+                items={gallery.slice(0, 8)}
+                maxCardW={196}
+                ratio={1.28}
+                tilt={-9}
+                renderItem={(g: any) => (
+                  <div className="relative w-full h-full overflow-hidden rounded-[20px] border border-white/40"
+                    style={{ background: '#150A26', boxShadow: 'inset 0 2px 0 rgba(255,255,255,.4), 0 18px 30px -12px rgba(21,10,38,.55)' }}>
+                    <img src={g.media_url} alt={g.title || ''} className="absolute inset-0 w-full h-full object-cover" />
+                    <span className="absolute top-2 left-2 rounded-full px-2 py-0.5 text-[9px] font-bold text-white"
+                      style={{ background: 'rgba(21,10,38,.55)', backdropFilter: 'blur(4px)' }}>
+                      কার্যক্রম
+                    </span>
+                    {g.title && (
+                      <p className="absolute inset-x-0 bottom-0 px-2.5 pb-2 pt-7 text-[11px] font-bold text-white leading-tight"
+                        style={{ background: 'linear-gradient(180deg, transparent, rgba(0,0,0,.72))' }}>
+                        {g.title}
+                      </p>
+                    )}
+                  </div>
+                )}
+              />
+            ) : (
+              <RingCarousel
+                items={RING_FEATURES}
+                maxCardW={196}
+                ratio={1.28}
+                tilt={-9}
+                renderItem={([Icon, title, sub, bg]: any) => (
+                  <div className="relative w-full h-full overflow-hidden rounded-[20px] border border-white/35 text-white flex flex-col justify-end p-4"
+                    style={{ background: bg, boxShadow: 'inset 0 2px 0 rgba(255,255,255,.5), inset 0 -14px 24px rgba(0,0,0,.22), 0 18px 30px -12px rgba(21,10,38,.55)' }}>
+                    <Icon className="absolute -right-5 -bottom-5 w-[118px] h-[118px] -rotate-12" style={{ opacity: 0.22 }} />
+                    <span className="w-11 h-11 rounded-2xl flex items-center justify-center mb-auto"
+                      style={{ background: 'rgba(255,255,255,.22)', boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,.55)' }}>
+                      <Icon className="w-6 h-6" />
+                    </span>
+                    <p className="ring-hero-title text-[23px]">{title}</p>
+                    <p className="text-[11px] opacity-85 mt-0.5">{sub}</p>
+                  </div>
+                )}
+              />
+            )}
+          </div>
+        </section>
+      )}
+
+      <section className="relative overflow-hidden grid grid-cols-2 text-white"
+        style={{
+          borderRadius: 26,
+          background: `radial-gradient(320px 180px at 90% 0%, rgba(245,158,11,.5), transparent 60%), radial-gradient(240px 160px at 0% 110%, rgba(255,255,255,.16), transparent 60%), linear-gradient(140deg, ${color}, #0a6e46 55%, #0b5136)`,
+          boxShadow: `0 24px 44px -20px ${color}cc, 0 10px 22px -12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35)`,
+          border: '1px solid rgba(255,255,255,.25)',
+        }}>
+        {/* floating glossy orbs over the stat panel */}
+        <div className="prem-float absolute rounded-full pointer-events-none"
+          style={{ width: 74, height: 74, right: 14, top: 10, background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), rgba(245,158,11,.5) 45%, rgba(245,158,11,.05) 75%)', opacity: .8, boxShadow: '0 16px 26px -10px rgba(0,0,0,.35)', zIndex: 2 }} />
+        <div className="prem-float-d absolute rounded-full pointer-events-none"
+          style={{ width: 34, height: 34, left: 16, bottom: 12, background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,.9), rgba(110,231,183,.45) 50%, rgba(110,231,183,.05) 78%)', opacity: .75, zIndex: 2 }} />
+        {stats.map(([n, fm, l], i) => (
+          <div key={l} className="py-6 lg:py-7 px-2 text-center"
+            style={{
+              borderRight: i % 2 === 0 ? '1px solid rgba(255,255,255,.16)' : undefined,
+              borderBottom: i < 2 ? '1px solid rgba(255,255,255,.16)' : undefined,
+              background: 'linear-gradient(180deg, rgba(255,255,255,.07), transparent)',
+            }}>
+            <p className="text-[32px] lg:text-4xl font-extrabold tracking-tight" style={{ fontFamily: "'Poppins','Hind Siliguri',sans-serif", textShadow: '0 2px 0 rgba(0,0,0,.2), 0 8px 18px rgba(0,0,0,.4)' }}><CountUp to={n} fmt={fm} /></p>
+            <p className="text-[11px] tracking-wide text-white/75 mt-1">{l}</p>
+          </div>
+        ))}
+      </section>
+
+      {feat('home_committee') && (
+        <div id="people">
+          <Reveal><Committee supabase={supabase} color={color} onNav={onNav} isMem={isMem} /></Reveal>
+        </div>
+      )}
+      </StepSection>
+
+      {/* ধাপ ৫ — দান ও তহবিল */}
+      <StepSection n={5} title="দান ও তহবিল" sub="লক্ষ্য, স্বচ্ছ হিসাব ও চলমান প্রকল্প" color={color}>
+      <DonationGoal supabase={supabase} settings={settings} isAdmin={isMem && can(member, '*')} />
+
+      {/* এক নজরে ফাউন্ডেশন (FoundationSummaryCard + AI বিশ্লেষণ) ও সংগ্রহ অগ্রগতি */}
       {(feat('home_summary') || feat('home_progress')) && (
         <section className="space-y-3">
           {feat('home_summary') && (
@@ -485,72 +742,13 @@ export default function Landing({ supabase, settings, user, onNav, member, child
         </section>
       )}
 
-      {!isMem && (
-        <section className="text-center space-y-3">
-          <span className="inline-block rounded-full px-3 py-1 text-xs font-bold"
-            style={{ background: '#dcfce7', color: '#166534' }}>
-            {families > 0 ? bn(families) + '+ পরিবার আমাদের সহায়তা পেয়েছে' : 'সমাজসেবা • মানবতা • স্বেচ্ছাসেবা'}
-          </span>
-          <h1 className="text-3xl font-extrabold leading-tight">
-            ছোট একটি দান হয়ে ওঠে{' '}
-            <span style={{ color, textDecoration: 'underline', textDecorationColor: '#f59e0b', textUnderlineOffset: 6 }}>
-              কারও
-            </span>{' '}
-            পুরো আগামীকাল।
-          </h1>
-          <p className="text-sm text-gray-600 max-w-md mx-auto">
-            {org} অসহায়, সুবিধাবঞ্চিত ও বিপদগ্রস্ত মানুষের পাশে দাঁড়ায়। খাদ্য, শিক্ষা, চিকিৎসা, রক্তদান ও দুর্যোগ সহায়তায়, প্রতিটি টাকার হিসাবসহ।
-          </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            <button className="text-white font-semibold rounded-full px-6 py-3 shadow-lg"
-              style={{ background: `linear-gradient(135deg, ${color}, #16a34a)` }}
-              onClick={() => setDonate('')}>
-              দান করুন
-            </button>
-            <button className="border rounded-full px-6 py-3 font-semibold bg-white text-gray-800"
-              onClick={() => onNav('apply')}>
-              সদস্য হোন
-            </button>
-          </div>
-          {faces.length > 0 && (
-            <div className="flex items-center justify-center gap-3">
-              <div className="flex">
-                {faces.map((p, i) => (
-                  <img key={p.id} src={p.photo_url}
-                    className="w-9 h-9 rounded-full object-cover border-2 border-white"
-                    style={{ marginLeft: i ? -10 : 0 }} />
-                ))}
-              </div>
-              <p className="text-xs text-left text-gray-500">
-                <b className="text-gray-800 text-sm">{bn(pm.length)}+ সদস্য</b>
-                <br />আমাদের সাথে আছেন
-              </p>
-            </div>
-          )}
-        </section>
-      )}
-
       {isMem && (
-        <button className="w-full text-white font-semibold rounded-2xl py-3.5 flex items-center justify-center gap-2 shadow-lg"
-          style={{ background: `linear-gradient(135deg, ${color}, #16a34a)` }}
+        <button className="mint-cta w-full text-white font-bold rounded-2xl py-4 flex items-center justify-center gap-2"
+          style={{ background: `linear-gradient(150deg, #C77DFF, ${color} 55%, #9B30E8)` }}
           onClick={() => setDonate('')}>
           <Ico name="heart" size={20} tint={0.5} /> দান করুন
         </button>
       )}
-
-      <section className="grid grid-cols-2 rounded-2xl overflow-hidden text-white"
-        style={{ background: `linear-gradient(135deg, ${color}, #15803d)` }}>
-        {stats.map(([n, fm, l], i) => (
-          <div key={l} className="py-5 px-2 text-center"
-            style={{
-              borderRight: i % 2 === 0 ? '1px solid rgba(255,255,255,.2)' : undefined,
-              borderBottom: i < 2 ? '1px solid rgba(255,255,255,.2)' : undefined,
-            }}>
-            <p className="text-2xl font-extrabold"><CountUp to={n} fmt={fm} /></p>
-            <p className="text-xs opacity-85">{l}</p>
-          </div>
-        ))}
-      </section>
 
       {topRows.length > 0 && (
         <Reveal>
@@ -669,12 +867,12 @@ export default function Landing({ supabase, settings, user, onNav, member, child
         <>
           <section id="why" className="space-y-4">
             <Head tag="কেন আমরা" title="যে দান আপনি নিজে যাচাই করতে পারবেন" />
-            <div className="grid grid-cols-2 gap-3">
-              {WHY.map(([Icon, t, d]) => (
-                <div key={t} className="bg-white rounded-2xl p-4 shadow-sm space-y-2">
-                  <span className="w-11 h-11 rounded-xl flex items-center justify-center text-white"
-                    style={{ background: color }}>
-                    <Ic i={Icon} s={22} />
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {WHY.map(([Icon, t, d], i) => (
+                <div key={t} className="card-3d prem-lift bg-white p-4 space-y-2">
+                  <span className="tile-3d w-14 h-14 flex items-center justify-center text-white"
+                    style={{ background: `linear-gradient(150deg, ${SVC[i % SVC.length]}f2, ${SVC[i % SVC.length]} 55%, ${SVC[i % SVC.length]}b0)`, borderRadius: 17 }}>
+                    <Ic i={Icon} s={25} className="relative" />
                   </span>
                   <p className="font-bold text-sm">{t}</p>
                   <p className="text-xs text-gray-500">{d}</p>
@@ -709,14 +907,14 @@ export default function Landing({ supabase, settings, user, onNav, member, child
             sub="প্রতিটি প্রকল্পের অগ্রগতি নিয়মিত হালনাগাদ হয়।" />
           {!ready && <div className="space-y-4"><Skel /><Skel /></div>}
           {ready && projects.length === 0 && <p className="text-center text-sm text-gray-500">এখনও কোনো চলমান প্রকল্প নেই</p>}
-          <div className="grid grid-cols-1 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
             {projects.map(p => {
               const c = sum(don.filter(d => p.fund_id && d.fund_id === p.fund_id))
               const goal = Number(p.goal || 0)
               const pct = goal > 0 ? Math.min(100, Math.round((c / goal) * 100)) : 0
               return (
                 <Reveal key={p.id} className="bg-white rounded-2xl shadow-sm overflow-hidden">
-                  <div className="relative h-40" style={{ background: `linear-gradient(135deg, ${color}, #0b3d2e)` }}>
+                  <div className="relative h-40" style={{ background: `linear-gradient(135deg, ${color}, #150A26)` }}>
                     {p.cover_url && <img src={p.cover_url} className="absolute inset-0 w-full h-full object-cover" />}
                     <span className="absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-semibold"
                       style={{ background: 'rgba(255,255,255,.92)', color: '#166534' }}>
@@ -730,7 +928,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
                     <div className="flex items-center gap-2">
                       <div className="h-3 flex-1 rounded-full bg-gray-200 overflow-hidden">
                         <div className="h-full rounded-full transition-all duration-1000"
-                          style={{ width: Math.max(pct, c > 0 ? 3 : 0) + '%', background: 'linear-gradient(90deg,#f59e0b,#16a34a)' }} />
+                          style={{ width: Math.max(pct, c > 0 ? 3 : 0) + '%', background: 'linear-gradient(90deg,#C77DFF,#AF50FF)' }} />
                       </div>
                       <b className="text-sm w-12 text-right" style={{ color }}>{bn(pct)}%</b>
                     </div>
@@ -753,19 +951,17 @@ export default function Landing({ supabase, settings, user, onNav, member, child
         </section>
       )}
 
-      {feat('home_committee') && (
-        <div id="people">
-          <Reveal><Committee supabase={supabase} color={color} onNav={onNav} isMem={isMem} /></Reveal>
-        </div>
-      )}
+      </StepSection>
 
+      {/* ধাপ ৬ — গ্যালারি ও কার্যক্রম */}
+      <StepSection n={6} title="গ্যালারি ও কার্যক্রম" sub="ছবি, মাঠের কাজ ও আগামী পরিকল্পনা" color={color}>
       {works.length > 0 && (
         <Reveal className="space-y-3">
           <Head tag="মাঠ থেকে" title="যাচাইকৃত কাজের গল্প" sub="প্রতিটি কাজ ছবি ও প্রমাণসহ দায়িত্বশীলরা যাচাই করেছেন।" />
           <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2">
             {works.map(w => (
               <div key={w.id} className="snap-center shrink-0 w-[78%] max-w-[300px] bg-white rounded-2xl shadow-sm overflow-hidden">
-                <div className="relative h-44" style={{ background: `linear-gradient(135deg, ${color}, #0b3d2e)` }}>
+                <div className="relative h-44" style={{ background: `linear-gradient(135deg, ${color}, #150A26)` }}>
                   {w.photo_urls?.[0] ? (
                     <img src={w.photo_urls[0]} className="w-full h-full object-cover" />
                   ) : (
@@ -794,57 +990,18 @@ export default function Landing({ supabase, settings, user, onNav, member, child
 
       {children}
 
-      {!isMem && (
-        <section className="rounded-3xl text-white text-center p-7 space-y-3"
-          style={{ background: 'linear-gradient(135deg,#d97706,#4d7c0f)' }}>
-          <div className="flex justify-center"><Ico name="heart" size={44} tint={0.5} /></div>
-          <h2 className="text-2xl font-extrabold leading-snug">
-            কেউ না কেউ আপনার উদারতার অপেক্ষায় আছে।
-          </h2>
-          <p className="text-sm opacity-90">যত ছোটই হোক, প্রতিটি দান আজ একটা সত্যিকারের গল্প এগিয়ে নেয়।</p>
-          <button className="bg-white rounded-full px-7 py-3 font-bold shadow-lg"
-            style={{ color: '#166534' }} onClick={() => setDonate('')}>
-            এখনই দান করুন
-          </button>
-        </section>
-      )}
-
-      {feat('home_notices') && notices.length > 0 && (
-        <section className="space-y-3">
-          <Head tag="ঘোষণা" title="সর্বশেষ নোটিশ" />
-          {notices.map(n => (
-            <div key={n.id}
-              className={'bg-white rounded-xl p-4 shadow-sm flex gap-3 ' + (n.is_urgent ? 'border border-red-400' : '')}>
-              <div className="text-center text-white rounded-xl px-3 py-2 h-fit shrink-0"
-                style={{ background: n.is_urgent ? '#dc2626' : color }}>
-                <p className="font-bold text-lg leading-none">{bn(new Date(n.created_at).getDate())}</p>
-                <p className="text-[10px] mt-0.5">{new Date(n.created_at).toLocaleDateString('bn-BD', { month: 'short' })}</p>
-              </div>
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-xs font-semibold" style={{ color: n.is_urgent ? '#dc2626' : '#15803d' }}>
-                  {n.is_urgent ? 'জরুরি · ' : ''}{KINDS[n.kind] || n.kind}
-                </p>
-                <h3 className="font-bold text-sm">
-                  {n.is_urgent && <Ic i={AlertTriangle} s={14} className="text-red-600 mr-1" />}
-                  {n.title}
-                </h3>
-                {n.body && <p className="text-sm text-gray-600 whitespace-pre-line">{n.body}</p>}
-                <p className="text-[11px] text-gray-400"><Ic i={Clock} s={12} /> {fmtDT(n.created_at)}</p>
-                <NoticeReactions supabase={supabase} noticeId={n.id} member={member} accent={color} compact />
-              </div>
-            </div>
-          ))}
-        </section>
-      )}
-
       {feat('home_notices') && gallery.length > 0 && (
         <section className="space-y-3">
           <Head tag="গ্যালারি" title="কার্যক্রমের স্মৃতি" />
-          <div className="grid grid-cols-2 gap-2">
-            {gallery.map(g => (
-              <img key={g.id} src={g.media_url} className="w-full h-32 object-cover rounded-xl" />
-            ))}
-          </div>
+          {gallery.length >= 3 ? (
+            <PolaroidCluster photos={gallery} />
+          ) : (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+              {gallery.map(g => (
+                <img key={g.id} src={g.media_url} className="tilt3d w-full h-32 object-cover rounded-xl" />
+              ))}
+            </div>
+          )}
         </section>
       )}
 
@@ -919,6 +1076,24 @@ export default function Landing({ supabase, settings, user, onNav, member, child
           <RecentActivityFeed supabase={supabase} color={color} isMem={isMem} onNav={onNav} />
         </Reveal>
       )}
+      </StepSection>
+
+      {/* ধাপ ৭ — যোগাযোগ ও শেষ আহ্বান */}
+      <StepSection n={7} title="যোগাযোগ ও শেষ আহ্বান" sub="পাশে দাঁড়ান, কথা বলুন" color={color} last>
+      {!isMem && (
+        <section className="rounded-3xl text-white text-center p-7 space-y-3"
+          style={{ background: 'linear-gradient(135deg,#d97706,#4d7c0f)' }}>
+          <div className="flex justify-center"><Ico name="heart" size={44} tint={0.5} /></div>
+          <h2 className="text-[26px] font-extrabold tracking-tight leading-snug">
+            কেউ না কেউ আপনার উদারতার অপেক্ষায় আছে।
+          </h2>
+          <p className="text-sm opacity-90">যত ছোটই হোক, প্রতিটি দান আজ একটা সত্যিকারের গল্প এগিয়ে নেয়।</p>
+          <button className="bg-white rounded-full px-7 py-3 font-bold shadow-lg"
+            style={{ color: '#166534' }} onClick={() => setDonate('')}>
+            এখনই দান করুন
+          </button>
+        </section>
+      )}
 
       {isMem ? (
         <section className="space-y-3">
@@ -949,7 +1124,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
             )}
             <Social settings={settings} />
             <button className="w-full text-white font-semibold rounded-full py-3"
-              style={{ background: `linear-gradient(135deg, ${color}, #16a34a)` }}
+              style={{ background: `linear-gradient(135deg, ${color}, #9B30E8)` }}
               onClick={() => setForm('contact')}>
               <Ic i={Send} s={16} /> বার্তা পাঠান
             </button>
@@ -957,24 +1132,60 @@ export default function Landing({ supabase, settings, user, onNav, member, child
         </section>
       )}
 
-      <footer className="-mx-4 -mb-4 sm:mx-0 sm:rounded-2xl px-5 py-7 space-y-4 text-white"
-        style={{ background: '#0b1d2e' }}>
+      {/* CTA Gallery-style band */}
+      <Reveal>
+        <section className="sheen-host rounded-3xl px-5 py-7 text-white text-center space-y-3"
+          style={{
+            background: `radial-gradient(320px 180px at 88% 0%, rgba(245,158,11,.5), transparent 60%), radial-gradient(240px 160px at 0% 110%, rgba(255,255,255,.14), transparent 60%), linear-gradient(140deg, ${color}, #0a6e46 55%, #0b5136)`,
+            boxShadow: `0 36px 62px -22px ${color}ee, 0 14px 26px -12px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.4), inset 0 -20px 32px rgba(0,0,0,.18)`,
+            border: '1px solid rgba(255,255,255,.3)',
+          }}>
+          <div className="absolute inset-0 pointer-events-none"
+            style={{ background: 'linear-gradient(155deg, rgba(255,255,255,.2), transparent 45%)' }} />
+          <div className="prem-float absolute rounded-full pointer-events-none"
+            style={{ width: 60, height: 60, left: 14, top: 12, background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), rgba(245,158,11,.5) 45%, rgba(245,158,11,.05) 75%)', opacity: .75 }} />
+          <div className="prem-float-d absolute rounded-full pointer-events-none"
+            style={{ width: 30, height: 30, right: 20, bottom: 14, background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,.9), rgba(110,231,183,.45) 50%, rgba(110,231,183,.05) 78%)', opacity: .7 }} />
+          <h2 className="relative text-[22px] font-extrabold leading-snug" style={{ textShadow: '0 2px 0 rgba(0,0,0,.18), 0 8px 18px rgba(0,0,0,.35)' }}>আজই কারও পাশে দাঁড়ান</h2>
+          <p className="relative text-[13px] opacity-90 max-w-sm mx-auto">
+            আপনার ছোট্ট অনুদানই কারও চিকিৎসা, শিক্ষা বা একবেলার খাবার হতে পারে — প্রতিটি টাকার হিসাব সবার জন্য খোলা।
+          </p>
+          <div className="relative flex flex-wrap justify-center gap-2.5 pt-1">
+            <button className="mint-cta prem-lift rounded-full px-7 py-3.5 font-bold text-sm"
+              style={{ background: 'linear-gradient(150deg, #fbbf24, #f59e0b 55%, #d97706)', color: '#3a2503' }}
+              onClick={() => setDonate('')}>
+              এখনই দান করুন
+            </button>
+            {!isMem && (
+              <button className="mint-cta prem-lift rounded-full px-7 py-3.5 font-bold text-sm text-white"
+                style={{ background: 'rgba(255,255,255,.16)', border: '1px solid rgba(255,255,255,.35)', backdropFilter: 'blur(8px)' }}
+                onClick={() => onNav('apply')}>
+                সদস্য হোন
+              </button>
+            )}
+          </div>
+        </section>
+      </Reveal>
+
+      <footer className="-mx-3 -mb-4 sm:mx-0 sm:rounded-3xl px-5 py-7 space-y-4 text-white relative overflow-hidden"
+        style={{ background: 'radial-gradient(340px 180px at 90% 0%, rgba(13,169,92,.35), transparent 60%), linear-gradient(170deg, #0d2438, #081826)', boxShadow: '0 24px 44px -22px rgba(4,20,14,.8)' }}>
         <div className="flex items-center gap-3">
           {settings?.logo_url
             ? <img src={settings.logo_url} className="w-10 h-10 rounded-xl object-cover" />
-            : <span className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: color }}><Ico name="heart" size={20} tint={0.5} /></span>}
+            : <span className="prem-tile w-10 h-10 flex items-center justify-center" style={{ background: `linear-gradient(145deg, ${color}, ${color}b8)`, borderRadius: 13 }}><Ico name="heart" size={20} tint={0.5} /></span>}
           <b className="text-lg">{org}</b>
         </div>
         <p className="text-sm text-gray-400">
           মানবিকতা, স্বচ্ছতা ও দায়িত্ববোধের সঙ্গে সমাজের অসহায় মানুষের পাশে দাঁড়ানো আমাদের অঙ্গীকার।
         </p>
-        <div className="grid grid-cols-2 gap-4 text-sm">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
           <div className="space-y-2">
             <p className="font-bold text-xs tracking-wide">দ্রুত লিংক</p>
             <button className="block text-gray-400" onClick={() => go('campaigns')}>প্রকল্পসমূহ</button>
             <button className="block text-gray-400" onClick={() => onNav('calendar')}>ইভেন্ট ক্যালেন্ডার</button>
             <button className="block text-gray-400" onClick={() => go('people')}>আমাদের মানুষ</button>
             <button className="block text-gray-400" onClick={() => onNav('weather')}>আবহাওয়া</button>
+            <button className="block text-gray-400" onClick={() => onNav('tools')}>টুলস (সংবাদ, ছুটি, রেট)</button>
             <button className="block text-gray-400" onClick={() => onNav('islamic')}>ইসলামিক কর্নার</button>
           </div>
           <div className="space-y-2">
@@ -1001,6 +1212,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
           © {org} — সর্বস্বত্ব সংরক্ষিত
         </p>
       </footer>
+      </StepSection>
 
       {donate !== null && (
         <DonateBox supabase={supabase} settings={settings} member={isMem ? member : null} isMember={isMem}

@@ -41,7 +41,7 @@ export default function NoticeReactions({
   supabase,
   noticeId,
   member,
-  accent = '#087a43',
+  accent = '#AF50FF',
   compact = false,
 }: {
   supabase: any

@@ -2,7 +2,7 @@ import type { Tab } from './menu'
 
 export const NAV_ALLOWED: Tab[] = [
   'home', 'overview', 'ai', 'finance', 'chat', 'calendar', 'projects', 'ledger', 'groups',
-  'volunteers', 'me', 'map', 'works', 'blood', 'islamic', 'notices', 'gallery',
+  'volunteers', 'me', 'map', 'works', 'blood', 'islamic', 'notices', 'gallery', 'tools', 'settings',
 ]
 
 export const NAV_DEFAULT: Tab[] = ['home', 'overview', 'finance', 'chat']
@@ -26,6 +26,8 @@ export const NAV_SHORT: Record<string, string> = {
   islamic: 'ইসলামিক',
   notices: 'নোটিশ',
   gallery: 'গ্যালারি',
+  tools: 'টুলস',
+  settings: 'সেটিংস',
 }
 
 export function navKeys(settings: any): Tab[] {

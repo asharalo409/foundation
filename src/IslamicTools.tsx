@@ -144,7 +144,7 @@ export function Tasbih() {
 
       <button onClick={tap}
         className="w-48 h-48 rounded-full mx-auto flex flex-col items-center justify-center text-white select-none active:scale-95 transition"
-        style={{ background: 'linear-gradient(135deg,#16a34a,#0b3d2e)', boxShadow: '0 10px 30px rgba(0,0,0,.25)' }}>
+        style={{ background: 'linear-gradient(135deg,#AF50FF,#150A26)', boxShadow: '0 10px 30px rgba(0,0,0,.25)' }}>
         <span className="text-6xl font-bold">{bn(count)}</span>
         <span className="text-xs opacity-80">{target > 0 ? '/ ' + bn(target) : 'অসীম'}</span>
       </button>

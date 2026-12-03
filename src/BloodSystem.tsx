@@ -178,8 +178,8 @@ export function BloodRequestCard({
       tabIndex={0}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { playSound('pop'); onSelect(r) } }}
       className={
-        'bg-white rounded-2xl p-4 border transition cursor-pointer active:scale-[.99] space-y-2.5 ' +
-        (managed ? 'border-emerald-300 bg-emerald-50/40' : 'border-red-200 hover:border-red-400 shadow-sm')
+        'mint-card bg-white p-4 transition cursor-pointer active:scale-[.99] space-y-2.5 ' +
+        (managed ? 'bg-emerald-50/40' : '')
       }
     >
       <div className="flex items-start gap-3">
@@ -257,6 +257,21 @@ export function BloodRequestCard({
               ? `${bn(donorCount)} জন দাতা দেখুন`
               : `${r.blood_group} দাতা খুঁজুন`}
           </button>
+          <a
+            href={'https://api.whatsapp.com/send?text=' + encodeURIComponent(
+              '🩸 জরুরি রক্তের আবেদন\nরক্তের গ্রুপ: ' + r.blood_group +
+              (r.hospital ? '\nহাসপাতাল: ' + r.hospital : '') +
+              ([r.upazila, r.district].filter(Boolean).length ? '\nএলাকা: ' + [r.upazila, r.district].filter(Boolean).join(', ') : '') +
+              (r.contact ? '\nযোগাযোগ: ' + r.contact : '') +
+              '\n' + (typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '')
+            )}
+            target="_blank" rel="noopener noreferrer"
+            onClick={() => playSound('tap')}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold rounded-lg px-3 py-2 min-h-[40px] text-white"
+            style={{ background: '#25D366' }}
+          >
+            <MessageCircle className="w-3.5 h-3.5" /> শেয়ার
+          </a>
         </div>
 
         <div className="flex items-center gap-2">

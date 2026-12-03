@@ -3,7 +3,7 @@ import { Avatar } from './UI'
 
 const taka = (n: number) => '৳' + Number(n || 0).toLocaleString('bn-BD')
 const bn = (n: number) => Number(n || 0).toLocaleString('bn-BD')
-const COLORS = ['#16a34a', '#2563eb', '#d97706', '#7c3aed', '#0891b2', '#e11d48', '#4d7c0f']
+const COLORS = ['#7BC47F', '#7FA8C9', '#D9A441', '#C77DFF', '#5FB3A8', '#E08A8A', '#9BA0A4']
 const input = 'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white outline-none focus:border-green-600'
 
 type Cat = { id: string; name: string; amount: number }
@@ -100,7 +100,7 @@ export default function FeePlan({ supabase, plan, people, isAdmin, onSaved }: an
 
   return (
     <div className="space-y-3">
-      <div className="rounded-2xl p-4 text-white" style={{ background: 'linear-gradient(135deg,#15803d,#064e3b)' }}>
+      <div className="rounded-2xl p-4 text-white" style={{ background: 'linear-gradient(135deg,#7C22C4,#150A26)' }}>
         <p className="text-xs opacity-90">মাসিক চাঁদার ক্যাটাগরি</p>
         <p className="text-2xl font-extrabold mt-1">
           {taka(monthly)} <span className="text-sm font-semibold opacity-90">প্রতি মাসে প্রত্যাশিত</span>

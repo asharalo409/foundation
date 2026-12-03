@@ -66,9 +66,9 @@ function Analog({ now }: { now: Date }) {
       })}
       <line x1="100" y1="100" x2={hx} y2={hy} stroke="#fff" strokeWidth="6" strokeLinecap="round" />
       <line x1="100" y1="100" x2={mx} y2={my} stroke="#fff" strokeWidth="4" strokeLinecap="round" />
-      <line x1={tx} y1={ty} x2={sx} y2={sy} stroke="#fbbf24" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="100" cy="100" r="6" fill="#fbbf24" />
-      <circle cx="100" cy="100" r="2.5" fill="#0b3d2e" />
+      <line x1={tx} y1={ty} x2={sx} y2={sy} stroke="#C77DFF" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="100" cy="100" r="6" fill="#C77DFF" />
+      <circle cx="100" cy="100" r="2.5" fill="#150A26" />
     </svg>
   )
 }
@@ -113,7 +113,7 @@ export function Widgets({ color }: { color?: string }) {
 
   return (
     <div className="rounded-2xl p-4 text-white shadow-sm space-y-3"
-      style={{ background: `linear-gradient(135deg, ${color || '#087a43'}, #0b3d2e)` }}>
+      style={{ background: `linear-gradient(135deg, ${color || '#AF50FF'}, #150A26)` }}>
       <div className="flex justify-between items-center gap-2">
         <p className="font-bold text-sm">বর্তমান সময়</p>
         <div className="flex rounded-full p-0.5 text-xs" style={{ background: 'rgba(255,255,255,.18)' }}>

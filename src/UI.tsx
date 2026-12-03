@@ -6,9 +6,13 @@ export function Avatar({ src, name, size = 36 }: { src?: string | null; name?: s
   const ini = (name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('')
   const style: any = { width: size, height: size, fontSize: size * 0.38 }
   return src ? (
-    <img src={src} alt={name || ''} style={style} className="rounded-full object-cover shrink-0" />
+    <img src={src} alt={name || ''} style={{ ...style, boxShadow: '0 6px 14px -6px rgba(15,34,51,.45)', border: '2px solid #fff' }} className="rounded-full object-cover shrink-0" />
   ) : (
-    <span style={{ ...style, background: '#cbd5e1', color: '#334155' }}
+    <span style={{
+      ...style, color: '#fff',
+      background: 'linear-gradient(145deg, #C77DFF, #AF50FF 60%, #9B30E8)',
+      boxShadow: 'inset 0 1px 0 rgba(255,255,255,.4), 0 6px 14px -6px rgba(8,122,67,.55)',
+    }}
       className="rounded-full font-semibold flex items-center justify-center shrink-0">
       {ini}
     </span>
@@ -24,7 +28,10 @@ export function Badge({ tone = 'gray', children }: { tone?: string; children: an
   const c = TONES[tone] || TONES.gray
   return (
     <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap"
-      style={{ color: c, background: c + '22', border: `1px solid ${c}44` }}>
+      style={{
+        color: c, background: `linear-gradient(165deg, ${c}30, ${c}18)`, border: `1px solid ${c}55`,
+        boxShadow: `inset 0 1px 0 rgba(255,255,255,.7), 0 4px 8px -4px ${c}66`,
+      }}>
       {children}
     </span>
   )
@@ -32,7 +39,7 @@ export function Badge({ tone = 'gray', children }: { tone?: string; children: an
 
 export function Table({ children, min = 640 }: { children: any; min?: number }) {
   return (
-    <div className="relative w-full overflow-x-auto rounded-xl border bg-white shadow-sm">
+    <div className="card-3d relative w-full overflow-x-auto bg-white">
       <table className="w-full caption-bottom text-sm" style={{ minWidth: min }}>{children}</table>
     </div>
   )
@@ -44,7 +51,13 @@ export const TR = ({ children, className }: any) => (
   <tr className={cn('border-b transition-colors hover:bg-black/5', className)}>{children}</tr>
 )
 export const TH = ({ children, className }: any) => (
-  <th className={cn('h-11 px-3 text-left align-middle font-medium text-gray-500 whitespace-nowrap', className)}>
+  <th className={cn('h-11 px-3 text-left align-middle font-bold text-[11px] uppercase tracking-wide whitespace-nowrap', className)}
+    style={{
+      background: 'linear-gradient(180deg, rgba(13,169,92,.18), rgba(13,169,92,.06))',
+      color: '#9B30E8',
+      borderBottom: '2px solid rgba(8,122,67,.28)',
+      boxShadow: 'inset 0 1px 0 rgba(255,255,255,.8)',
+    }}>
     {children}
   </th>
 )

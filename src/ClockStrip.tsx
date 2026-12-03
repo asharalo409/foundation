@@ -17,11 +17,11 @@ const GREET = (h: number) =>
   h >= 19 || h < 4 ? 'শুভ রাত্রি' : h < 6 ? 'শুভ ভোর' : h < 12 ? 'শুভ সকাল'
     : h < 15 ? 'শুভ দুপুর' : h < 17 ? 'শুভ বিকাল' : 'শুভ সন্ধ্যা'
 const SKY = (h: number): [string, string] =>
-  h >= 4 && h < 6 ? ['#13335c', '#d98b57']
-    : h >= 6 && h < 16 ? ['#0d63b0', '#59b4e0']
-      : h >= 16 && h < 18 ? ['#1d5a80', '#e0a24a']
-        : h === 18 ? ['#2b1d4e', '#d9704a']
-          : ['#04202f', '#0a5568']
+  h >= 4 && h < 6 ? ['#150A26', '#C77DFF']
+    : h >= 6 && h < 16 ? ['#0D0618', '#AF50FF']
+      : h >= 16 && h < 18 ? ['#120826', '#D09CFF']
+        : h === 18 ? ['#150A26', '#E1BDFF']
+          : ['#07060A', '#7C22C4']
 
 const ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
 
@@ -33,7 +33,7 @@ const arc = (t: number): [number, number] => {
 }
 
 export default function ClockStrip({ settings, onNav }: any) {
-  const accent = settings?.theme_color || '#087a43'
+  const accent = settings?.theme_color || '#AF50FF'
   const [now, setNow] = useState(Date.now())
   const loc = getLoc()
   const { wx } = useWx(loc)
@@ -65,15 +65,21 @@ export default function ClockStrip({ settings, onNav }: any) {
   const desc = cur ? wdesc(cur.code) : null
   const path = 'M14 56 Q150 -14 286 56'
 
-  const glass = { background: 'rgba(255,255,255,.14)', border: '1px solid rgba(255,255,255,.14)' }
+  const glass = {
+    background: 'rgba(255,255,255,.15)',
+    border: '1px solid rgba(255,255,255,.22)',
+    boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3), 0 6px 14px -6px rgba(0,0,0,.28)',
+    backdropFilter: 'blur(6px)',
+  }
   const R = 16, C = 2 * Math.PI * R
 
   return (
     <section className="relative overflow-hidden text-white"
       style={{
-        borderRadius: 32, padding: 16,
+        borderRadius: 28, padding: 18,
         background: `linear-gradient(155deg, ${c1}, ${c2})`,
-        boxShadow: `0 14px 34px ${c1}55`,
+        border: '1px solid rgba(255,255,255,.25)',
+        boxShadow: `0 24px 44px -20px ${c1}cc, 0 10px 22px -12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35)`,
       }}>
       {night && Array.from({ length: 12 }, (_, i) => (
         <i key={i} className="absolute rounded-full bg-white"
@@ -83,11 +89,11 @@ export default function ClockStrip({ settings, onNav }: any) {
           }} />
       ))}
 
-      <div className="relative space-y-3">
+      <div className="relative space-y-3.5">
         {/* উপরের সারি: শুভেচ্ছা ও আবহাওয়া */}
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-sm font-bold">{GREET(h)}</p>
+            <p className="text-[15px] font-bold">{GREET(h)}</p>
             <p className="text-[11px] opacity-80 flex items-center gap-1">
               <MapPin className="w-3 h-3" /> {loc.name}
               <span className="opacity-60">·</span>
@@ -112,7 +118,7 @@ export default function ClockStrip({ settings, onNav }: any) {
         {/* বড় সময় ও সেকেন্ডের রিং */}
         <div className="flex items-end gap-3">
           <p className="tabular-nums leading-none"
-            style={{ fontSize: 58, fontWeight: 600, letterSpacing: -2 }}>
+            style={{ fontSize: 58, fontWeight: 700, letterSpacing: -1.5, fontFamily: "'Poppins','Hind Siliguri',sans-serif", textShadow: '0 2px 0 rgba(0,0,0,.16), 0 8px 20px rgba(0,0,0,.35)' }}>
             {two(h12)}
             <span className="opacity-55 mx-0.5">:</span>
             {two(d.getMinutes())}
@@ -120,7 +126,7 @@ export default function ClockStrip({ settings, onNav }: any) {
           <div className="flex items-center gap-2 pb-1.5">
             <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
               <circle cx="20" cy="20" r={R} fill="none" stroke="rgba(255,255,255,.2)" strokeWidth="3" />
-              <circle cx="20" cy="20" r={R} fill="none" stroke="#fde68a" strokeWidth="3" strokeLinecap="round"
+              <circle cx="20" cy="20" r={R} fill="none" stroke="#E1BDFF" strokeWidth="3" strokeLinecap="round"
                 strokeDasharray={`${(s / 60) * C} ${C}`} transform="rotate(-90 20 20)" />
               <text x="20" y="24" textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff">{bn(s)}</text>
             </svg>
@@ -135,7 +141,7 @@ export default function ClockStrip({ settings, onNav }: any) {
           <svg viewBox="0 0 300 64" className="w-full" style={{ height: 56 }} aria-hidden="true">
             <path d={path} fill="none" stroke="rgba(255,255,255,.22)" strokeWidth="2" strokeDasharray="3 5" strokeLinecap="round" />
             {isDay && (
-              <path d={path} fill="none" stroke="#fde68a" strokeWidth="3" strokeLinecap="round"
+              <path d={path} fill="none" stroke="#E1BDFF" strokeWidth="3" strokeLinecap="round"
                 pathLength={1} strokeDasharray={`${Math.max(0.001, p)} 1`} />
             )}
             <line x1="6" y1="58" x2="294" y2="58" stroke="rgba(255,255,255,.28)" strokeWidth="1.5" />
@@ -171,7 +177,7 @@ export default function ClockStrip({ settings, onNav }: any) {
               return (
                 <div key={k} className="rounded-xl py-1.5 text-center"
                   style={on
-                    ? { background: accent, boxShadow: '0 0 0 1.5px rgba(255,255,255,.55)' }
+                    ? { background: `linear-gradient(160deg, ${accent}, ${accent}c8)`, boxShadow: '0 0 0 1.5px rgba(255,255,255,.5), inset 0 1px 0 rgba(255,255,255,.4), 0 8px 16px -8px rgba(0,0,0,.4)' }
                     : glass}>
                   <p className="text-[10px] font-bold">{PN[k]}</p>
                   <p className="text-[9.5px] tabular-nums opacity-90 leading-tight">

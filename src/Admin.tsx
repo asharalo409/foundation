@@ -21,7 +21,7 @@ const rolesMap = (): Record<string, string> =>
 const input =
   'w-full border border-gray-300 rounded-lg px-3 py-2 bg-white outline-none focus:border-green-600'
 const btn =
-  'bg-green-700 text-white font-semibold rounded-lg px-4 py-2 active:opacity-80 disabled:opacity-50'
+  'btn-3d bg-green-700 text-white font-semibold rounded-lg px-4 py-2 active:opacity-80 disabled:opacity-50'
 
 const bnd = (s: string) => new Date(s).toLocaleDateString('bn-BD')
 const bn = (n: number) => n.toLocaleString('bn-BD')
@@ -162,7 +162,7 @@ function DonationTrendsChart({ supabase }: { supabase: any }) {
   }, [rows, year])
 
   return (
-    <div className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 space-y-3">
+    <div className="card-3d bg-white p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-xs font-bold text-green-700 flex items-center gap-1">
@@ -264,7 +264,7 @@ export default function Admin({ supabase }: { supabase: any }) {
         {secs.map(([k, l]) => (
           <button key={k} onClick={() => setSec(k)}
             className={'flex-1 py-2 px-3 rounded-lg text-sm font-semibold whitespace-nowrap ' +
-              (sec === k ? 'bg-green-700 text-white' : 'bg-white border')}>
+              (sec === k ? 'btn-3d bg-green-700 text-white' : 'bg-white border')}>
             {l}
           </button>
         ))}
@@ -771,7 +771,7 @@ function Features({ supabase }: { supabase: any }) {
   )
 }
 
-const COLORS = ['#16a34a', '#087a43', '#2563eb', '#dc2626', '#9333ea', '#ea580c', '#0d9488', '#be185d', '#334155']
+const COLORS = ['#7BC47F', '#AF50FF', '#7FA8C9', '#E08A8A', '#C77DFF', '#D9A441', '#5FB3A8', '#D98AB5', '#828384']
 
 function SettingsForm({ supabase }: { supabase: any }) {
   const [f, setF] = useState<any>(null)
@@ -841,7 +841,7 @@ function SettingsForm({ supabase }: { supabase: any }) {
   }
 
   return (
-    <div className="bg-white rounded-xl p-4 shadow-sm space-y-4">
+    <div className="card-3d bg-white p-4 space-y-4">
       <div className="space-y-2">
         <p className="text-sm font-bold">লোগো</p>
         {f.logo_url && <img src={f.logo_url} className="w-16 h-16 rounded-full object-cover" />}
@@ -875,7 +875,7 @@ function SettingsForm({ supabase }: { supabase: any }) {
         <div className="flex flex-wrap gap-2 items-center">
           {COLORS.map(c => (
             <button key={c} onClick={() => set('theme_color', c)}
-              className="w-9 h-9 rounded-full border-2"
+              className="swatch-3d w-9 h-9 rounded-full border-2"
               style={{ background: c, borderColor: f.theme_color === c ? '#000' : 'transparent' }} />
           ))}
           <input type="color" value={f.theme_color || '#16a34a'}

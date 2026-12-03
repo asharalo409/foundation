@@ -1,21 +1,197 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-html, body {
+/* ═══════════ PREMIUM DESIGN SYSTEM (Refero-style tokens) ═══════════
+   DOPE DARK preview (user approved the dope.security DESIGN.md from
+   Refero Styles): near-black void canvas #090909, almost-white text,
+   ONE chromatic accent — signal violet #AF50FF, rationed like runway
+   lighting, lavender mist #E1BDFF as its soft pair. The app runs in
+   dark mode by default (App.tsx); the .dark override layer carries
+   the surfaces. The green/emerald Tailwind scales are remapped to the
+   signal-violet ramp below, so every green utility (buttons, pills,
+   active states, links) renders signal violet app-wide. */
+:root {
+  --color-green-50: #F9F0FF;
+  --color-green-100: #F1E0FF;
+  --color-green-200: #E1BDFF;
+  --color-green-300: #D09CFF;
+  --color-green-400: #C77DFF;
+  --color-green-500: #BC63FF;
+  --color-green-600: #AF50FF;
+  --color-green-700: #9B30E8;
+  --color-green-800: #7C22C4;
+  --color-green-900: #150A26;
+  --color-green-950: #0D0618;
+  --color-emerald-50: #F9F0FF;
+  --color-emerald-100: #F1E0FF;
+  --color-emerald-200: #E1BDFF;
+  --color-emerald-300: #D09CFF;
+  --color-emerald-400: #C77DFF;
+  --color-emerald-500: #BC63FF;
+  --color-emerald-600: #AF50FF;
+  --color-emerald-700: #9B30E8;
+  --color-emerald-800: #7C22C4;
+  --color-emerald-900: #150A26;
+  --color-emerald-950: #0D0618;
+  --prem-primary: #AF50FF;
+  --prem-primary-deep: #9B30E8;
+  --prem-primary-bright: #C77DFF;
+  --prem-gold: #E1BDFF;
+  --prem-ink: #0f2233;
+  --prem-shadow-card: 0 1px 2px rgba(15, 34, 51, .05), 0 16px 36px -18px rgba(175, 80, 255, .28);
+  --prem-shadow-lift: 0 2px 4px rgba(15, 34, 51, .06), 0 24px 44px -18px rgba(175, 80, 255, .38);
+  --prem-shadow-pop: 0 18px 40px -12px rgba(15, 34, 51, .35);
+  --prem-ring: 0 0 0 4px rgba(199, 125, 255, .18);
+  --prem-radius: 20px;
+}
+
+html {
   max-width: 100%;
   overflow-x: hidden;
   -webkit-text-size-adjust: 100%;
+  /* এজ-সোয়াইপে ব্রাউজার/অ্যাপের বাইরে চলে যাওয়া কমাতে —
+     শুধু html-এ; body-তে কখনো নয় (নিচের সতর্কতা দেখুন) */
+  overscroll-behavior: none;
+  overscroll-behavior-y: none;
 }
 
 body {
-  font-family: 'Noto Sans Bengali', system-ui, sans-serif;
-  background: #f8fafc;
+  max-width: 100%;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  /* ⚠️ সতর্কতা (যাচাই করা বাগ): body-তে overscroll-behavior-y:none
+     দিলে Chrome/Android WebView-এ পেজের টাচ/হুইল স্ক্রল পুরোপুরি
+     বন্ধ হয়ে যায় — body-তে overflow-x:hidden থাকায় WebView
+     body-কেই রুট স্ক্রলার ধরে, আর overscroll 'none' ভিউপোর্টে
+     propagate হয়ে সব ইনপুট-স্ক্রল আটকে দেয় (scroll event-ই
+     আসে না, অথচ clock/JS চলতে থাকে)। তাই body-তে সবসময় auto। */
+  overscroll-behavior-y: auto;
 }
+
+/* কেন্দ্রীয় স্ক্রল-লক (src/scrollLock.ts): লক শুধু html-এ পড়ে,
+   body-তে কখনো নয় — ওভারলে বন্ধ হলেই/রুট বদলালেই মুক্তি মেলে */
+html.scroll-locked { overflow: hidden; }
+
+/* overflow-x:hidden html+body দুটোতেই থাকলে কিছু Android WebView-এ
+   body আলাদা স্ক্রল-কন্টেইনার হয়ে পেজের স্ক্রল আটকে যায়।
+   overflow-x:clip স্ক্রল-কন্টেইনার বানায় না — সমর্থন থাকলে সেটাই ব্যবহার। */
+@supports (overflow: clip) {
+  html, body { overflow-x: clip; }
+}
+
+/* ── অন-স্ক্রিন কীবোর্ড খোলা থাকলে (App.tsx html-এ kb-open টগল করে):
+   নিচের নেভ বার ও ভাসমান বাটন লুকিয়ে থাকে, আর scrollIntoView
+   কীবোর্ডের উপরে জায়গা রেখে ফিল্ড দেখায় ── */
+html.kb-open .kb-hide { display: none !important; }
+html.kb-open { scroll-padding-bottom: 38vh; }
+
+body {
+  font-family: 'Poppins', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+  /* Premium app-wide background: soft emerald wash + warm light, never flat */
+  background:
+    radial-gradient(1100px 480px at 85% -10%, rgba(245, 158, 11, .10), transparent 60%),
+    radial-gradient(900px 520px at -10% 0%, rgba(199, 125, 255, .14), transparent 55%),
+    linear-gradient(180deg, #F4F1FE 0%, #F0EDFC 48%, #f6f8fb 100%);
+  background-attachment: fixed;
+  color: var(--prem-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, .fx-head {
+  letter-spacing: -0.01em;
+}
+
+/* ── Premium surfaces: every .bg-white card across all feature pages ── */
+.bg-white {
+  border-color: rgba(15, 34, 51, .07);
+}
+main .bg-white, aside .bg-white {
+  box-shadow: var(--prem-shadow-card);
+}
+main .bg-white.rounded-2xl, main .bg-white.rounded-3xl,
+main .bg-white.rounded-xl {
+  transition: box-shadow .25s ease, transform .25s ease;
+}
+
+/* Tables keep their own flat look inside the premium Table wrapper */
+main table .bg-white, main .bg-white table { box-shadow: none; }
+
+/* ── Controls: premium inputs / buttons everywhere ── */
+input, select, textarea {
+  border-radius: 12px;
+  transition: box-shadow .2s ease, border-color .2s ease;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: rgba(199, 125, 255, .55) !important;
+  box-shadow: var(--prem-ring);
+}
+button {
+  transition: transform .16s ease, box-shadow .2s ease, background-color .2s ease, opacity .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+button:active { transform: scale(.97); }
+
+/* Premium lift for explicitly-marked cards / tiles */
+.prem-lift { transition: transform .25s ease, box-shadow .25s ease; }
+.prem-lift:hover { transform: translateY(-3px); box-shadow: var(--prem-shadow-lift); }
+
+/* ── App header: glass premium bar (Navbar Gallery style) ── */
+header.sticky {
+  background: rgba(255, 255, 255, .82) !important;
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  border-bottom: 1px solid rgba(15, 34, 51, .06) !important;
+  box-shadow: 0 10px 30px -18px rgba(15, 34, 51, .35);
+}
+
+/* ── Glossy 3D icon tile (3D Icons style) — use anywhere ── */
+.prem-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .45),
+    inset 0 -8px 14px rgba(0, 0, 0, .14),
+    0 12px 22px -10px rgba(15, 34, 51, .45);
+}
+.prem-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, 0) 46%);
+  pointer-events: none;
+}
+
+/* Glass panel helper */
+.prem-glass {
+  background: rgba(255, 255, 255, .66);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, .65);
+  box-shadow: var(--prem-shadow-card);
+}
+
+/* Gradient headline text */
+.prem-grad-text {
+  background: linear-gradient(92deg, var(--prem-primary-deep), var(--prem-primary-bright) 55%, var(--prem-gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Thin premium scrollbar */
+* { scrollbar-width: thin; scrollbar-color: rgba(175, 80, 255, .35) transparent; }
+*::-webkit-scrollbar { width: 5px; height: 5px; }
+*::-webkit-scrollbar-thumb { background: rgba(175, 80, 255, .35); border-radius: 99px; }
 
 /* Leaflet map container z-index containment */
 .leaflet-container {
   font-family: 'Noto Sans Bengali', system-ui, sans-serif;
   z-index: 1;
+  border-radius: 18px;
 }
 .leaflet-pane,
 .leaflet-top,
@@ -23,23 +199,644 @@ body {
   z-index: 10 !important;
 }
 
-/* ডার্ক মোড */
-.dark body { background: #0b1220; color: #e5e7eb; }
-.dark .bg-white { background-color: #162033 !important; }
-.dark .bg-gray-50, .dark .bg-gray-100 { background-color: #1f2a40 !important; }
-.dark .bg-green-50, .dark .bg-emerald-50 { background-color: #12372a !important; }
-.dark .bg-amber-50 { background-color: #312312 !important; }
-.dark .bg-rose-50 { background-color: #361621 !important; }
-.dark .bg-sky-50 { background-color: #13283d !important; }
+@media (prefers-reduced-motion: reduce) {
+  button, main .bg-white { transition: none !important; }
+}
+
+/* ডার্ক মোড — DOPE VOID SYSTEM (default theme)
+   Canvas #090909; surfaces #101012 / #17171B; hairlines iron
+   rgba(247,249,250,.08); text almost-white #F7F9FA; muted steel
+   #828384 / ash #6B6B6B; accent signal violet #AF50FF only. */
+.dark body {
+  background:
+    radial-gradient(1000px 520px at 85% -10%, rgba(175, 80, 255, .13), transparent 60%),
+    radial-gradient(900px 560px at -10% 0%, rgba(175, 80, 255, .09), transparent 55%),
+    linear-gradient(180deg, #090909 0%, #0B0A0E 55%, #090909 100%);
+  color: #F7F9FA;
+}
+.dark header.sticky {
+  background: rgba(10, 10, 12, .85) !important;
+  border-bottom-color: rgba(247, 249, 250, .08) !important;
+  box-shadow: 0 12px 28px -18px rgba(0, 0, 0, .8);
+}
+.dark .bg-white { background-color: #101012 !important; }
+.dark .bg-gray-50, .dark .bg-gray-100,
+.dark .bg-slate-50, .dark .bg-slate-100 { background-color: #17171B !important; }
+.dark .bg-gray-200, .dark .bg-slate-200 { background-color: #1E1E23 !important; }
+.dark .bg-green-50, .dark .bg-emerald-50,
+.dark .bg-violet-50, .dark .bg-purple-50, .dark .bg-indigo-50 { background-color: #221238 !important; }
+.dark .bg-green-100, .dark .bg-emerald-100 { background-color: #2A1850 !important; }
+.dark .bg-amber-50, .dark .bg-yellow-50 { background-color: #29200F !important; }
+.dark .bg-rose-50, .dark .bg-red-50 { background-color: #2E1219 !important; }
+.dark .bg-sky-50, .dark .bg-blue-50, .dark .bg-cyan-50 { background-color: #12161F !important; }
+.dark .bg-teal-50 { background-color: #0F1D1B !important; }
+.dark .text-gray-900, .dark .text-slate-900 { color: #F7F9FA !important; }
+.dark .text-gray-800, .dark .text-slate-800 { color: #E4E6E9 !important; }
+.dark .text-gray-700, .dark .text-slate-700 { color: #C9CCD1 !important; }
 .dark .text-gray-400, .dark .text-gray-500,
-.dark .text-gray-600, .dark .text-gray-700 { color: #9fb0c8 !important; }
-.dark .text-green-800, .dark .text-emerald-800 { color: #86efac !important; }
+.dark .text-gray-600, .dark .text-slate-400,
+.dark .text-slate-500, .dark .text-slate-600 { color: #9BA0A4 !important; }
+.dark .text-green-800, .dark .text-emerald-800 { color: #E1BDFF !important; }
+.dark .text-green-700, .dark .text-emerald-700 { color: #D09CFF !important; }
 .dark .border, .dark .border-t, .dark .border-b,
-.dark .border-gray-300 { border-color: #2a3855 !important; }
+.dark .border-gray-200, .dark .border-gray-300,
+.dark .border-slate-200, .dark .border-slate-300 { border-color: #26262C !important; }
 .dark input, .dark select, .dark textarea {
-  background-color: #0f172a !important;
-  color: #e5e7eb !important;
-  border-color: #2a3855 !important;
+  background-color: #0C0C0E !important;
+  color: #F7F9FA !important;
+  border-color: #2C2C31 !important;
 }
 .dark .shadow-sm, .dark .shadow-md { box-shadow: none; }
+.dark main .bg-white { box-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 30px -18px rgba(0, 0, 0, .75); }
 
+/* ═══════════════════════════════════════════════════════════════════
+   ROUND 2 — BOLD 3D PREMIUM (unmistakable at first glance)
+   Deep layered shadows, chunky 3D tiles, flip-clock tiles, glass depth,
+   drifting background glows. Overrides the subtler round-1 values.
+   ═══════════════════════════════════════════════════════════════════ */
+:root {
+  --prem-shadow-card: 0 2px 3px rgba(15, 34, 51, .06), 0 10px 18px -8px rgba(15, 34, 51, .14), 0 30px 48px -20px rgba(175, 80, 255, .38);
+  --prem-shadow-lift: 0 4px 6px rgba(15, 34, 51, .07), 0 16px 26px -10px rgba(15, 34, 51, .18), 0 38px 58px -22px rgba(175, 80, 255, .48);
+  --prem-shadow-pop: 0 24px 48px -14px rgba(15, 34, 51, .42);
+  --tile-3d-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .55),
+    inset 0 -10px 16px rgba(0, 0, 0, .18),
+    inset 0 0 0 1px rgba(255, 255, 255, .18),
+    0 3px 5px rgba(15, 34, 51, .18),
+    0 16px 26px -10px rgba(15, 34, 51, .5);
+  --card-3d-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 -1px 0 rgba(175, 80, 255, .06),
+    0 2px 3px rgba(15, 34, 51, .06),
+    0 12px 20px -8px rgba(15, 34, 51, .15),
+    0 32px 52px -22px rgba(175, 80, 255, .42);
+}
+
+/* ── Keyframes: float / sheen sweep / background drift ── */
+@keyframes prem-float {
+  0%, 100% { transform: translateY(0) }
+  50% { transform: translateY(-9px) }
+}
+@keyframes prem-sheen {
+  0% { left: -70% }
+  38% { left: 130% }
+  100% { left: 130% }
+}
+@keyframes prem-drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1) }
+  50% { transform: translate(9vw, 6vh) scale(1.18) }
+}
+@keyframes prem-drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1.1) }
+  50% { transform: translate(-8vw, -5vh) scale(.94) }
+}
+
+.prem-float { animation: prem-float 5s ease-in-out infinite; }
+.prem-float-d { animation: prem-float 6.5s ease-in-out 1.4s infinite; }
+
+/* Light-sheen sweep host — needs position:relative + overflow:hidden on host */
+.sheen-host { position: relative; overflow: hidden; }
+.sheen-host::after {
+  content: '';
+  position: absolute;
+  top: -12%; bottom: -12%;
+  width: 55%;
+  left: -70%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .34), transparent);
+  transform: skewX(-18deg);
+  animation: prem-sheen 5.5s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* ── Chunky 3D tile (stronger successor of .prem-tile) ── */
+.tile-3d {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  color: #fff;
+  box-shadow: var(--tile-3d-shadow);
+  transform: perspective(340px) rotateX(0deg);
+  transition: transform .18s ease, box-shadow .22s ease;
+}
+.tile-3d::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .06) 42%, rgba(0, 0, 0, .10) 100%);
+  pointer-events: none;
+}
+.tile-3d:active {
+  transform: perspective(340px) rotateX(9deg) scale(.94);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .4),
+    inset 0 -6px 12px rgba(0, 0, 0, .2),
+    0 6px 12px -6px rgba(15, 34, 51, .45);
+}
+
+/* ── Raised 3D card — pairs with the element's own bg (bg-white etc.) ── */
+.card-3d {
+  border-radius: 26px !important;
+  border: 1px solid rgba(175, 80, 255, .16) !important;
+  box-shadow: var(--card-3d-shadow) !important;
+}
+
+/* ── Glossy 3D button ── */
+.btn-3d {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .45),
+    inset 0 -8px 14px rgba(0, 0, 0, .16),
+    0 4px 6px rgba(15, 34, 51, .16),
+    0 18px 30px -10px rgba(155, 48, 232, .55) !important;
+  transition: transform .16s ease, box-shadow .2s ease;
+}
+.btn-3d::after {
+  content: '';
+  position: absolute;
+  top: -12%; bottom: -12%;
+  width: 55%;
+  left: -70%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .4), transparent);
+  transform: skewX(-18deg);
+  animation: prem-sheen 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.btn-3d:active {
+  transform: perspective(340px) rotateX(8deg) scale(.96);
+}
+
+/* ── True flip-clock digit tile ── */
+.flip-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, .3);
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, .34) 0%,
+    rgba(255, 255, 255, .12) 47%,
+    rgba(0, 0, 0, .16) 50%,
+    rgba(0, 0, 0, .38) 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .5),
+    inset 0 -12px 20px rgba(0, 0, 0, .28),
+    0 4px 6px rgba(0, 0, 0, .25),
+    0 18px 30px -10px rgba(0, 0, 0, .6);
+}
+.flip-tile::before {
+  /* centre seam */
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: rgba(0, 0, 0, .35);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .18);
+  z-index: 2;
+}
+.flip-tile::after {
+  /* diagonal gloss reflection */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 46%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ── Glass with real depth (clock chips / weather pills) ── */
+.glass-3d {
+  background: linear-gradient(165deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .08)) !important;
+  border: 1px solid rgba(255, 255, 255, .3) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .45),
+    inset 0 -8px 14px rgba(0, 0, 0, .12),
+    0 10px 18px -8px rgba(0, 0, 0, .4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* ── EVERY shared card in main: unmistakably raised ── */
+main .bg-white {
+  border-radius: 22px;
+  border-color: rgba(175, 80, 255, .13);
+  box-shadow: var(--prem-shadow-card), inset 0 1px 0 rgba(255, 255, 255, .95);
+}
+main .bg-white.rounded-2xl, main .bg-white.rounded-3xl,
+main .bg-white.rounded-xl {
+  border-radius: 24px;
+}
+main .bg-white.prem-lift:hover,
+main button.bg-white:hover {
+  box-shadow: var(--prem-shadow-lift), inset 0 1px 0 rgba(255, 255, 255, .95);
+}
+main table .bg-white, main .bg-white table { box-shadow: none; }
+
+/* Table headers: emerald gradient tint everywhere */
+main thead th {
+  background: linear-gradient(180deg, rgba(199, 125, 255, .16), rgba(199, 125, 255, .05)) !important;
+  color: #9B30E8 !important;
+  border-bottom: 2px solid rgba(175, 80, 255, .25);
+}
+
+/* Header: deeper glass + drop shadow */
+header.sticky {
+  background: rgba(255, 255, 255, .78) !important;
+  box-shadow: 0 18px 34px -16px rgba(15, 34, 51, .4), inset 0 -1px 0 rgba(255, 255, 255, .6);
+}
+
+/* Progress bars: glossy depth */
+main .h-3.rounded-full, main .h-2\.5.rounded-full {
+  box-shadow: inset 0 2px 4px rgba(15, 34, 51, .18);
+}
+main .h-3.rounded-full > div, main .h-2\.5.rounded-full > div {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -3px 6px rgba(0, 0, 0, .15), 0 2px 6px rgba(175, 80, 255, .35);
+}
+
+/* ── Dark mode adjustments for round 2 ── */
+.dark main .bg-white {
+  box-shadow: 0 24px 44px -20px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .07);
+  border-color: rgba(255, 255, 255, .08);
+}
+.dark .card-3d {
+  border-color: rgba(255, 255, 255, .1) !important;
+  box-shadow: 0 28px 50px -22px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .08) !important;
+}
+.dark main thead th {
+  background: linear-gradient(180deg, rgba(175, 80, 255, .14), rgba(175, 80, 255, .04)) !important;
+  color: #D09CFF !important;
+  border-bottom-color: rgba(175, 80, 255, .22);
+}
+
+/* Dark: glass panels + Mint labels join the void system */
+.dark .prem-glass {
+  background: rgba(16, 16, 18, .72);
+  border-color: rgba(247, 249, 250, .1);
+}
+.dark .mint-label { color: #828384; }
+.dark .row-3d {
+  background: linear-gradient(170deg, #17171B, #101012);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prem-float, .prem-float-d,
+  .sheen-host::after, .btn-3d::after { animation: none !important; }
+  .tile-3d, .btn-3d { transition: none !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ROUND 3 — INNER-PAGE 3D DEPTH + ROTATING ORBIT SHOWCASE + DESKTOP
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Inner rows / sub-panels: real depth instead of flat borders ── */
+.row-3d {
+  background: linear-gradient(170deg, #ffffff, #F4F1FE);
+  border: 1px solid rgba(175, 80, 255, .14) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 -6px 10px rgba(175, 80, 255, .05),
+    0 8px 16px -8px rgba(15, 34, 51, .22);
+}
+.sub-3d {
+  background: linear-gradient(170deg, rgba(199, 125, 255, .07), rgba(199, 125, 255, .02));
+  border: 1px solid rgba(175, 80, 255, .12);
+  box-shadow:
+    inset 0 2px 6px rgba(15, 34, 51, .07),
+    inset 0 -1px 0 rgba(255, 255, 255, .8);
+}
+main .bg-gray-50, main .bg-slate-50 {
+  box-shadow: inset 0 2px 6px rgba(15, 34, 51, .06), inset 0 -1px 0 rgba(255, 255, 255, .75);
+}
+.dark .row-3d {
+  background: linear-gradient(170deg, #17171B, #101012);
+  border-color: rgba(255, 255, 255, .1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 18px -10px rgba(0, 0, 0, .7);
+}
+.dark main .bg-gray-50, .dark main .bg-slate-50 { box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35); }
+
+/* ── Gradient section-header band (inside cards) ── */
+.sec-head-3d {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  color: #fff;
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, var(--prem-primary-deep), var(--prem-primary) 55%, var(--prem-primary-bright));
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .45),
+    inset 0 -8px 14px rgba(0, 0, 0, .18),
+    0 12px 22px -10px rgba(155, 48, 232, .55);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+}
+
+/* ── Colour swatches / toggles: chunky depth ── */
+.swatch-3d {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .55),
+    inset 0 -6px 10px rgba(0, 0, 0, .22),
+    0 8px 14px -6px rgba(15, 34, 51, .5) !important;
+}
+.switch-3d {
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, .28),
+    inset 0 -1px 0 rgba(255, 255, 255, .35),
+    0 4px 8px -3px rgba(15, 34, 51, .4);
+}
+.switch-3d > span {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .9),
+    0 3px 6px rgba(0, 0, 0, .35) !important;
+}
+
+/* ── Islamic prayer action buttons (অ্যালার্ম / ক্যালেন্ডার) ── */
+.isl-action-btn {
+  background: linear-gradient(180deg, rgba(199, 125, 255, .10), rgba(199, 125, 255, .03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -8px 14px rgba(175, 80, 255, .06);
+  transition: transform .16s ease, background .2s ease;
+}
+.isl-action-btn:active { transform: scale(.97); }
+
+/* ═══ ROTATING 3D ORBIT SHOWCASE (Animos-style) ═══ */
+.orbit-stage {
+  --orbit-r: 112px;
+  --orbit-w: 102px;
+  --orbit-h: 130px;
+  position: relative;
+  height: calc(var(--orbit-h) + 72px);
+  perspective: 1050px;
+  perspective-origin: 50% 42%;
+}
+.orbit-floor {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 82%;
+  height: 36px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, rgba(21, 10, 38, .38), transparent 65%);
+  filter: blur(5px);
+  pointer-events: none;
+}
+.orbit-ring {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: orbit-spin 38s linear infinite;
+}
+.orbit-stage:hover .orbit-ring,
+.orbit-stage:active .orbit-ring { animation-play-state: paused; }
+@keyframes orbit-spin {
+  from { transform: rotateX(-18deg) rotateY(0deg); }
+  to { transform: rotateX(-18deg) rotateY(360deg); }
+}
+.orbit-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--orbit-w);
+  height: var(--orbit-h);
+  margin: calc(var(--orbit-h) / -2) 0 0 calc(var(--orbit-w) / -2);
+  transform: rotateY(var(--a)) translateZ(var(--orbit-r));
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .35);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .5),
+    inset 0 -12px 20px rgba(0, 0, 0, .16),
+    0 18px 30px -12px rgba(21, 10, 38, .55);
+}
+.orbit-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, 0) 46%);
+  pointer-events: none;
+}
+.orbit-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: none;
+}
+/* ── Every shared inner-page card gets the full card-3d depth ── */
+main .bg-white {
+  box-shadow: var(--card-3d-shadow);
+}
+main table .bg-white, main .bg-white table { box-shadow: none; }
+
+/* compact variant (dashboard) */
+.orbit-compact {
+  --orbit-r: 96px;
+  --orbit-w: 88px;
+  --orbit-h: 112px;
+}
+/* desktop: the showcase scales up */
+@media (min-width: 1024px) {
+  .orbit-stage { --orbit-r: 188px; --orbit-w: 150px; --orbit-h: 188px; }
+  .orbit-compact { --orbit-r: 150px; --orbit-w: 122px; --orbit-h: 152px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-ring { animation: none !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ROUND 4 — MINT-CLEAN (Figma "Mint" Admin Kit layout language)
+   Calm white surfaces, hairline borders, very soft shadows, big bold
+   dark Poppins numbers, small grey labels, thin tinted icon chips.
+   Brand stays the app's own green — structure only, no violet.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Mint card: clean white surface for the landing's marked blocks ── */
+.mint-card {
+  background: #fff;
+  border: 1px solid rgba(15, 34, 51, .06);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 30px -14px rgba(16, 24, 40, .10);
+}
+main .mint-card {
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 30px -14px rgba(16, 24, 40, .10);
+}
+.mint-card.prem-lift:hover {
+  box-shadow: 0 2px 4px rgba(16, 24, 40, .05), 0 18px 38px -16px rgba(16, 24, 40, .16);
+}
+.dark main .mint-card, .dark .mint-card {
+  background: #101012;
+  border-color: rgba(255, 255, 255, .08);
+  box-shadow: 0 14px 30px -16px rgba(0, 0, 0, .7);
+}
+
+/* ── Mint typography helpers ── */
+.mint-num {
+  font-family: 'Poppins', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+.mint-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8494a7;
+  letter-spacing: .01em;
+}
+
+/* ── Clean primary CTA (no sheen, no heavy 3D) ── */
+.mint-cta {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .28),
+    0 12px 24px -12px rgba(21, 10, 38, .55);
+  transition: transform .16s ease, box-shadow .2s ease, filter .2s ease;
+}
+.mint-cta:hover { filter: brightness(1.04); }
+
+/* ── Emergency hotline bar: stays red, Mint-clean ── */
+.mint-hotline {
+  box-shadow: 0 12px 24px -12px rgba(220, 38, 38, .55), inset 0 1px 0 rgba(255, 255, 255, .25);
+  letter-spacing: .01em;
+}
+
+/* ── Desktop (lg) shell: calm light-grey canvas like Mint ── */
+@media (min-width: 1024px) {
+  main.desk-main { background: #F6F6FB; }
+  html.dark main.desk-main { background: #090909; }
+  header.sticky {
+    box-shadow: 0 1px 0 rgba(15, 34, 51, .05), 0 10px 24px -18px rgba(15, 34, 51, .25);
+  }
+}
+
+/* ── Desktop dashboard: Mint-clean overrides inside .mint-desk ── */
+@media (min-width: 1024px) {
+  .mint-desk .card-3d {
+    border-radius: 18px !important;
+    border-color: rgba(15, 34, 51, .06) !important;
+    box-shadow:
+      0 1px 2px rgba(16, 24, 40, .05),
+      0 12px 32px -16px rgba(16, 24, 40, .12) !important;
+  }
+  .mint-desk .tile-3d {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .35),
+      inset 0 -5px 9px rgba(0, 0, 0, .12),
+      0 6px 14px -6px rgba(15, 34, 51, .35);
+  }
+  .mint-desk .tile-3d:active { transform: scale(.96); }
+  /* KPI cards: pure white on desktop, like Mint's stat cards */
+  .mint-desk .kpi-card { background: #fff !important; }
+  html.dark .mint-desk .kpi-card { background: #101012 !important; }
+}
+
+/* ── ROUND 5 — Mint dashboard on MOBILE too (user judges on his phone) ──
+   KPI cards are white on every screen; dashboard cards calm down to
+   Mint's whisper shadow on small screens; numbers stay big & bold. */
+.mint-desk .kpi-card { background: #fff; }
+html.dark .mint-desk .kpi-card { background: #101012; }
+
+@media (max-width: 1023.5px) {
+  .mint-desk .card-3d {
+    border-radius: 20px !important;
+    border: 1px solid rgba(15, 34, 51, .06) !important;
+    box-shadow:
+      0 1px 2px rgba(16, 24, 40, .05),
+      0 10px 30px -14px rgba(16, 24, 40, .10) !important;
+  }
+  html.dark .mint-desk .card-3d {
+    border-color: rgba(255, 255, 255, .08) !important;
+    box-shadow: 0 14px 30px -16px rgba(0, 0, 0, .7) !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ROUND 6 — 3D MOTION (reel-inspired: tilt cards, parallax depth,
+   true 3D ring carousel, polaroid mood-board, touch-reactive hero)
+   JS engine: src/motion3d.ts + src/RingCarousel.tsx — transform/opacity
+   only, everything below is disabled under prefers-reduced-motion.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── 3D tilt card: JS rotates; ::after is the moving light glare ── */
+.tilt3d {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.tilt3d::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 255, 255, .22), transparent 46%);
+  opacity: var(--gl, 0);
+  transition: opacity .3s ease;
+  pointer-events: none;
+  z-index: 4;
+}
+/* ছাড়লে spring-এ ফেরা */
+.tilt-back { transition: transform .55s cubic-bezier(.2, 1.45, .32, 1) !important; }
+
+/* চাপে গভীরতা: ছায়া সরে + হালকা ভেতরে ঢোকা (tilt-ছাড়া কার্ডে) */
+.prem-lift:active { transform: translateY(1px) scale(.985); }
+
+/* ── Orbit showcase: মঞ্চের মৃদু ভাসমান দোল ── */
+.orbit-stage { animation: orbit-bob 7.5s ease-in-out infinite; }
+@keyframes orbit-bob {
+  0%, 100% { transform: translateY(0) }
+  50% { transform: translateY(-6px) }
+}
+
+/* ── True 3D ring carousel inner (JS scale/opacity চালায়) ── */
+.ring3d-inner { will-change: transform, opacity; }
+
+/* ── Polaroid mood-board (ছড়ানো ছবির গুচ্ছ) ── */
+.polaroid {
+  background: #fff;
+  padding: 8px 8px 9px;
+  border-radius: 6px;
+  box-shadow:
+    0 18px 30px -14px rgba(21, 10, 38, .45),
+    0 4px 10px rgba(21, 10, 38, .16);
+  position: relative;
+}
+.dark .polaroid { background: #17171B; }
+.polaroid .tape {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 62px;
+  height: 19px;
+  transform: translateX(-50%) rotate(-4deg);
+  background: rgba(245, 197, 66, .45);
+  border-left: 1px dashed rgba(0, 0, 0, .10);
+  border-right: 1px dashed rgba(0, 0, 0, .10);
+  z-index: 5;
+  pointer-events: none;
+}
+.polaroid figcaption {
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', cursive;
+  font-size: 11px;
+  font-weight: 600;
+  color: #5b6470;
+  text-align: center;
+  padding-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dark .polaroid figcaption { color: #9BA0A4; }
+
+/* ── Hero ring feature panel: বড় মোটা টাইপোগ্রাফির মুহূর্ত ── */
+.ring-hero-title {
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, .35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-stage { animation: none !important; }
+  .tilt3d::after { display: none; }
+  .tilt-back { transition: none !important; }
+}
