@@ -2,16 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
   Eye, BadgeCheck, Receipt, TrendingUp, Droplet, PhoneCall, LifeBuoy, UserPlus, Mail,
-  Phone, MapPin, Clock, Users, AlertTriangle, Send, FolderKanban, HeartHandshake,
+  Phone, MapPin, Clock, Users, AlertTriangle, Send, HeartHandshake,
   ChevronDown, ChevronUp, CalendarDays, ChevronRight, MessageCircle,
-  Heart, BookOpen, GraduationCap, Stethoscope, Sparkles,
 } from 'lucide-react'
 import { Social } from './Widgets'
 import { fmtDT } from './time'
 import DonateBox from './DonateBox'
 import RequestModal from './PublicForms'
 import ClockCard from './ClockCard'
-import RingCarousel from './RingCarousel'
 import TouchLeaves from './TouchLeaves'
 import UrgentBoard from './UrgentBoard'
 import Committee from './Committee'
@@ -67,24 +65,6 @@ const WHY: [LucideIcon, string, string][] = [
 const reduced = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-// সংখ্যা ০ থেকে বাড়তে বাড়তে আসল মানে পৌঁছায়
-function CountUp({ to, fmt }: { to: number; fmt: (n: number) => string }) {
-  const [v, setV] = useState(0)
-  useEffect(() => {
-    if (reduced() || !to) { setV(to); return }
-    let raf = 0
-    const t0 = performance.now()
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - t0) / 1100)
-      setV(to * (1 - Math.pow(1 - p, 3)))
-      if (p < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [to])
-  return <>{fmt(Math.round(v))}</>
-}
-
 // স্ক্রল করলে নিচ থেকে হালকা ভেসে ওঠে
 function Reveal({ children, className = '' }: { children: any; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -103,18 +83,6 @@ function Reveal({ children, className = '' }: { children: any; className?: strin
 function Skel({ h = 'h-40' }: { h?: string }) {
   return <div className={'lp-sk rounded-2xl ' + h} />
 }
-
-/* হিরো রিংয়ের ফিচার প্যানেল — রঙিন গ্রেডিয়েন্ট, বড় মোটা টাইপ, সিলুয়েট আইকন */
-const RING_FEATURES: [any, string, string, string][] = [
-  [Heart, 'দান ও সহায়তা', 'অসহায়ের পাশে', 'linear-gradient(155deg,#C77DFF,#AF50FF 60%,#9B30E8)'],
-  [Droplet, 'রক্তদান', 'জরুরি রক্তের ব্যবস্থা', 'linear-gradient(155deg,#f87171,#dc2626 60%,#991b1b)'],
-  [Users, 'সদস্য পরিবার', 'একসাথে এগিয়ে চলা', 'linear-gradient(155deg,#a78bfa,#7c3aed 60%,#5b21b6)'],
-  [FolderKanban, 'প্রকল্প', 'চলমান কার্যক্রম', 'linear-gradient(155deg,#fbbf24,#d97706 60%,#92400e)'],
-  [BookOpen, 'ইসলামিক কর্নার', 'কুরআন, হাদিস, সালাত', 'linear-gradient(155deg,#38bdf8,#0284c7 60%,#075985)'],
-  [GraduationCap, 'শিক্ষা সহায়তা', 'শিক্ষার্থীদের পাশে', 'linear-gradient(155deg,#34d399,#059669 60%,#065f46)'],
-  [Stethoscope, 'চিকিৎসা সহায়তা', 'স্বাস্থ্যসেবায় এগিয়ে', 'linear-gradient(155deg,#f472b6,#db2777 60%,#9d174d)'],
-  [Sparkles, 'স্বেচ্ছাসেবা', 'মানবতার সেবায়', 'linear-gradient(155deg,#facc15,#ca8a04 60%,#854d0e)'],
-]
 
 /* পোলারয়েড মুড-বোর্ড — ছড়ানো ছবির গুচ্ছ, প্রতিটিতে টেপ + ক্যাপশন, ছোঁয়ায় 3D tilt */
 function PolaroidCluster({ photos }: { photos: any[] }) {
@@ -297,13 +265,6 @@ export default function Landing({ supabase, settings, user, onNav, member, child
   const total = sum(don)
   const faces = pm.filter(p => p.photo_url).slice(0, 3)
   const hotline = settings?.hotline
-
-  const stats: [number, (n: number) => string, string][] = [
-    [pm.length, n => bn(n) + '+', 'সক্রিয় সদস্য'],
-    [total, compact, 'মোট অনুদান'],
-    [acts.length, n => bn(n) + '+', 'সম্পন্ন কার্যক্রম'],
-    [families, n => bn(n) + '+', 'সহায়তাপ্রাপ্ত পরিবার'],
-  ]
 
   // খাত অনুযায়ী অনুদান (সর্বোচ্চ ৫টি, বাকি "অন্যান্য")
   const byFund: Record<string, number> = {}
@@ -567,7 +528,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
       <StepSection n={4} title="সদস্যরা" sub="আমাদের পরিবার — মুখ, সংখ্যা ও কমিটি" color={color} hideHead>
 
       {!isMem && (
-        <section className="relative text-center space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-12 lg:gap-y-3 lg:items-center lg:text-left lg:space-y-0">
+        <section className="relative text-center space-y-3 max-w-2xl mx-auto">
           {/* hero glow + floating orbs */}
           <div className="absolute rounded-full pointer-events-none"
             style={{ width: 300, height: 300, left: '50%', top: -60, transform: 'translateX(-50%)', background: 'radial-gradient(circle, rgba(13,169,92,.28), transparent 65%)', filter: 'blur(18px)' }} />
@@ -586,10 +547,10 @@ export default function Landing({ supabase, settings, user, onNav, member, child
             </span>{' '}
             পুরো আগামীকাল।
           </h1>
-          <p className="relative text-sm text-gray-600 max-w-md mx-auto lg:mx-0">
+          <p className="relative text-sm text-gray-600 max-w-md mx-auto">
             {org} বিপদে পড়া মানুষের পাশে দাঁড়ায়। খাদ্য, শিক্ষা, চিকিৎসা, রক্তদান ও দুর্যোগ সহায়তা — প্রতিটি টাকার হিসাব সবার সামনে খোলা।
           </p>
-          <div className="flex flex-wrap justify-center lg:justify-start gap-2.5">
+          <div className="flex flex-wrap justify-center gap-2.5">
             <button className="mint-cta prem-lift text-white font-bold rounded-full px-8 py-4 text-[15px]"
               style={{
                 background: `linear-gradient(150deg, #C77DFF, ${color} 55%, #9B30E8)`,
@@ -603,7 +564,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
             </button>
           </div>
           {faces.length > 0 && (
-            <div className="flex items-center justify-center lg:justify-start gap-3">
+            <div className="flex items-center justify-center gap-3">
               <div className="flex">
                 {faces.map((p, i) => (
                   <img key={p.id} src={p.photo_url}
@@ -617,82 +578,9 @@ export default function Landing({ supabase, settings, user, onNav, member, child
               </p>
             </div>
           )}
-          {/* আসল 3D রিং ক্যারোসেল — ছবি নিজে ঘোরে, টেনে ঘোরানো যায় (ডেস্কটপে হিরোর ডান কলামে) */}
-          <div className="relative pt-3 lg:pt-0 lg:col-start-2 lg:row-start-1 lg:row-span-6">
-            <p className="text-center text-[11px] font-bold tracking-wide text-gray-500 mb-1">
-              আমাদের কার্যক্রম (টেনে ঘোরান)
-            </p>
-            {gallery.length >= 4 ? (
-              <RingCarousel
-                items={gallery.slice(0, 8)}
-                maxCardW={196}
-                ratio={1.28}
-                tilt={-9}
-                renderItem={(g: any) => (
-                  <div className="relative w-full h-full overflow-hidden rounded-[20px] border border-white/40"
-                    style={{ background: '#150A26', boxShadow: 'inset 0 2px 0 rgba(255,255,255,.4), 0 18px 30px -12px rgba(21,10,38,.55)' }}>
-                    <img src={g.media_url} alt={g.title || ''} className="absolute inset-0 w-full h-full object-cover" />
-                    <span className="absolute top-2 left-2 rounded-full px-2 py-0.5 text-[9px] font-bold text-white"
-                      style={{ background: 'rgba(21,10,38,.55)', backdropFilter: 'blur(4px)' }}>
-                      কার্যক্রম
-                    </span>
-                    {g.title && (
-                      <p className="absolute inset-x-0 bottom-0 px-2.5 pb-2 pt-7 text-[11px] font-bold text-white leading-tight"
-                        style={{ background: 'linear-gradient(180deg, transparent, rgba(0,0,0,.72))' }}>
-                        {g.title}
-                      </p>
-                    )}
-                  </div>
-                )}
-              />
-            ) : (
-              <RingCarousel
-                items={RING_FEATURES}
-                maxCardW={196}
-                ratio={1.28}
-                tilt={-9}
-                renderItem={([Icon, title, sub, bg]: any) => (
-                  <div className="relative w-full h-full overflow-hidden rounded-[20px] border border-white/35 text-white flex flex-col justify-end p-4"
-                    style={{ background: bg, boxShadow: 'inset 0 2px 0 rgba(255,255,255,.5), inset 0 -14px 24px rgba(0,0,0,.22), 0 18px 30px -12px rgba(21,10,38,.55)' }}>
-                    <Icon className="absolute -right-5 -bottom-5 w-[118px] h-[118px] -rotate-12" style={{ opacity: 0.22 }} />
-                    <span className="w-11 h-11 rounded-2xl flex items-center justify-center mb-auto"
-                      style={{ background: 'rgba(255,255,255,.22)', boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,.55)' }}>
-                      <Icon className="w-6 h-6" />
-                    </span>
-                    <p className="ring-hero-title text-[23px]">{title}</p>
-                    <p className="text-[11px] opacity-85 mt-0.5">{sub}</p>
-                  </div>
-                )}
-              />
-            )}
-          </div>
         </section>
       )}
 
-      <section className="relative overflow-hidden grid grid-cols-2 text-white"
-        style={{
-          borderRadius: 26,
-          background: `radial-gradient(320px 180px at 90% 0%, rgba(245,158,11,.5), transparent 60%), radial-gradient(240px 160px at 0% 110%, rgba(255,255,255,.16), transparent 60%), linear-gradient(140deg, ${color}, #0a6e46 55%, #0b5136)`,
-          boxShadow: `0 24px 44px -20px ${color}cc, 0 10px 22px -12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35)`,
-          border: '1px solid rgba(255,255,255,.25)',
-        }}>
-        {/* floating glossy orbs over the stat panel */}
-        <div className="prem-float absolute rounded-full pointer-events-none"
-          style={{ width: 74, height: 74, right: 14, top: 10, background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), rgba(245,158,11,.5) 45%, rgba(245,158,11,.05) 75%)', opacity: .8, boxShadow: '0 16px 26px -10px rgba(0,0,0,.35)', zIndex: 2 }} />
-        <div className="prem-float-d absolute rounded-full pointer-events-none"
-          style={{ width: 34, height: 34, left: 16, bottom: 12, background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,.9), rgba(110,231,183,.45) 50%, rgba(110,231,183,.05) 78%)', opacity: .75, zIndex: 2 }} />
-        {stats.map(([n, fm, l], i) => (
-          <div key={l} className="py-6 lg:py-7 px-2 text-center"
-            style={{
-              borderRight: i % 2 === 0 ? '1px solid rgba(255,255,255,.16)' : undefined,
-              borderBottom: i < 2 ? '1px solid rgba(255,255,255,.16)' : undefined,
-              background: 'linear-gradient(180deg, rgba(255,255,255,.07), transparent)',
-            }}>
-            <p className="text-[32px] lg:text-4xl font-extrabold tracking-tight" style={{ fontFamily: "'Poppins','Hind Siliguri',sans-serif", textShadow: '0 2px 0 rgba(0,0,0,.2), 0 8px 18px rgba(0,0,0,.4)' }}><CountUp to={n} fmt={fm} /></p>
-            <p className="text-[11px] tracking-wide text-white/75 mt-1">{l}</p>
-          </div>
-        ))}
-      </section>
 
       {feat('home_committee') && (
         <div id="people">
