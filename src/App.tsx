@@ -406,9 +406,10 @@ export default function App() {
   useEffect(() => {
     loadSettings()
     supabase.auth.getSession().then(({ data }: any) => setUser(data.session?.user ?? null))
-    const { data: sub } = supabase.auth.onAuthStateChange((_e: any, s: any) =>
-      setUser(s?.user ?? null)
-    )
+    const { data: sub } = supabase.auth.onAuthStateChange((_e: any, s: any) => {
+      // TOKEN_REFRESHED-এ নতুন user object এলে member আবার fetch হতো — id এক হলে বদল নয়
+      setUser((prev: any) => (prev?.id === s?.user?.id ? prev : (s?.user ?? null)))
+    })
     return () => sub.subscription.unsubscribe()
   }, [])
 
@@ -420,7 +421,7 @@ export default function App() {
     if (!user) { setMember(null); return }
     supabase.from('members').select('*').eq('auth_user_id', user.id).maybeSingle()
       .then(({ data }: any) => setMember(data))
-  }, [user])
+  }, [user?.id])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
@@ -729,10 +730,10 @@ export default function App() {
         ) : (
           <>
             {settings?.logo_url ? (
-              <img src={settings.logo_url} className="w-10 h-10 rounded-xl object-cover shrink-0" style={{ boxShadow: '0 12px 20px -6px rgba(10,30,22,.5), inset 0 1px 0 rgba(255,255,255,.4)', border: '1.5px solid rgba(255,255,255,.7)' }} />
+              <img src={settings.logo_url} className="w-10 h-10 rounded-xl object-cover shrink-0" style={{ border: '1px solid rgba(16,24,40,.08)' }} />
             ) : (
               <div className="tile-3d w-10 h-10 flex items-center justify-center text-white shrink-0"
-                style={{ background: `linear-gradient(150deg, ${color}f2, ${color} 55%, ${color}b0)`, borderRadius: 13 }}>
+                style={{ background: color, borderRadius: 12 }}>
                 <Ico name="heart" size={20} tint={0.5} />
               </div>
             )}

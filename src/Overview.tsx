@@ -53,16 +53,13 @@ function Ava({ src, name, size = 36 }: { src?: string; name?: string; size?: num
 
 function BigCard({ bg, icon, value, label, vals }: any) {
   return (
-    <div className="relative overflow-hidden rounded-2xl p-4 text-white min-h-[150px]" style={{ background: bg }}>
-      <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full" style={{ background: 'rgba(255,255,255,.12)' }} />
-      <div className="absolute -top-16 right-8 w-36 h-36 rounded-full" style={{ background: 'rgba(255,255,255,.08)' }} />
+    <div className="relative overflow-hidden rounded-2xl p-4 bg-white border border-slate-100 min-h-[120px]">
       <div className="relative">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl"
-          style={{ background: 'rgba(255,255,255,.22)' }}>{icon}</div>
-        <p className="text-xl font-bold mt-3 leading-tight">{value}</p>
-        <p className="text-xs opacity-85">{label}</p>
+        <div className="flex items-center text-slate-700">{icon}</div>
+        <p className="text-xl font-bold mt-2 leading-tight text-slate-900">{value}</p>
+        <p className="text-xs text-slate-500">{label}</p>
       </div>
-      <div className="absolute bottom-2 right-3 w-24 h-9 text-white">
+      <div className="absolute bottom-2 right-3 w-24 h-9 text-slate-400">
         <Spark vals={vals} />
       </div>
     </div>
@@ -164,29 +161,26 @@ export default function Overview({ supabase, onNav }: any) {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-xs font-semibold text-green-700">সংগঠনের সারসংক্ষেপ</p>
         <h2 className="text-xl font-bold">ওভারভিউ</h2>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <BigCard bg="linear-gradient(135deg,#5e35b1,#4527a0)" icon={<Ico name="finance" size={20} />} value={compact(totalIn)}
+        <BigCard icon={<Ico name="finance" size={20} />} value={compact(totalIn)}
           label="মোট আয়" vals={inM.map(tot)} />
-        <BigCard bg="linear-gradient(135deg,#1e88e5,#1565c0)" icon={<Ico name="ledger" size={20} />} value={compact(totalOut)}
+        <BigCard icon={<Ico name="ledger" size={20} />} value={compact(totalOut)}
           label="মোট ব্যয়" vals={outM.map(tot)} />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl p-3 flex items-center gap-3 text-white" style={{ background: '#1e88e5' }}>
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0"
-            style={{ background: 'rgba(255,255,255,.22)' }}><Ico name="projects" size={20} /></div>
+        <div className="rounded-2xl p-3 flex items-center gap-3 bg-white border border-slate-100">
+          <div className="w-10 h-10 flex items-center justify-center text-xl shrink-0 text-slate-700"><Ico name="projects" size={20} /></div>
           <div className="min-w-0">
             <p className="font-bold text-sm truncate">{compact(totalIn - totalOut)}</p>
             <p className="text-[11px] opacity-85">বর্তমান উদ্বৃত্ত</p>
           </div>
         </div>
-        <div className="rounded-2xl p-3 flex items-center gap-3" style={{ background: '#fff8e1', color: '#5d4037' }}>
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0"
-            style={{ background: '#ffe082' }}><Ico name="groups" size={20} /></div>
+        <div className="rounded-2xl p-3 flex items-center gap-3 bg-white border border-slate-100">
+          <div className="w-10 h-10 flex items-center justify-center text-xl shrink-0 text-slate-700"><Ico name="groups" size={20} /></div>
           <div className="min-w-0">
             <p className="font-bold text-sm">{bn(people.length)} জন</p>
             <p className="text-[11px] opacity-80">সদস্য সংখ্যা</p>

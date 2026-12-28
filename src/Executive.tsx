@@ -560,7 +560,7 @@ export default function Executive({ supabase, settings, member, onNav }: any) {
     <div className="space-y-4" style={{ background: '#F4F4F6', color: INK, borderRadius: 20, padding: 12 }}>
       {/* Header card */}
       <div style={{ background: '#fff', border: '1px solid ' + LINE, borderRadius: 16, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 1px 2px rgba(23,23,28,.04)' }}>
-        <div style={{ width: 44, height: 44, borderRadius: 12, background: 'linear-gradient(135deg,#AF50FF,#7C3AED)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 800, flexShrink: 0 }}>
+        <div style={{ width: 44, height: 44, borderRadius: 12, background: '#AF50FF', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 800, flexShrink: 0 }}>
           {(settings?.org_name || 'ফাউন্ডেশন').slice(0, 1)}
         </div>
         <div className="min-w-0">
@@ -612,20 +612,20 @@ export default function Executive({ supabase, settings, member, onNav }: any) {
       </div>
 
       {/* Strategic goal panel (unchanged) */}
-      <div className="rounded-2xl p-4 text-white space-y-2.5" style={{ background: 'linear-gradient(135deg,#150A26,#372A7A)', boxShadow: '0 18px 36px -16px rgba(21, 10, 38,.55)' }}>
-        <p className="text-[11px] font-semibold tracking-wide opacity-70">কৌশলগত লক্ষ্য · চলমান প্রকল্প</p>
+      <div className="rounded-2xl p-4 bg-white border border-slate-100 space-y-2.5">
+        <p className="text-[11px] font-semibold tracking-wide text-slate-500">কৌশলগত লক্ষ্য · চলমান প্রকল্প</p>
         {M.goal > 0 ? (
           <>
             <p className="text-[15px] tracking-tight">
               মোট লক্ষ্য <b className="text-lg font-extrabold">{compact(M.goal)}</b> · সংগৃহীত <b className="text-lg font-extrabold">{compact(M.collected)}</b>
             </p>
-            <div className="h-1.5 rounded-full" style={{ background: 'rgba(255,255,255,.18)' }}>
-              <div className="h-full rounded-full" style={{ width: goalPct + '%', background: 'linear-gradient(90deg,#C77DFF,#D09CFF)' }} />
+            <div className="h-1.5 rounded-full" style={{ background: '#e2e8f0' }}>
+              <div className="h-full rounded-full" style={{ width: goalPct + '%', background: '#AF50FF' }} />
             </div>
-            <p className="text-xs opacity-80"><b className="font-extrabold">{toBn(goalPct)}%</b> সম্পন্ন · বাকি {compact(Math.max(0, M.goal - M.collected))}</p>
+            <p className="text-xs text-slate-500"><b className="font-extrabold">{toBn(goalPct)}%</b> সম্পন্ন · বাকি {compact(Math.max(0, M.goal - M.collected))}</p>
           </>
         ) : (
-          <p className="text-sm opacity-80">লক্ষ্যমাত্রাসহ কোনো চলমান প্রকল্প নেই।</p>
+          <p className="text-sm text-slate-500">লক্ষ্যমাত্রাসহ কোনো চলমান প্রকল্প নেই।</p>
         )}
         <button className="text-xs font-semibold underline" onClick={() => onNav('projects')}>প্রকল্পগুলো দেখুন ›</button>
       </div>
@@ -640,7 +640,7 @@ export default function Executive({ supabase, settings, member, onNav }: any) {
                 <div key={l} className="flex items-center gap-2.5">
                   <span title={l} className="truncate" style={{ width: 112, fontSize: 13, color: INK, flexShrink: 0 }}>{l}</span>
                   <div className="flex-1" style={{ background: '#F1EFF3', borderRadius: 8, height: 26 }}>
-                    <div style={{ width: Math.max(9, (v / firstFun) * 100) + '%', minWidth: 44, height: 26, borderRadius: 8, background: 'linear-gradient(90deg,#AF50FF,#7C3AED)', display: 'flex', alignItems: 'center', paddingLeft: 8, color: '#fff', fontSize: 12, fontWeight: 700 }}>
+                    <div style={{ width: Math.max(9, (v / firstFun) * 100) + '%', minWidth: 44, height: 26, borderRadius: 8, background: '#AF50FF', display: 'flex', alignItems: 'center', paddingLeft: 8, color: '#fff', fontSize: 12, fontWeight: 700 }}>
                       {bn(v)}
                     </div>
                   </div>

@@ -14,7 +14,7 @@ import {
   Plus,
   Send,
   Settings,
-  Sparkles,
+  MessageCircle,
   Trash2,
   Volume2,
   VolumeX,
@@ -61,21 +61,18 @@ const SUGGESTED_PROMPTS = [
 
 function ManobsebaLogo({ size = 28 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="msai-grad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#10b981" />
-          <stop offset="55%" stopColor="#AF50FF" />
-          <stop offset="100%" stopColor="#0284c7" />
-        </linearGradient>
-      </defs>
-      <circle cx="20" cy="20" r="19" fill="url(#msai-grad)" />
-      <path
-        d="M20 9.5C21.7 14.3 25.7 18.3 30.5 20C25.7 21.7 21.7 25.7 20 30.5C18.3 25.7 14.3 21.7 9.5 20C14.3 18.3 18.3 14.3 20 9.5Z"
-        fill="#ffffff"
-      />
-      <circle cx="29.5" cy="11.5" r="2.2" fill="#fde68a" />
-    </svg>
+    <span
+      aria-hidden="true"
+      className="inline-flex items-center justify-center shrink-0 text-white"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.max(8, Math.round(size * 0.32)),
+        background: 'var(--prem-primary, #AF50FF)',
+      }}
+    >
+      <MessageCircle size={Math.round(size * 0.58)} strokeWidth={2.2} />
+    </span>
   )
 }
 
@@ -112,7 +109,7 @@ function FormattedAiReply({ text }: { text: string }) {
         const headingMatch = line.match(/^#{1,3}\s+(.+)$/)
         if (headingMatch) {
           return (
-            <p key={idx} className="font-bold text-emerald-800 dark:text-emerald-300 pt-1">
+            <p key={idx} className="font-bold text-slate-900 dark:text-white pt-1">
               {renderInlineBold(headingMatch[1])}
             </p>
           )
@@ -123,7 +120,7 @@ function FormattedAiReply({ text }: { text: string }) {
         if (bulletMatch) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-0.5">
-              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
+              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[var(--prem-primary)] shrink-0" />
               <div className="flex-1 min-w-0">{renderInlineBold(bulletMatch[1])}</div>
             </div>
           )
@@ -134,7 +131,7 @@ function FormattedAiReply({ text }: { text: string }) {
         if (numMatch) {
           return (
             <div key={idx} className="flex items-start gap-1.5 pl-0.5 pt-0.5">
-              <span className="font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
+              <span className="font-bold text-[var(--prem-primary)] shrink-0">
                 {numMatch[1]}
               </span>
               <div className="flex-1 min-w-0">{renderInlineBold(numMatch[2])}</div>
@@ -892,10 +889,6 @@ export default function FloatingAssistant({
   return (
     <>
       <style>{`
-        @keyframes msai-pulse {
-          0%, 100% { box-shadow: 0 8px 24px -4px rgba(8,122,67,.48), 0 0 0 0 rgba(16,185,129,.42); }
-          50% { box-shadow: 0 10px 30px -2px rgba(2,132,199,.52), 0 0 0 8px rgba(16,185,129,0); }
-        }
         @keyframes msai-entry {
           0% { opacity: 0; scale: 0.72; translate: 0 18px; }
           70% { opacity: 1; scale: 1.05; translate: 0 -2px; }
@@ -906,7 +899,7 @@ export default function FloatingAssistant({
           to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
         }
         .msai-orb {
-          animation: msai-entry .48s cubic-bezier(.22,1,.36,1) both, msai-pulse 3s ease-in-out .5s infinite;
+          animation: msai-entry .3s ease-out both;
           will-change: transform;
         }
         .msai-panel-enter {
@@ -927,18 +920,19 @@ export default function FloatingAssistant({
             left: 0,
             top: 0,
             transform: `translate3d(${springRef.current.x}px, ${springRef.current.y}px, 0)`,
+            background: 'var(--prem-primary, #AF50FF)',
             zIndex: 55,
             touchAction: 'none',
           }}
           onPointerDown={onBtnPointerDown}
           aria-label="মানবসেবা AI খুলুন বা সরান"
           className={
-            'msai-orb group select-none flex flex-col items-center justify-center w-16 h-16 rounded-full bg-white dark:bg-slate-900 border border-emerald-200/80 ring-4 ring-white/60 shadow-[0_14px_30px_-10px_rgba(6,60,35,.4)] ' +
-            (isDragging ? 'cursor-grabbing ring-4 ring-emerald-400/40' : 'cursor-grab hover:brightness-105')
+            'msai-orb group select-none flex flex-col items-center justify-center gap-0.5 w-16 h-16 rounded-[20px] text-white shadow-md ' +
+            (isDragging ? 'cursor-grabbing opacity-90' : 'cursor-grab')
           }
         >
-          <ManobsebaLogo size={36} />
-          <span className="mt-0.5 px-1.5 py-[1px] rounded-full text-[9px] font-bold leading-none bg-emerald-700 text-white whitespace-nowrap shadow">
+          <MessageCircle size={24} strokeWidth={2.2} />
+          <span className="text-[9px] font-bold leading-none whitespace-nowrap">
             মানবসেবা AI
           </span>
         </button>
@@ -947,7 +941,7 @@ export default function FloatingAssistant({
       {/* Minimized Quick Pill */}
       {open && minimized && (
         <div
-          className="msai-panel-enter fixed bottom-24 right-4 z-50 flex items-center gap-2 rounded-full px-3.5 py-2 shadow-xl border border-emerald-500/40 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+          className="msai-panel-enter fixed bottom-24 right-4 z-50 flex items-center gap-2 rounded-full px-3.5 py-2 shadow-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
           style={{ maxWidth: 'calc(100vw - 96px)' }}
         >
           <button
@@ -1001,7 +995,7 @@ export default function FloatingAssistant({
                     className={
                       'inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 ' +
                       (online
-                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                        ? 'bg-slate-100 dark:bg-slate-800 text-[var(--prem-primary)]'
                         : 'bg-rose-500/15 text-rose-600 dark:text-rose-400')
                     }
                   >
@@ -1014,7 +1008,7 @@ export default function FloatingAssistant({
                   </span>
                 </div>
                 <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  {settings?.org_name || 'মানবসেবা ফাউন্ডেশন'} · স্মার্ট সহকারী
+                  {settings?.org_name || 'মানবসেবা ফাউন্ডেশন'}
                 </p>
               </div>
             </div>
@@ -1067,7 +1061,7 @@ export default function FloatingAssistant({
                 className={
                   'w-8 h-8 rounded-full flex items-center justify-center ' +
                   (drawer === 'history'
-                    ? 'bg-emerald-600 text-white'
+                    ? 'bg-[var(--prem-primary)] text-white'
                     : 'hover:bg-slate-100 dark:hover:bg-slate-800')
                 }
               >
@@ -1080,7 +1074,7 @@ export default function FloatingAssistant({
                 className={
                   'w-8 h-8 rounded-full flex items-center justify-center ' +
                   (drawer === 'settings'
-                    ? 'bg-emerald-600 text-white'
+                    ? 'bg-[var(--prem-primary)] text-white'
                     : 'hover:bg-slate-100 dark:hover:bg-slate-800')
                 }
               >
@@ -1109,13 +1103,13 @@ export default function FloatingAssistant({
           <div
             className={
               'px-3.5 py-1.5 border-b flex items-center justify-between gap-2 text-xs shrink-0 ' +
-              (dark ? 'bg-slate-900/60 border-slate-800' : 'bg-emerald-50/70 border-emerald-100')
+              (dark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200')
             }
           >
             <span className="text-slate-600 dark:text-slate-300 truncate">
               {isMember
-                ? 'খাতা স্ক্যান, পুরোনো সদস্য ও রিপোর্ট দেখতে:'
-                : 'ফাউন্ডেশনের স্বচ্ছ হিসাব ও AI রিপোর্ট:'}
+                ? 'খাতা স্ক্যান ও রিপোর্ট:'
+                : 'হিসাব ও রিপোর্ট:'}
             </span>
             <button
               type="button"
@@ -1123,7 +1117,7 @@ export default function FloatingAssistant({
                 setOpen(false)
                 onNav('ai')
               }}
-              className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400 hover:underline shrink-0"
+              className="inline-flex items-center gap-1 font-bold text-[var(--prem-primary)] hover:underline shrink-0"
             >
               <FolderKanban size={14} />
               <span>AI হাব খুলুন</span>
@@ -1177,7 +1171,7 @@ export default function FloatingAssistant({
                   <button
                     type="button"
                     onClick={startNewChat}
-                    className="text-xs font-semibold text-emerald-600 hover:underline"
+                    className="text-xs font-semibold text-[var(--prem-primary)] hover:underline"
                   >
                     + নতুন চ্যাট
                   </button>
@@ -1193,7 +1187,7 @@ export default function FloatingAssistant({
                     className={
                       'flex items-center justify-between gap-2 px-3 py-2 rounded-xl cursor-pointer text-xs border ' +
                       (activeConvId === c.id
-                        ? 'border-emerald-500 bg-emerald-500/10 font-semibold'
+                        ? 'border-[var(--prem-primary)] bg-slate-50 dark:bg-slate-800 font-semibold'
                         : 'border-slate-200/70 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800')
                     }
                   >
@@ -1257,7 +1251,7 @@ export default function FloatingAssistant({
                   className={
                     'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-semibold ' +
                     (soundOn
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-[var(--prem-primary)] text-white'
                       : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200')
                   }
                 >
@@ -1273,7 +1267,7 @@ export default function FloatingAssistant({
                   className={
                     'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-semibold ' +
                     (voiceSpeak
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-[var(--prem-primary)] text-white'
                       : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200')
                   }
                 >
@@ -1298,7 +1292,7 @@ export default function FloatingAssistant({
                       className={
                         'px-2.5 py-1 rounded-lg font-semibold ' +
                         (prefLang === k
-                          ? 'bg-emerald-600 text-white'
+                          ? 'bg-[var(--prem-primary)] text-white'
                           : 'bg-slate-100 dark:bg-slate-800')
                       }
                     >
@@ -1315,7 +1309,7 @@ export default function FloatingAssistant({
                   className={
                     'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-semibold ' +
                     (tickerOn
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-[var(--prem-primary)] text-white'
                       : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200')
                   }
                 >
@@ -1324,7 +1318,7 @@ export default function FloatingAssistant({
               </div>
               <div className="flex items-center justify-between text-[11px] text-slate-500">
                 <span>সার্ভার AI ইঞ্জিন:</span>
-                <span className={aiReady ? 'text-emerald-600 font-semibold' : 'text-amber-600 font-semibold'}>
+                <span className={aiReady ? 'text-[var(--prem-primary)] font-semibold' : 'text-amber-600 font-semibold'}>
                   {aiReady === null
                     ? 'যাচাই হচ্ছে...'
                     : aiReady
@@ -1352,15 +1346,15 @@ export default function FloatingAssistant({
             {messages.length === 0 ? (
               <div className="space-y-5 pt-2">
                 <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
-                    <Sparkles size={15} />
+                  <div className="inline-flex items-center gap-2 text-[var(--prem-primary)] text-xs font-semibold">
+                    <MessageCircle size={15} />
                     <span>{displayName ? `আসসালামু আলাইকুম, ${displayName}` : 'আসসালামু আলাইকুম'}</span>
                   </div>
                   <h3 className="text-xl font-bold leading-snug">
                     আজ ফাউন্ডেশনের কোন বিষয়ে সাহায্য করতে পারি?
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    হিসাব-নিকাশ, সদস্যদের চাঁদা, বকেয়া, প্রকল্প, নোটিশ কিংবা হাতে লেখা খাতার ছবি সম্পর্কে প্রশ্ন করুন।
+                    হিসাব, চাঁদা, বকেয়া বা প্রকল্প নিয়ে প্রশ্ন করুন।
                   </p>
                 </div>
 
@@ -1374,8 +1368,8 @@ export default function FloatingAssistant({
                       className={
                         'text-left text-xs px-3.5 py-2.5 rounded-2xl border transition flex items-center justify-between gap-2 min-h-[42px] ' +
                         (dark
-                          ? 'bg-[#161e29] border-slate-800 hover:border-emerald-500/60'
-                          : 'bg-white border-slate-200 hover:border-emerald-500 shadow-xs')
+                          ? 'bg-[#161e29] border-slate-800 hover:border-[var(--prem-primary)]'
+                          : 'bg-white border-slate-200 hover:border-[var(--prem-primary)] shadow-xs')
                       }
                     >
                       <span>{prompt}</span>
@@ -1431,15 +1425,15 @@ export default function FloatingAssistant({
                       className={
                         'mt-2 w-full max-w-[92%] rounded-2xl p-3.5 border space-y-2.5 text-xs ' +
                         (dark
-                          ? 'bg-emerald-950/30 border-emerald-700/50'
-                          : 'bg-emerald-50 border-emerald-200')
+                          ? 'bg-slate-900 border-slate-700'
+                          : 'bg-slate-50 border-slate-200')
                       }
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                        <span className="font-bold text-[var(--prem-primary)]">
                           {m.action_preview.title || 'কাজ নিশ্চিতকরণ'}
                         </span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 font-semibold">
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700 text-[var(--prem-primary)] font-semibold">
                           {m.action_status === 'executed'
                             ? 'সংরক্ষিত'
                             : m.action_status === 'cancelled'
@@ -1497,7 +1491,7 @@ export default function FloatingAssistant({
                             type="button"
                             disabled={actionBusyId === m.id}
                             onClick={() => handleConfirmAction(m, m.action_preview!)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-2 px-3 bg-emerald-700 text-white font-bold hover:bg-emerald-800 disabled:opacity-50"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-2 px-3 bg-[var(--prem-primary)] text-white font-bold hover:opacity-90 disabled:opacity-50"
                           >
                             {actionBusyId === m.id ? (
                               <Loader2 size={14} className="animate-spin" />
@@ -1528,7 +1522,7 @@ export default function FloatingAssistant({
                           key={q}
                           type="button"
                           onClick={() => handleSend(q)}
-                          className="text-[11px] px-2.5 py-1 rounded-full border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10"
+                          className="text-[11px] px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 text-[var(--prem-primary)] hover:bg-slate-100 dark:hover:bg-slate-800"
                         >
                           {q}
                         </button>
@@ -1541,7 +1535,7 @@ export default function FloatingAssistant({
 
             {busy && (
               <div className="flex items-center gap-2 text-xs text-slate-500">
-                <Loader2 size={15} className="animate-spin text-emerald-600" />
+                <Loader2 size={15} className="animate-spin text-[var(--prem-primary)]" />
                 <span>মানবসেবা AI তথ্য যাচাই করছে...</span>
               </div>
             )}
@@ -1573,7 +1567,7 @@ export default function FloatingAssistant({
             )}
 
             {attachedImg && (
-              <div className="flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/30 text-xs">
+              <div className="flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
                 <span className="truncate font-medium">ছবি যুক্ত: {attachedImg.name}</span>
                 <button
                   type="button"
@@ -1635,7 +1629,7 @@ export default function FloatingAssistant({
                     handleSend()
                   }
                 }}
-                placeholder="মানবসেবা AI-কে লিখুন বা বলুন..."
+                placeholder="লিখুন বা বলুন..."
                 className="flex-1 bg-transparent resize-none outline-none text-sm py-2 px-1 max-h-28"
               />
 

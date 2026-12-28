@@ -146,7 +146,7 @@ export default function Home({ supabase, settings, member, user, onNav }: any) {
       <section className="-mx-4 -mt-4 sm:mx-0 sm:mt-0">
         <div className="relative">
           <div className="h-52 w-full overflow-hidden sm:rounded-2xl"
-            style={settings?.cover_url ? undefined : { background: `linear-gradient(135deg, ${color}, #150A26)` }}>
+            style={settings?.cover_url ? undefined : { background: color }}>
             {settings?.cover_url && (
               <img src={settings.cover_url} className="w-full h-full object-cover" />
             )}
@@ -231,8 +231,7 @@ export default function Home({ supabase, settings, member, user, onNav }: any) {
           {tasks.map(([k, , label, desc]) => (
             <button key={k} onClick={() => onNav(k)}
               className="w-full text-left bg-white rounded-xl p-3 shadow-sm flex items-center gap-3 active:opacity-80">
-              <span className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-white"
-                style={{ background: `linear-gradient(135deg, ${color}, ${color}aa)` }}>
+              <span className="w-10 h-10 flex items-center justify-center shrink-0" style={{ color }}>
                 <Ico name={k} size={24} tint={0.45} />
               </span>
               <span className="flex-1 min-w-0">
@@ -475,7 +474,7 @@ export default function Home({ supabase, settings, member, user, onNav }: any) {
       {!isMember && (
         <section
           className="rounded-2xl text-white p-6 text-center space-y-3"
-          style={{ background: `linear-gradient(135deg, ${color}, #150A26)` }}
+          style={{ background: color }}
         >
           <h2 className="text-lg font-bold">মানবতার কল্যাণে আমাদের সঙ্গে যুক্ত হোন</h2>
           <p className="text-sm opacity-90">

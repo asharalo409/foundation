@@ -113,7 +113,7 @@ export default function Dashboard({ supabase, member, user, settings, setMember,
             <span
               className={
                 'w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ' +
-                (isRejected ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-700')
+                (isRejected ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-slate-800')
               }
             >
               {isRejected ? <ShieldAlert className="w-6 h-6" /> : <Clock className="w-6 h-6" />}
@@ -133,8 +133,8 @@ export default function Dashboard({ supabase, member, user, settings, setMember,
               </h2>
               <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
                 {isRejected
-                  ? 'দুঃখিত, আপনার আবেদনটি অনুমোদিত হয়নি। বিস্তারিত জানতে ফাউন্ডেশনের সাথে যোগাযোগ করুন।'
-                  : 'আপনার আবেদন জমা হয়েছে। অ্যাডমিন যাচাই করে অনুমোদন দিলে আপনার সদস্য ড্যাশবোর্ড ও আইডি কার্ড এখানে চালু হবে।'}
+                  ? 'আবেদন অনুমোদিত হয়নি। ফাউন্ডেশনের সাথে যোগাযোগ করুন।'
+                  : 'আবেদন জমা হয়েছে। অনুমোদন পেলে ড্যাশবোর্ড চালু হবে।'}
               </p>
             </div>
           </div>
@@ -202,13 +202,8 @@ export default function Dashboard({ supabase, member, user, settings, setMember,
     na: 'bg-gray-50 text-gray-300',
   }
   const chipStyle: Record<string, any> = {
-    paid: {
-      background: 'linear-gradient(160deg, #C77DFF, #AF50FF 70%)',
-      boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,.5), inset 0 -6px 10px rgba(0,0,0,.18), 0 8px 14px -6px rgba(8,122,67,.55)',
-      border: '1px solid rgba(255,255,255,.25)',
-    },
-    due: { boxShadow: 'inset 0 1px 0 rgba(255,255,255,.7), 0 6px 12px -6px rgba(225,29,72,.35)' },
-    future: {}, na: {},
+    paid: { background: color },
+    due: {}, future: {}, na: {},
   }
 
   return (
@@ -220,7 +215,6 @@ export default function Dashboard({ supabase, member, user, settings, setMember,
         <div>
           <p className="text-[11px] font-semibold tracking-wide text-slate-500">আসসালামু আলাইকুম,</p>
           <h2 className="text-[24px] font-extrabold tracking-tight text-slate-900 leading-tight truncate">{member.full_name}</h2>
-          <p className="text-[11px] text-slate-500 font-medium">{settings?.org_name || ''} · সদস্য ড্যাশবোর্ড</p>
         </div>
         <button
           type="button"
@@ -228,48 +222,34 @@ export default function Dashboard({ supabase, member, user, settings, setMember,
           className="w-full flex items-center gap-2.5 rounded-full bg-slate-100 hover:bg-slate-200/70 transition-colors text-slate-400 text-[13px] font-medium pl-4 pr-3 py-3"
         >
           <Search size={16} className="shrink-0" />
-          <span className="truncate">নোটিশ, সদস্যের নাম/আইডি/ফোন বা রসিদ খুঁজুন...</span>
+          <span className="truncate">খুঁজুন...</span>
         </button>
       </div>
 
-      {/* আধুনিক ওয়েলকাম প্রোফাইল ব্যানার */}
+      {/* প্রোফাইল কার্ড — flat solid theme colour, no gradient/orbs */}
       <div
-        className="sheen-host rounded-3xl p-5 text-white space-y-3 lg:col-span-3 lg:row-start-1 lg:self-start"
-        style={{
-          background: `radial-gradient(300px 170px at 92% 0%, rgba(245,158,11,.5), transparent 60%), radial-gradient(240px 180px at 0% 110%, rgba(255,255,255,.16), transparent 60%), linear-gradient(140deg, ${color}, #0a6e46 55%, #064e3b)`,
-          boxShadow: `0 34px 60px -22px ${color}ee, 0 14px 26px -12px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.4), inset 0 -20px 32px rgba(0,0,0,.18)`,
-          border: '1px solid rgba(255,255,255,.3)',
-        }}
+        className="rounded-2xl p-4 text-white space-y-3 lg:col-span-3 lg:row-start-1 lg:self-start"
+        style={{ background: color }}
       >
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'linear-gradient(155deg, rgba(255,255,255,.22), transparent 45%)' }} />
-        {/* floating glossy 3D orbs */}
-        <div className="prem-float absolute rounded-full pointer-events-none"
-          style={{ width: 92, height: 92, right: 18, top: 14, background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), rgba(245,158,11,.55) 45%, rgba(245,158,11,.05) 75%)', filter: 'blur(1px)', opacity: .8, boxShadow: '0 18px 30px -10px rgba(0,0,0,.35)' }} />
-        <div className="prem-float-d absolute rounded-full pointer-events-none"
-          style={{ width: 44, height: 44, right: 108, bottom: 12, background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,.9), rgba(110,231,183,.5) 50%, rgba(110,231,183,.05) 78%)', opacity: .75, boxShadow: '0 14px 24px -8px rgba(0,0,0,.3)' }} />
-        <div className="prem-float absolute rounded-full pointer-events-none"
-          style={{ width: 26, height: 26, left: '46%', top: 10, background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,.95), rgba(255,255,255,.15) 70%)', opacity: .6, animationDelay: '-2.4s' }} />
-        <div className="relative flex items-center gap-3.5">
+        <div className="flex items-center gap-3.5">
           {member.photo_url ? (
-            <img src={member.photo_url} className="w-16 h-16 rounded-2xl object-cover border-2 border-white/70 shrink-0" style={{ boxShadow: '0 16px 28px -8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.4)' }} />
+            <img src={member.photo_url} className="w-16 h-16 rounded-xl object-cover border border-white/40 shrink-0" />
           ) : (
-            <div className="tile-3d w-16 h-16 flex items-center justify-center shrink-0"
-              style={{ background: 'linear-gradient(145deg, rgba(255,255,255,.38), rgba(255,255,255,.10))', borderRadius: 18 }}>
+            <div className="w-16 h-16 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
               <User size={30} />
             </div>
           )}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20">
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-white/40">
                 {roleLabel(member.role)}
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/25 inline-flex items-center gap-1">
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-white/40 inline-flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3" /> সক্রিয় সদস্য
               </span>
             </div>
-            <h2 className="font-extrabold text-xl tracking-tight truncate mt-1">{member.full_name}</h2>
-            <p className="text-xs text-white/80 flex items-center gap-2 flex-wrap">
+            <h2 className="font-bold text-lg tracking-tight truncate mt-1.5">{member.full_name}</h2>
+            <p className="text-xs text-white/85 flex items-center gap-2 flex-wrap">
               <span>আইডি: <b>{member.member_code || 'নতুন'}</b></span>
               {member.joined_at && (
                 <span className="inline-flex items-center gap-1">
@@ -280,30 +260,29 @@ export default function Dashboard({ supabase, member, user, settings, setMember,
           </div>
         </div>
 
-        <div className="pt-1">
-          <PhotoPicker supabase={supabase} folder="members" label="প্রোফাইল ছবি পরিবর্তন করুন" onDone={savePhoto} />
+        <div>
+          <PhotoPicker supabase={supabase} folder="members" label="প্রোফাইল ছবি পরিবর্তন করুন" onDone={savePhoto}
+            className="inline-block bg-white text-slate-900 rounded-lg px-3 py-2 text-sm font-semibold" />
         </div>
       </div>
 
-      {/* দ্রুত শর্টকাট বাটন */}
+      {/* দ্রুত শর্টকাট — এক সাদা কার্ডে, এক রঙের লাইন আইকন */}
       {onNav && (
-        <div className="grid grid-cols-4 gap-2 lg:col-span-3 lg:row-start-2 lg:self-start lg:gap-3">
+        <div className="card-3d bg-white grid grid-cols-4 divide-x divide-slate-100 lg:col-span-3 lg:row-start-2 lg:self-start">
           {[
-            [HeartHandshake, 'হিসাব', 'finance', '#059669'],
-            [Droplet, 'রক্তদান', 'blood', '#dc2626'],
-            [CalendarDays, 'ক্যালেন্ডার', 'calendar', '#0284c7'],
-            [Users, 'সদস্য', 'members', '#7c3aed'],
-          ].map(([Icon, label, tabKey, bg]: any) => (
+            [HeartHandshake, 'হিসাব', 'finance'],
+            [Droplet, 'রক্তদান', 'blood'],
+            [CalendarDays, 'ক্যালেন্ডার', 'calendar'],
+            [Users, 'সদস্য', 'members'],
+          ].map(([Icon, label, tabKey]: any) => (
             <button
               key={tabKey}
               type="button"
               onClick={() => onNav(tabKey)}
-              className="tilt3d card-3d prem-lift bg-white p-3 flex flex-col items-center gap-2 min-h-[44px]"
+              className="py-3.5 flex flex-col items-center gap-1.5 min-h-[44px] active:bg-slate-50"
             >
-              <span className="tile-3d w-12 h-12 flex items-center justify-center text-white" style={{ background: `linear-gradient(150deg, ${bg}f2, ${bg} 55%, ${bg}b0)`, borderRadius: 15 }}>
-                <Icon className="w-5 h-5 relative" style={{ filter: 'drop-shadow(0 2px 3px rgba(0,0,0,.35))' }} />
-              </span>
-              <span className="text-[11px] font-bold">{label}</span>
+              <Icon className="w-6 h-6" style={{ color }} strokeWidth={1.8} />
+              <span className="text-[11px] font-semibold text-slate-700">{label}</span>
             </button>
           ))}
         </div>
@@ -311,29 +290,29 @@ export default function Dashboard({ supabase, member, user, settings, setMember,
 
       {/* আর্থিক সারসংক্ষেপ — সব স্ক্রিনে Mint-স্টাইল সাদা KPI কার্ড (মোবাইলে ২ কলাম) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-5 text-left tabular-nums lg:col-span-3 lg:row-start-3 lg:self-start">
-        <div className="tilt3d card-3d kpi-card p-3.5 lg:p-5 space-y-2 lg:space-y-2.5">
-          <span className="w-10 h-10 lg:w-11 lg:h-11 flex items-center justify-center shrink-0" style={{ background: '#0596691c', color: '#059669', borderRadius: 13 }}>
+        <div className="card-3d kpi-card p-3.5 lg:p-4 space-y-1.5">
+          <span className="flex items-center shrink-0" style={{ color }}>
             <HeartHandshake className="w-5 h-5" />
           </span>
           <p className="text-[11px] lg:text-xs text-gray-500 font-semibold">মোট দান</p>
           <p className="mint-num font-extrabold text-slate-900 text-[22px] lg:text-[26px] leading-none">{taka(totalDon)}</p>
         </div>
-        <div className="tilt3d card-3d kpi-card p-3.5 lg:p-5 space-y-2 lg:space-y-2.5">
-          <span className="w-10 h-10 lg:w-11 lg:h-11 flex items-center justify-center shrink-0" style={{ background: '#0284c71c', color: '#0284c7', borderRadius: 13 }}>
+        <div className="card-3d kpi-card p-3.5 lg:p-4 space-y-1.5">
+          <span className="flex items-center shrink-0" style={{ color }}>
             <CheckCircle2 className="w-5 h-5" />
           </span>
           <p className="text-[11px] lg:text-xs text-gray-500 font-semibold">ফি পরিশোধ</p>
           <p className="mint-num font-extrabold text-slate-900 text-[22px] lg:text-[26px] leading-none">{paidN.toLocaleString('bn-BD')} মাস</p>
         </div>
-        <div className="tilt3d card-3d kpi-card p-3.5 lg:p-5 space-y-2 lg:space-y-2.5">
-          <span className="w-10 h-10 lg:w-11 lg:h-11 flex items-center justify-center shrink-0" style={{ background: '#e11d481c', color: '#e11d48', borderRadius: 13 }}>
+        <div className="card-3d kpi-card p-3.5 lg:p-4 space-y-1.5">
+          <span className="flex items-center shrink-0" style={{ color }}>
             <Clock className="w-5 h-5" />
           </span>
           <p className="text-[11px] lg:text-xs text-gray-500 font-semibold">বকেয়া ({dueN} মাস)</p>
-          <p className="mint-num font-extrabold text-slate-900 text-[22px] lg:text-[26px] leading-none">{taka(dueAmt)}</p>
+          <p className="mint-num font-extrabold text-red-600 text-[22px] lg:text-[26px] leading-none">{taka(dueAmt)}</p>
         </div>
-        <div className="tilt3d card-3d kpi-card p-3.5 lg:p-5 space-y-2 lg:space-y-2.5">
-          <span className="w-10 h-10 lg:w-11 lg:h-11 flex items-center justify-center shrink-0" style={{ background: '#7c3aed1c', color: '#7c3aed', borderRadius: 13 }}>
+        <div className="card-3d kpi-card p-3.5 lg:p-4 space-y-1.5">
+          <span className="flex items-center shrink-0" style={{ color }}>
             <Award className="w-5 h-5" />
           </span>
           <p className="text-[11px] lg:text-xs text-gray-500 font-semibold">ইভেন্ট ও রিপোর্ট</p>
@@ -357,12 +336,6 @@ export default function Dashboard({ supabase, member, user, settings, setMember,
               : overallPct >= 30
                 ? 'সক্রিয় অংশগ্রহণকারী'
                 : 'উদীয়মান সদস্য'
-        const tip =
-          dueN > 0
-            ? `${year} সালের বাকি ${dueN.toLocaleString('bn-BD')} মাসের ফি পরিশোধ করলে আপনার নিয়মিততা আরও বাড়বে।`
-            : don.length === 0
-              ? 'যেকোনো একটি চলমান প্রকল্পে ছোট্ট একটি অনুদান দিয়ে অংশগ্রহণ বাড়ান।'
-              : 'অসাধারণ! আপনার নিয়মিত অবদান ফাউন্ডেশনের কার্যক্রমকে এগিয়ে নিচ্ছে।'
 
         return (
           <div className="card-3d bg-white p-4 lg:p-5 space-y-3 lg:col-start-3 lg:row-start-4 lg:self-start">
@@ -384,7 +357,7 @@ export default function Dashboard({ supabase, member, user, settings, setMember,
                 className="h-full rounded-full transition-all duration-700 ease-out"
                 style={{
                   width: `${barReady ? Math.max(overallPct, 4) : 0}%`,
-                  background: `linear-gradient(90deg, #f59e0b, ${color})`,
+                  background: color,
                 }}
               />
             </div>
@@ -392,25 +365,24 @@ export default function Dashboard({ supabase, member, user, settings, setMember,
             <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
               <div className="rounded-xl bg-gray-50 p-2 border border-gray-100">
                 <p className="text-[10px] text-gray-500">ফি নিয়মিততা ({year})</p>
-                <p className="text-xs font-extrabold text-emerald-700 mt-0.5">
+                <p className="text-xs font-extrabold text-slate-800 mt-0.5">
                   {paidN.toLocaleString('bn-BD')}/{expectedMonths.toLocaleString('bn-BD')} মাস
                 </p>
               </div>
               <div className="rounded-xl bg-gray-50 p-2 border border-gray-100">
                 <p className="text-[10px] text-gray-500">মোট অনুদান</p>
-                <p className="text-xs font-extrabold text-sky-700 mt-0.5">
+                <p className="text-xs font-extrabold text-slate-800 mt-0.5">
                   {don.length.toLocaleString('bn-BD')} বার
                 </p>
               </div>
               <div className="rounded-xl bg-gray-50 p-2 border border-gray-100">
                 <p className="text-[10px] text-gray-500">ইভেন্ট ও রিপোর্ট</p>
-                <p className="text-xs font-extrabold text-amber-700 mt-0.5">
+                <p className="text-xs font-extrabold text-slate-800 mt-0.5">
                   {(engStats.attended + engStats.reports).toLocaleString('bn-BD')} টি
                 </p>
               </div>
             </div>
 
-            <p className="text-[11px] text-gray-600 leading-relaxed">{tip}</p>
           </div>
         )
       })()}
@@ -480,7 +452,7 @@ export default function Dashboard({ supabase, member, user, settings, setMember,
       {/* ডিজিটাল আইডি কার্ড */}
       <div className="card-3d bg-white p-4 lg:p-5 space-y-3 lg:col-start-3 lg:row-start-6 lg:self-start">
         <h3 className="font-extrabold text-[15px] tracking-tight text-slate-900">ডিজিটাল আইডি কার্ড</h3>
-        <div id="idcard" className="rounded-2xl overflow-hidden border max-w-[340px] mx-auto" style={{ boxShadow: '0 22px 38px -14px rgba(15,34,51,.45), inset 0 1px 0 rgba(255,255,255,.6)' }}>
+        <div id="idcard" className="rounded-2xl overflow-hidden border max-w-[340px] mx-auto" style={{ boxShadow: '0 1px 2px rgba(16,24,40,.06)' }}>
           <div className="text-white p-3 flex items-center gap-2" style={{ background: color }}>
             {settings?.logo_url && <img src={settings.logo_url} className="w-9 h-9 rounded-full object-cover" />}
             <p className="font-bold text-sm">{settings?.org_name}</p>

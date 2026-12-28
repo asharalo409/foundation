@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  Users, FolderKanban, TrendingUp, HeartHandshake, Sparkles, RefreshCw,
+  Users, FolderKanban, TrendingUp, HeartHandshake, ClipboardList, RefreshCw,
 } from 'lucide-react'
 
 const bn = (n: number) => Number(n || 0).toLocaleString('bn-BD')
@@ -229,7 +229,7 @@ export default function FoundationSummaryCard({
           className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
           style={{ background: color + '1a', color }}
         >
-          <Sparkles className="w-4 h-4" />
+          <ClipboardList className="w-4 h-4" />
         </span>
         <div className="flex-1 min-w-0 space-y-0.5">
           <div className="flex items-center justify-between gap-2">

@@ -101,48 +101,47 @@ export default function MemberContributionChart({
 
   return (
     <div
-      className="p-4 lg:p-6 space-y-3 lg:space-y-4 text-white"
+      className="p-4 lg:p-5 space-y-3 bg-white"
       style={{
-        background: `linear-gradient(155deg, #1B0B33 0%, #120826 55%, #0A0614 100%)`,
-        borderRadius: 22,
-        border: '1px solid rgba(175,80,255,.35)',
-        boxShadow: '0 26px 48px -20px rgba(0,0,0,.85), 0 0 44px -12px rgba(175,80,255,.45), inset 0 1.5px 0 rgba(255,255,255,.14), inset 0 -18px 28px rgba(0,0,0,.35)',
+        borderRadius: 16,
+        border: '1px solid rgba(16,24,40,.08)',
+        boxShadow: '0 1px 2px rgba(16,24,40,.05)',
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[11px] font-bold flex items-center gap-1" style={{ color: '#D09CFF' }}>
+          <p className="text-[11px] font-bold flex items-center gap-1" style={{ color }}>
             <BarChart3 size={14} />
             <span>গত ১২ মাসের অবদান প্রবণতা</span>
           </p>
-          <h3 className="font-extrabold text-[15px] lg:text-lg tracking-tight text-white">
+          <h3 className="font-extrabold text-[15px] lg:text-lg tracking-tight text-slate-900">
             ব্যক্তিগত অনুদান ও মাসিক ফি গ্রাফ
           </h3>
         </div>
         <div className="text-right tabular-nums">
-          <p className="text-[10px] lg:text-[11px] text-white/70 font-semibold">১২ মাসে মোট অবদান</p>
-          <p className="mint-num text-lg lg:text-[22px] leading-tight text-white">
+          <p className="text-[10px] lg:text-[11px] text-slate-500 font-semibold">১২ মাসে মোট অবদান</p>
+          <p className="mint-num text-lg lg:text-[22px] leading-tight text-slate-900">
             {taka(total12)}
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
-        <div className="rounded-xl bg-white/10 p-2 border border-white/15">
-          <p className="text-[10px] text-white/70 font-semibold">সক্রিয় মাস</p>
-          <p className="text-xs font-extrabold text-white mt-0.5">
+        <div className="rounded-xl bg-slate-50 p-2 border border-slate-100">
+          <p className="text-[10px] text-slate-500 font-semibold">সক্রিয় মাস</p>
+          <p className="text-xs font-extrabold text-slate-900 mt-0.5">
             {bn(activeMonths)}/১২ মাস
           </p>
         </div>
-        <div className="rounded-xl bg-white/10 p-2 border border-white/15">
-          <p className="text-[10px] text-white/70 font-semibold">সর্বোচ্চ অবদান</p>
-          <p className="text-xs font-extrabold text-white mt-0.5">
+        <div className="rounded-xl bg-slate-50 p-2 border border-slate-100">
+          <p className="text-[10px] text-slate-500 font-semibold">সর্বোচ্চ অবদান</p>
+          <p className="text-xs font-extrabold text-slate-900 mt-0.5">
             {bestMonth ? taka(bestMonth.total) : '৳০'}
           </p>
         </div>
-        <div className="rounded-xl bg-white/10 p-2 border border-white/15">
-          <p className="text-[10px] text-white/70 font-semibold">সেরা মাস</p>
-          <p className="text-xs font-extrabold text-white mt-0.5 truncate">
+        <div className="rounded-xl bg-slate-50 p-2 border border-slate-100">
+          <p className="text-[10px] text-slate-500 font-semibold">সেরা মাস</p>
+          <p className="text-xs font-extrabold text-slate-900 mt-0.5 truncate">
             {bestMonth ? bestMonth.label : '—'}
           </p>
         </div>
@@ -151,15 +150,15 @@ export default function MemberContributionChart({
       <div className="w-full h-56 lg:h-80 pt-1">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,.18)" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 10, fill: 'rgba(255,255,255,.8)' }}
+              tick={{ fontSize: 10, fill: '#64748b' }}
               tickLine={false}
-              axisLine={{ stroke: 'rgba(255,255,255,.35)' }}
+              axisLine={{ stroke: '#cbd5e1' }}
             />
             <YAxis
-              tick={{ fontSize: 10, fill: 'rgba(255,255,255,.8)' }}
+              tick={{ fontSize: 10, fill: '#64748b' }}
               tickLine={false}
               axisLine={false}
               tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))}

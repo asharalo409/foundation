@@ -1,4 +1,4 @@
-const SHELL = 'shell-v36'
+const SHELL = 'shell-v37'
 const IMG = 'img-v1'
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg']
 
@@ -66,13 +66,26 @@ self.addEventListener('fetch', e => {
     return
   }
 
+  // Hashed build assets (/assets/*-hash.js|css) are immutable: cache-first.
+  // Everything else same-origin (manifest, icons, json): network-first so a
+  // deploy is never trapped behind a stale copy; cache only as offline fallback.
+  const hashed = /\/assets\//.test(url.pathname)
   e.respondWith((async () => {
     const c = await caches.open(SHELL)
-    const hit = await c.match(req)
-    const net = fetch(req)
-      .then(r => { if (r.status === 200) c.put(req, r.clone()); return r })
-      .catch(() => null)
-    return hit || (await net) || Response.error()
+    if (hashed) {
+      const hit = await c.match(req)
+      if (hit) return hit
+      const r = await fetch(req).catch(() => null)
+      if (r && r.status === 200) c.put(req, r.clone())
+      return r || Response.error()
+    }
+    try {
+      const r = await fetch(req)
+      if (r.status === 200) c.put(req, r.clone())
+      return r
+    } catch {
+      return (await c.match(req)) || Response.error()
+    }
   })())
 })
 

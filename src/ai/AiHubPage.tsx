@@ -55,8 +55,8 @@ export default function AiHubPage({ supabase, settings, member, user }: any) {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200/70">
-        <p className="text-xs font-bold text-emerald-700">মানবসেবা AI ব্যবস্থাপনা হাব</p>
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <p className="text-xs font-bold text-[var(--prem-primary)]">মানবসেবা AI ব্যবস্থাপনা হাব</p>
         <h2 className="text-lg font-bold">হিসাব বিশ্লেষণ, চ্যাট হিস্ট্রি ও খাতা স্ক্যান</h2>
         <p className="text-xs text-gray-500">
           নিচের চ্যাট আইকন থেকে সরাসরি প্রশ্ন করতে পারেন অথবা এখান থেকে পূর্বের চ্যাট হিস্ট্রি পরিচালনা, খাতা স্ক্যান ও পূর্ণাঙ্গ রিপোর্ট দেখুন।
@@ -73,7 +73,7 @@ export default function AiHubPage({ supabase, settings, member, user }: any) {
                 onClick={() => setSec(t.id)}
                 className={
                   'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ' +
-                  (active ? 'bg-emerald-700 text-white' : 'bg-gray-100 text-gray-700 border')
+                  (active ? 'bg-[var(--prem-primary)] text-white' : 'bg-gray-100 text-gray-700 border')
                 }
               >
                 <Icon size={15} />
@@ -210,11 +210,11 @@ function ChatHistoryManager({ supabase, user }: { supabase: any; user: any }) {
   const filtered = convs.filter(c => !q.trim() || c.title.toLowerCase().includes(q.trim().toLowerCase()))
 
   return (
-    <div className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200/70 space-y-3">
+    <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-bold text-sm flex items-center gap-1.5">
-            <History size={16} className="text-emerald-700" />
+            <History size={16} className="text-[var(--prem-primary)]" />
             <span>চ্যাট হিস্ট্রি ম্যানেজমেন্ট ({convs.length}টি সেশন)</span>
           </h3>
           <p className="text-[11px] text-gray-500">
@@ -226,7 +226,7 @@ function ChatHistoryManager({ supabase, user }: { supabase: any; user: any }) {
           <button
             type="button"
             onClick={() => openInAssistant()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--prem-primary)] text-white text-xs font-bold"
           >
             <MessageSquarePlus size={14} />
             <span>নতুন চ্যাট</span>
@@ -270,7 +270,7 @@ function ChatHistoryManager({ supabase, user }: { supabase: any; user: any }) {
         <div className="relative">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
-            className="w-full border border-gray-300 rounded-xl pl-9 pr-3 py-2 text-xs bg-white outline-none focus:border-emerald-600"
+            className="w-full border border-gray-300 rounded-xl pl-9 pr-3 py-2 text-xs bg-white outline-none focus:border-[var(--prem-primary)]"
             placeholder="চ্যাট শিরোনাম দিয়ে খুঁজুন..."
             value={q}
             onChange={e => setQ(e.target.value)}
@@ -282,7 +282,7 @@ function ChatHistoryManager({ supabase, user }: { supabase: any; user: any }) {
         <p
           className={
             'text-xs font-semibold px-3 py-2 rounded-xl ' +
-            (statusMsg.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700')
+            (statusMsg.ok ? 'bg-slate-50 text-[var(--prem-primary)]' : 'bg-rose-50 text-rose-700')
           }
         >
           {statusMsg.text}
@@ -308,7 +308,7 @@ function ChatHistoryManager({ supabase, user }: { supabase: any; user: any }) {
                 key={c.id}
                 className={
                   'rounded-xl border transition overflow-hidden ' +
-                  (isSel ? 'border-emerald-500 bg-emerald-50/40' : 'border-gray-200 bg-gray-50/70')
+                  (isSel ? 'border-[var(--prem-primary)] bg-slate-50' : 'border-gray-200 bg-gray-50/70')
                 }
               >
                 <div className="p-3 flex items-center justify-between gap-2">
@@ -327,7 +327,7 @@ function ChatHistoryManager({ supabase, user }: { supabase: any; user: any }) {
                     <button
                       type="button"
                       onClick={() => openInAssistant(c)}
-                      className="px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-bold hover:bg-emerald-50"
+                      className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800 text-[11px] font-bold hover:bg-slate-50"
                     >
                       খুলুন
                     </button>
@@ -365,7 +365,7 @@ function ChatHistoryManager({ supabase, user }: { supabase: any; user: any }) {
                 </div>
 
                 {isSel && (
-                  <div className="border-t border-emerald-200/70 bg-white p-3 space-y-2 max-h-64 overflow-y-auto">
+                  <div className="border-t border-slate-200 bg-white p-3 space-y-2 max-h-64 overflow-y-auto">
                     {msgsLoading ? (
                       <p className="text-xs text-gray-500">বার্তা লোড হচ্ছে...</p>
                     ) : msgs.length === 0 ? (
@@ -377,7 +377,7 @@ function ChatHistoryManager({ supabase, user }: { supabase: any; user: any }) {
                           className={
                             'rounded-xl px-3 py-2 text-xs ' +
                             (m.role === 'user'
-                              ? 'bg-emerald-700 text-white ml-6'
+                              ? 'bg-[var(--prem-primary)] text-white ml-6'
                               : 'bg-gray-100 text-slate-800 mr-6')
                           }
                         >
@@ -449,7 +449,7 @@ function KnowledgeAndAudit({ supabase, member, isAdmin }: any) {
     <div className="space-y-4">
       <div className="bg-white rounded-2xl p-4 shadow-sm space-y-3">
         <h3 className="font-bold text-sm flex items-center gap-1.5">
-          <FileText size={16} className="text-emerald-700" />
+          <FileText size={16} className="text-[var(--prem-primary)]" />
           <span>ফাউন্ডেশন নীতিমালা ও AI জ্ঞানভাণ্ডার ({docs.length}টি)</span>
         </h3>
         <p className="text-xs text-gray-500">
@@ -481,13 +481,13 @@ function KnowledgeAndAudit({ supabase, member, isAdmin }: any) {
             </label>
             <button
               type="submit"
-              className="bg-emerald-700 text-white font-bold rounded-xl px-4 py-2 text-xs"
+              className="bg-[var(--prem-primary)] text-white font-bold rounded-xl px-4 py-2 text-xs"
             >
               জ্ঞানভাণ্ডারে যোগ করুন
             </button>
           </form>
         )}
-        {msg && <p className="text-xs text-emerald-700 font-semibold">{msg}</p>}
+        {msg && <p className="text-xs text-[var(--prem-primary)] font-semibold">{msg}</p>}
 
         <div className="space-y-2">
           {docs.map(d => (

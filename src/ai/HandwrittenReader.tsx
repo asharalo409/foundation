@@ -387,7 +387,7 @@ export default function HandwrittenReader({ supabase, member, user, onSaved }: a
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl p-4 shadow-sm space-y-3 border border-emerald-200">
+      <div className="bg-white rounded-2xl p-4 shadow-sm space-y-3 border border-slate-200">
         <div>
           <h3 className="font-bold text-base">হাতে লেখা হিসাব খাতা AI রিডার (Vision OCR)</h3>
           <p className="text-xs text-gray-500">
@@ -396,7 +396,7 @@ export default function HandwrittenReader({ supabase, member, user, onSaved }: a
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <label className="cursor-pointer rounded-xl border border-dashed border-emerald-500 bg-emerald-50/70 py-3 px-3 flex items-center justify-center gap-2 text-sm font-semibold text-emerald-800">
+          <label className="cursor-pointer rounded-xl border border-dashed border-[var(--prem-primary)] bg-slate-50/70 py-3 px-3 flex items-center justify-center gap-2 text-sm font-semibold text-slate-800">
             <ImagePlus size={18} />
             <span>খাতার ছবি যোগ করুন</span>
             <input type="file" accept="image/*" multiple className="hidden" onChange={addImages} />
@@ -438,7 +438,7 @@ export default function HandwrittenReader({ supabase, member, user, onSaved }: a
                     {pg.status === 'pending' && 'অপেক্ষমাণ'}
                     {pg.status === 'scanning' && 'AI পড়ছে...'}
                     {pg.status === 'done' && (
-                      <span className="inline-flex items-center gap-1 text-emerald-700">
+                      <span className="inline-flex items-center gap-1 text-[var(--prem-primary)]">
                         <CheckCircle2 size={12} /> বিশ্লেষণ সম্পন্ন
                       </span>
                     )}
@@ -456,7 +456,7 @@ export default function HandwrittenReader({ supabase, member, user, onSaved }: a
               type="button"
               disabled={busyScan || !pages.some(p => p.status === 'pending' || p.status === 'error')}
               onClick={scanAllPages}
-              className="w-full bg-emerald-700 text-white font-bold rounded-xl py-2.5 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full bg-[var(--prem-primary)] text-white font-bold rounded-xl py-2.5 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {busyScan && <Loader2 size={16} className="animate-spin" />}
               <span>{busyScan ? 'Gemini Vision দিয়ে পড়া হচ্ছে...' : 'AI দিয়ে খাতার লেখা পড়ুন'}</span>
@@ -475,7 +475,7 @@ export default function HandwrittenReader({ supabase, member, user, onSaved }: a
                 অস্পষ্ট বা ডুপ্লিকেট এন্ট্রিগুলো লাল/হলুদ রঙে চিহ্নিত। প্রয়োজনে ঠিক করে অনুমোদন দিন।
               </p>
             </div>
-            <span className="text-xs font-bold text-emerald-700">
+            <span className="text-xs font-bold text-[var(--prem-primary)]">
               নির্বাচিত: {selectedEntries.length}টি · মোট{' '}
               {taka(selectedEntries.reduce((s, r) => s + Number(r.amount || 0), 0))}
             </span>
@@ -632,7 +632,7 @@ export default function HandwrittenReader({ supabase, member, user, onSaved }: a
             type="button"
             disabled={busySave || selectedEntries.length === 0}
             onClick={approveAndSave}
-            className="w-full bg-emerald-700 text-white font-bold rounded-xl py-3 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full bg-[var(--prem-primary)] text-white font-bold rounded-xl py-3 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {busySave ? <Loader2 size={16} className="animate-spin" /> : <FileCheck2 size={18} />}
             <span>
@@ -645,7 +645,7 @@ export default function HandwrittenReader({ supabase, member, user, onSaved }: a
       )}
 
       {msg && (
-        <div className="rounded-xl p-3 text-xs font-semibold flex items-center gap-2 bg-emerald-50 border border-emerald-300 text-emerald-800">
+        <div className="rounded-xl p-3 text-xs font-semibold flex items-center gap-2 bg-slate-50 border border-slate-300 text-slate-800">
           <CheckCircle2 size={16} className="shrink-0" />
           <span>{msg}</span>
         </div>

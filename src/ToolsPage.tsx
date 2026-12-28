@@ -461,7 +461,7 @@ export default function ToolsPage({ ctx }: { ctx?: any } = {}) {
         </button>
       </div>
       {store.personal.length === 0 && store.globals.length === 0 && (
-        <p className="text-[13px] text-gray-400 px-0.5">পছন্দের টুলগুলো এক নামে গুছিয়ে রাখতে প্রথম প্যাকটি বানান।</p>
+        <p className="text-[13px] text-gray-400 px-0.5">প্রথম প্যাক বানান।</p>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {[...store.globals, ...store.personal].map(p => (
@@ -533,7 +533,7 @@ export default function ToolsPage({ ctx }: { ctx?: any } = {}) {
                 <Ic i={Search} s={20} />
               </span>
               <p className="text-sm font-bold text-slate-800">“{q.trim()}” নামে কোনো টুল নেই</p>
-              <p className="text-[13px] text-gray-500">বানান বদলে বা ছোট নামে খুঁজে দেখুন — যেমন “ভ্যাট” বা “চাঁদ”।</p>
+              <p className="text-[13px] text-gray-500">ছোট নামে খুঁজে দেখুন।</p>
               <button type="button" onClick={() => setQ('')}
                 className="inline-flex items-center gap-1.5 text-[13px] font-bold text-white px-4 min-h-[44px] rounded-full" style={{ background: VIOLET }}>
                 <Ic i={X} s={14} /> খোঁজা মুছুন
@@ -555,7 +555,7 @@ export default function ToolsPage({ ctx }: { ctx?: any } = {}) {
             </button>
           </div>
           {edit && (
-            <p className="text-[13px] text-gray-500 px-1">তীর চাপ দিয়ে টাইলগুলো নিজের পছন্দমতো সাজান। ক্রম এই ফোনেই থেকে যাবে।</p>
+            <p className="text-[13px] text-gray-500 px-1">তীর চাপ দিয়ে সাজান।</p>
           )}
           {activeGroup.id === 'daily' && !edit && (
             <>

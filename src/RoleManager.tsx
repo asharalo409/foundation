@@ -114,7 +114,7 @@ export default function RoleManager({ supabase, onChanged }: any) {
             <button type="button" onClick={() => setOpen(isOpen ? null : r.key)}
               className="w-full flex items-center gap-3 p-3 text-left">
               <span className="tile-3d w-10 h-10 flex items-center justify-center font-bold text-white shrink-0"
-                style={{ background: all ? 'linear-gradient(135deg,#f59e0b,#b45309)' : 'linear-gradient(135deg,#16a34a,#065f46)', borderRadius: 13 }}>
+                style={{ background: all ? '#b45309' : '#15803d', borderRadius: 12 }}>
                 {all ? <Crown size={18} /> : r.rank}
               </span>
               <span className="flex-1 min-w-0">

@@ -50,6 +50,22 @@ class Guard extends Component<{ children: ReactNode }, { err: any }> {
 
 const root = createRoot(rootEl)
 
+/* Deploy-এর পর পুরনো chunk 404 হলে পেজ ভাঙে — একবার guarded reload,
+   loop নয় (২ মিনিটে সর্বোচ্চ একবার)। */
+function chunkRecovery() {
+  try {
+    const last = Number(sessionStorage.getItem('chunk-reload-at') || 0)
+    if (Date.now() - last < 120000) return
+    sessionStorage.setItem('chunk-reload-at', String(Date.now()))
+  } catch { return }
+  location.reload()
+}
+window.addEventListener('vite:preloadError', (e: any) => { e.preventDefault?.(); chunkRecovery() })
+window.addEventListener('unhandledrejection', (e: any) => {
+  const m = String(e?.reason?.message || e?.reason || '')
+  if (/dynamically imported module|ChunkLoadError|Loading chunk/i.test(m)) chunkRecovery()
+})
+
 if ('serviceWorker' in navigator) {
   const reg = () => {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(r => r.update().catch(() => {})).catch(() => {})

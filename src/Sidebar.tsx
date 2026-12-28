@@ -51,12 +51,12 @@ export default function Sidebar({ open, onClose, items, cur, go, color, settings
         <div className="flex items-center gap-3 p-4 border-b"
           style={docked
             ? { borderColor: 'rgba(15,34,51,.06)' }
-            : { background: `linear-gradient(135deg, ${color}14, transparent 65%)` }}>
+            : { background: '#fff' }}>
           {settings?.logo_url ? (
-            <img src={settings.logo_url} className="w-11 h-11 rounded-2xl object-cover" style={{ boxShadow: '0 14px 24px -8px rgba(10,30,22,.55)', border: '1.5px solid rgba(255,255,255,.7)' }} />
+            <img src={settings.logo_url} className="w-11 h-11 rounded-2xl object-cover" style={{ border: '1px solid rgba(16,24,40,.08)' }} />
           ) : (
             <div className="tile-3d w-11 h-11 flex items-center justify-center text-white shrink-0"
-              style={{ background: `linear-gradient(150deg, ${color}f2, ${color} 55%, ${color}b0)`, borderRadius: 15 }}>
+              style={{ background: color, borderRadius: 12 }}>
               <Ico name="heart" size={20} tint={0.5} />
             </div>
           )}
@@ -97,15 +97,10 @@ export default function Sidebar({ open, onClose, items, cur, go, color, settings
                 return (
                   <button key={k} onClick={() => go(k)}
                     className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-sm font-semibold"
-                    style={on ? {
-                      background: `linear-gradient(92deg, ${color}38, ${color}16)`,
-                      color,
-                      boxShadow: `inset 3px 0 0 ${color}, inset 0 1px 0 rgba(255,255,255,.65), 0 12px 22px -10px ${color}99`,
-                      transform: 'translateX(2px)',
-                    } : undefined}>
+                    style={on ? { background: `${color}14`, color } : undefined}>
                     <span className={'w-10 h-10 flex items-center justify-center shrink-0 ' + (on ? 'tile-3d' : 'rounded-xl')}
                       style={on
-                        ? { background: `linear-gradient(150deg, ${color}f2, ${color} 55%, ${color}b0)`, color: '#fff', borderRadius: 13 }
+                        ? { background: color, color: '#fff', borderRadius: 12 }
                         : { background: 'rgba(100,116,139,.12)' }}>
                       <Ico name={k} size={20} tint={on ? 0.5 : 0.16} />
                     </span>

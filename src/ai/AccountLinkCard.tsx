@@ -96,13 +96,13 @@ export default function AccountLinkCard({ supabase, user, member, onLinked }: an
     <div className="space-y-3">
       {/* If member is already linked, display historical opening balances & partial contributions if any */}
       {member && (openingBalances.length > 0 || extraContribs.length > 0) && (
-        <div className="bg-white rounded-2xl p-4 shadow-sm space-y-2 border border-emerald-200">
-          <h3 className="font-bold text-sm text-emerald-700">পূর্বের ও আংশিক মাসিক চাঁদার রেকর্ড</h3>
+        <div className="bg-white rounded-2xl p-4 shadow-sm space-y-2 border border-slate-200">
+          <h3 className="font-bold text-sm text-[var(--prem-primary)]">পূর্বের ও আংশিক মাসিক চাঁদার রেকর্ড</h3>
           {openingBalances.map((ob: any) => (
-            <div key={ob.id} className="rounded-xl bg-emerald-50 p-3 text-xs space-y-1">
+            <div key={ob.id} className="rounded-xl bg-slate-50 p-3 text-xs space-y-1">
               <div className="flex justify-between font-bold">
                 <span>পূর্বের সংক্ষিপ্ত জের ({ob.as_of_date})</span>
-                <span className="text-emerald-700">
+                <span className="text-[var(--prem-primary)]">
                   জমা: ৳{Number(ob.total_historical_paid || 0).toLocaleString('bn-BD')}
                 </span>
               </div>
@@ -162,7 +162,7 @@ export default function AccountLinkCard({ supabase, user, member, onLinked }: an
                     className={
                       'inline-flex items-center gap-1 font-bold px-2 py-1 rounded-full ' +
                       (r.status === 'approved'
-                        ? 'bg-emerald-100 text-emerald-700'
+                        ? 'bg-slate-100 text-[var(--prem-primary)]'
                         : r.status === 'rejected'
                           ? 'bg-rose-100 text-rose-700'
                           : 'bg-amber-100 text-amber-700')
@@ -222,7 +222,7 @@ export default function AccountLinkCard({ supabase, user, member, onLinked }: an
               {busy ? 'পাঠানো হচ্ছে...' : 'লিংক অনুরোধ পাঠান'}
             </button>
           </form>
-          {msg && <p className="text-xs text-center text-emerald-700 font-medium">{msg}</p>}
+          {msg && <p className="text-xs text-center text-[var(--prem-primary)] font-medium">{msg}</p>}
         </div>
       )}
     </div>

@@ -395,10 +395,10 @@ export default function LegacyImport({ supabase, member, user, onSaved }: any) {
       </div>
 
       {/* 2. Batch Import ~50 Existing Members */}
-      <div className="bg-white rounded-2xl p-4 shadow-sm space-y-3 border border-emerald-200">
+      <div className="bg-white rounded-2xl p-4 shadow-sm space-y-3 border border-slate-200">
         <div>
           <h3 className="font-bold text-base flex items-center gap-2">
-            <FileSpreadsheet size={18} className="text-emerald-700" />
+            <FileSpreadsheet size={18} className="text-[var(--prem-primary)]" />
             <span>পূর্বের ৫০ জন বা ততোধিক সদস্যের তথ্য একসাথে তোলা</span>
           </h3>
           <p className="text-xs text-gray-500 mt-0.5">
@@ -417,7 +417,7 @@ export default function LegacyImport({ supabase, member, user, onSaved }: any) {
         />
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-500 text-emerald-700 text-xs font-semibold">
+          <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--prem-primary)] text-[var(--prem-primary)] text-xs font-semibold">
             <ImagePlus size={15} />
             <span>{imgName ? `ছবি: ${imgName}` : 'রেজিস্টারের ছবি দিন (ঐচ্ছিক)'}</span>
             <input type="file" accept="image/*" className="hidden" onChange={pickImage} />
@@ -426,7 +426,7 @@ export default function LegacyImport({ supabase, member, user, onSaved }: any) {
             type="button"
             disabled={busyParse}
             onClick={handleParse}
-            className="flex-1 bg-emerald-700 text-white font-bold rounded-xl py-2.5 px-4 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+            className="flex-1 bg-[var(--prem-primary)] text-white font-bold rounded-xl py-2.5 px-4 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {busyParse && <Loader2 size={15} className="animate-spin" />}
             <span>{busyParse ? 'AI দিয়ে বিশ্লেষণ হচ্ছে...' : 'AI দিয়ে সদস্য তালিকা প্রস্তুত করুন'}</span>
@@ -515,7 +515,7 @@ export default function LegacyImport({ supabase, member, user, onSaved }: any) {
                 </div>
 
                 {d.monthlyRecords.length > 0 && (
-                  <p className="text-[11px] text-emerald-700">
+                  <p className="text-[11px] text-[var(--prem-primary)]">
                     চিহ্নিত মাসিক রেকর্ড: {d.monthlyRecords.length} মাস (মোট{' '}
                     {taka(d.monthlyRecords.reduce((s, r) => s + Number(r.paidAmount || 0), 0))})
                   </p>
@@ -528,7 +528,7 @@ export default function LegacyImport({ supabase, member, user, onSaved }: any) {
             type="button"
             disabled={busySave}
             onClick={approveBatchImport}
-            className="w-full bg-emerald-700 text-white font-bold rounded-xl py-3 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full bg-[var(--prem-primary)] text-white font-bold rounded-xl py-3 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {busySave ? <Loader2 size={16} className="animate-spin" /> : <UserPlus size={18} />}
             <span>
@@ -541,7 +541,7 @@ export default function LegacyImport({ supabase, member, user, onSaved }: any) {
       )}
 
       {msg && (
-        <div className="rounded-xl p-3 text-xs font-semibold flex items-center gap-2 bg-emerald-50 border border-emerald-300 text-emerald-800">
+        <div className="rounded-xl p-3 text-xs font-semibold flex items-center gap-2 bg-slate-50 border border-slate-300 text-slate-800">
           <CheckCircle2 size={16} className="shrink-0" />
           <span>{msg}</span>
         </div>
@@ -578,7 +578,7 @@ function LinkApprovalRow({ req, members, initialMatch, onApprove, onReject }: an
         <button
           type="button"
           onClick={() => onApprove(req, selectedId)}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-bold"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--prem-primary)] text-white font-bold"
         >
           <CheckCircle2 size={14} />
           <span>অনুমোদন</span>

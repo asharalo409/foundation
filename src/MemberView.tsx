@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
   Shield, Crown, PenTool, Coins, Stethoscope,
@@ -59,284 +59,99 @@ const THEME: Record<string, Theme> = {
 const themeOf = (role: string, fallback: string): Theme =>
   THEME[role] || { a: fallback, b: '#0b1d2e', acc: '#e2e8f0', emblem: Star, tier: 2, tag: '' }
 
-const SPARKS: number[][] = [
-  [12, 62, 3, 0, 2.6], [30, 88, 2, 0.7, 3.1], [58, 74, 3, 1.4, 2.4], [80, 90, 2, 0.3, 3.4],
-  [20, 30, 2, 1.9, 2.9], [70, 45, 3, 1.1, 2.7], [88, 20, 2, 2.2, 3.2], [44, 12, 2, 0.5, 2.5], [8, 40, 2, 1.6, 3.0],
-]
-
-const FX_CSS = `
-@keyframes mc-spin{to{transform:rotate(360deg)}}
-@keyframes mc-tw{0%,100%{opacity:.12;transform:scale(.5)}50%{opacity:1;transform:scale(1.25)}}
-@keyframes mc-sweep{0%{transform:translateX(-170%) skewX(-20deg)}45%,100%{transform:translateX(480%) skewX(-20deg)}}
-@keyframes mc-pulse{0%,100%{box-shadow:0 0 0 0 var(--mc-acc)}50%{box-shadow:0 0 12px 3px var(--mc-acc)}}
-@keyframes mc-glow{0%,100%{box-shadow:0 8px 24px -4px var(--mc-a),0 0 10px 0 var(--mc-g)}50%{box-shadow:0 10px 34px -2px var(--mc-a),0 0 22px 2px var(--mc-g)}}
-`
 
 function FlipHero({ p, c, onBack, due = null, blood = null, own = false }: {
   p: any; c: string; onBack: () => void; due?: number | null; blood?: any; own?: boolean
 }) {
   const [flip, setFlip] = useState(false)
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, x: 50, y: 30, on: false })
-  const box = useRef<HTMLDivElement>(null)
-  const start = useRef<{ x: number; y: number } | null>(null)
-  const moved = useRef(false)
-  const reduce = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const th = themeOf(p.role, c)
   const roleName = roleLabel(p.role)
-
-  const toggle = () => {
-    if (moved.current) { moved.current = false; return }
-    setFlip(f => !f)
-  }
-  const onDown = (e: any) => { start.current = { x: e.clientX, y: e.clientY }; moved.current = false }
-  const onMove = (e: any) => {
-    if (reduce || !box.current) return
-    const r = box.current.getBoundingClientRect()
-    const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))
-    const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))
-    if (start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 10) moved.current = true
-    setTilt({ rx: (0.5 - y) * 14, ry: (x - 0.5) * 16, x: x * 100, y: y * 100, on: true })
-  }
-  const onEnd = () => {
-    start.current = null
-    setTilt(t => ({ ...t, rx: 0, ry: 0, on: false }))
-  }
-
-  const outer: any = {
-    gridArea: '1 / 1', borderRadius: 28, position: 'relative', overflow: 'hidden', display: 'flex',
-    padding: 2.5, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden',
-  }
-  const ring: any = th.tier === 1
-    ? { position: 'absolute', inset: 0, background: `linear-gradient(135deg, ${th.acc}99, ${th.a})` }
-    : {
-      position: 'absolute', inset: '-100%', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden',
-      background: `conic-gradient(from 0deg, ${th.acc}00 0deg, ${th.acc} 55deg, ${th.a} 120deg, ${th.acc}00 200deg, ${th.acc}00 260deg, ${th.acc} 310deg, ${th.acc}00 360deg)`,
-      animation: reduce ? 'none' : `mc-spin ${th.tier === 3 ? 5 : 8}s linear infinite`,
-    }
-
-  const plate: any = {
-    position: 'relative', flex: 1, borderRadius: 25.5, overflow: 'hidden', color: '#fff',
-    display: 'flex', flexDirection: 'column', justifyContent: 'center',
-    backgroundImage: [
-      `radial-gradient(120% 90% at 88% 0%, ${th.acc}26, transparent 55%)`,
-      `radial-gradient(100% 90% at 0% 100%, ${th.a}, transparent 62%)`,
-      th.tier === 3 ? 'repeating-linear-gradient(115deg, rgba(255,255,255,.04) 0 2px, transparent 2px 8px)' : '',
-      `linear-gradient(135deg, ${th.a}, ${th.b})`,
-    ].filter(Boolean).join(', '),
-  }
-
-  const shine = (mirror: boolean): any => {
-    const x = mirror ? 100 - tilt.x : tilt.x
-    return {
-      position: 'absolute', inset: 0, pointerEvents: 'none', borderRadius: 25.5,
-      opacity: tilt.on && !reduce ? 1 : 0, transition: 'opacity .4s',
-      backgroundImage:
-        `radial-gradient(circle at ${x}% ${tilt.y}%, rgba(255,255,255,.28), rgba(255,255,255,0) 55%), ` +
-        'linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,214,140,.16) 46%, rgba(150,220,255,.16) 54%, rgba(255,255,255,0) 65%)',
-      backgroundSize: '100% 100%, 260% 100%',
-      backgroundPosition: `0 0, ${x}% 0`,
-    }
-  }
-
-  const fx = (
-    <>
-      {th.tier > 1 && SPARKS.slice(0, th.tier === 3 ? 9 : 5).map(([top, left, sz, dl, du], i) => (
-        <span key={i} aria-hidden style={{
-          position: 'absolute', top: top + '%', left: left + '%', width: sz, height: sz, borderRadius: '50%',
-          background: th.acc, boxShadow: `0 0 6px 1px ${th.acc}`, pointerEvents: 'none',
-          opacity: reduce ? 0.5 : 0.12, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden',
-          animation: reduce ? 'none' : `mc-tw ${du}s ease-in-out ${dl}s infinite`,
-        }} />
-      ))}
-      {th.tier > 1 && !reduce && (
-        <span aria-hidden style={{
-          position: 'absolute', top: '-10%', bottom: '-10%', left: 0, width: '34%', pointerEvents: 'none',
-          background: 'linear-gradient(100deg, transparent, rgba(255,255,255,.24), transparent)',
-          backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden',
-          animation: `mc-sweep ${th.tier === 3 ? 5 : 7}s ease-in-out infinite`,
-        }} />
-      )}
-    </>
-  )
-
-  const pill = { background: 'rgba(255,255,255,.18)' }
-  const feeColor = due === null ? 'rgba(255,255,255,.85)' : due === 0 ? '#4ade80' : '#f87171'
   const hasPrivate = 'phone' in p
-  const hint: any = { position: 'absolute', bottom: 8, right: 16, fontSize: 10, opacity: 0.7 }
-  const medal: any = {
-    position: 'absolute', top: -6, left: -8, width: 30, height: 30, borderRadius: '50%',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    background: `linear-gradient(135deg, ${th.acc}, #ffffff)`, border: `2px solid ${th.b}`,
-    '--mc-acc': th.acc,
-    animation: !reduce && th.tier === 3 ? 'mc-pulse 2.4s ease-in-out infinite' : 'none',
-  }
-  const glow: any = th.tier === 3 && !reduce
-    ? { '--mc-a': th.a + 'aa', '--mc-g': th.acc + '55', animation: 'mc-glow 3.2s ease-in-out infinite' }
-    : { boxShadow: `0 6px 18px -6px ${th.a}99` }
+  const place = [p.upazila, p.district].filter(Boolean).join(', ')
 
+  /* একটাই ফ্ল্যাট প্রোফাইল কার্ড: কভার + ছবি + নাম + আইডি + বকেয়া/সদস্য-তারিখ + QR (উল্টালে) */
   return (
-    <div ref={box} style={{ perspective: 1200, touchAction: 'pan-y' }}
-      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onEnd}
-      onPointerLeave={onEnd} onPointerCancel={onEnd}>
-      <style>{FX_CSS}</style>
-      <div style={{
-        transformStyle: 'preserve-3d', borderRadius: 28, ...glow,
-        transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-        transition: tilt.on ? 'transform .08s linear' : 'transform .5s ease-out',
-      }}>
-        <div role="button" tabIndex={0} aria-pressed={flip}
-          aria-label="আইডি কার্ড। ছুঁলে উল্টে পেছনের QR কোড দেখাবে"
-          onClick={toggle}
-          onKeyDown={e => {
-            if (e.target !== e.currentTarget) return
-            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFlip(f => !f) }
-          }}
-          style={{
-            display: 'grid', transformStyle: 'preserve-3d', cursor: 'pointer',
-            transition: reduce ? 'none' : 'transform .65s cubic-bezier(.4,.2,.2,1)',
-            transform: flip ? 'rotateY(180deg)' : 'none', WebkitTapHighlightColor: 'transparent',
-          }}>
-
-          {/* সামনের পাশ */}
-          <div style={{ ...outer, pointerEvents: flip ? 'none' : 'auto' }}>
-            <div style={ring} />
-            <div style={{ ...plate, padding: 18 }}>
-              <span style={{ position: 'absolute', top: -40, right: -30, width: 150, height: 150, borderRadius: '50%', background: 'rgba(255,255,255,.08)' }} />
-              <span style={{ position: 'absolute', bottom: -50, left: -20, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,.06)' }} />
-              {p.joined_at && (
-                <div aria-hidden="true" style={{
-                  position: 'absolute', top: 10, right: 14, width: 48, height: 48, borderRadius: '50%',
-                  border: `1.5px solid ${th.acc}aa`, outline: `1px dashed ${th.acc}66`, outlineOffset: 3,
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                  transform: 'rotate(-12deg)', fontSize: 9, lineHeight: 1.15, textAlign: 'center',
-                  color: th.acc, pointerEvents: 'none',
-                }}>
-                  <span>সদস্য</span>
-                  <b style={{ fontSize: 12 }}>{bd(new Date(p.joined_at).getFullYear())}</b>
-                </div>
-              )}
-              <div className="relative space-y-4">
-                {own ? (
-                  <p className="text-xs font-bold truncate flex items-center gap-1.5" style={{ color: th.acc, maxWidth: 'calc(100% - 70px)' }}>
-                    <Ic i={th.emblem} s={13} />
-                    <span>{th.tag || roleName}</span>
-                  </p>
-                ) : (
-                  <button onClick={e => { e.stopPropagation(); onBack() }}
-                    className="text-sm font-semibold opacity-90">‹ সদস্য মণ্ডলী</button>
-                )}
-                <div className="flex items-center gap-4">
-                  <div style={{
-                    position: 'relative', flex: 'none', borderRadius: '50%',
-                    boxShadow: due === null ? undefined : `0 0 0 5px ${feeColor}33`,
-                  }}>
-                    <Photo p={p} size={84} ring={feeColor} />
-                    <span style={medal}>
-                      <Ic i={th.emblem} s={16} className="text-[#1a1205]" />
-                    </span>
-                    {blood?.blood_group && (
-                      <span style={{
-                        position: 'absolute', right: -8, bottom: -2, background: '#fff', color: '#be123c',
-                        borderRadius: 999, padding: '1px 7px', fontSize: 11, fontWeight: 700,
-                        boxShadow: '0 1px 4px rgba(0,0,0,.35)',
-                      }} className="inline-flex items-center gap-1">
-                        <Ic i={Droplet} s={11} /> {blood.blood_group}
-                      </span>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="text-xl font-bold leading-tight">{p.full_name}</h2>
-                    <span className="inline-block rounded-full px-3 py-0.5 text-xs font-extrabold my-1"
-                      style={{ background: `linear-gradient(90deg, ${th.acc}, ${th.acc}cc)`, color: '#1a1205' }}>
-                      {roleName}
-                    </span>
-                    <p className="text-xs opacity-85">আইডি: {p.member_code}{p.district ? ' · ' + p.district : ''}</p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2 text-[11px]">
-                  {p.is_active === false && (
-                    <span className="rounded-full px-3 py-1" style={pill}>নিষ্ক্রিয়</span>
-                  )}
-                  {due !== null && (
-                    <span className="rounded-full px-3 py-1 font-semibold inline-flex items-center gap-1"
-                      style={{ background: due === 0 ? 'rgba(74,222,128,.25)' : 'rgba(248,113,113,.3)' }}>
-                      {due === 0 ? (
-                        <>
-                          <Ic i={Check} s={12} />
-                          <span>ফি হালনাগাদ</span>
-                        </>
-                      ) : (
-                        'বকেয়া ' + bn(due) + ' মাস'
-                      )}
-                    </span>
-                  )}
-                  {p.joined_at && (
-                    <span className="rounded-full px-3 py-1" style={pill}>
-                      সদস্য হয়েছেন: {new Date(p.joined_at).toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' })}
-                    </span>
-                  )}
-                  <button type="button" aria-label="QR কোড দেখুন"
-                    onClick={e => { e.stopPropagation(); setFlip(true) }}
-                    className="rounded-full px-3 py-1 font-semibold inline-flex items-center gap-1"
-                    style={{ background: 'rgba(255,255,255,.3)' }}>
-                    <Ic i={QrCode} s={12} /> QR কোড
-                  </button>
-                </div>
-              </div>
-              <p style={hint} className="inline-flex items-center gap-1">
-                <Ic i={RotateCw} s={11} />
-                <span>ছুঁয়ে উল্টান</span>
-              </p>
-              {fx}
-              <div style={shine(false)} />
-            </div>
+    <div style={{ display: 'grid', transformStyle: 'preserve-3d', transition: 'transform .5s ease', transform: flip ? 'rotateY(180deg)' : 'none' }}>
+      {/* সামনের পাশ */}
+      <div className="bg-white rounded-2xl overflow-hidden border border-slate-100 shadow-sm"
+        style={{ gridArea: '1 / 1', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', pointerEvents: flip ? 'none' : 'auto' }}>
+        <div className="relative h-28 sm:h-32" style={{ background: c }}>
+          {p.photo_url && <img src={p.photo_url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+          {!own && (
+            <button onClick={onBack}
+              className="absolute top-3 left-3 bg-white/90 text-slate-800 text-xs font-semibold rounded-full px-3 py-1.5">
+              ‹ সদস্য মণ্ডলী
+            </button>
+          )}
+          <span className="absolute top-3 right-3 bg-white/90 text-slate-800 text-[11px] font-bold rounded-full px-2.5 py-1">
+            {roleName}
+          </span>
+        </div>
+        <div className="px-4 pb-4 relative">
+          <div className="-mt-10 mb-2 flex items-end justify-between">
+            {p.photo_url ? (
+              <img src={p.photo_url} alt={p.full_name} className="w-20 h-20 rounded-full object-cover border-4 border-white" />
+            ) : (
+              <span className="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center text-3xl font-bold text-white" style={{ background: c }}>
+                {(p.full_name || '?').slice(0, 1)}
+              </span>
+            )}
+            <button type="button" aria-label="QR কোড দেখুন" onClick={() => setFlip(true)}
+              className="rounded-full px-3 py-1.5 text-xs font-semibold border border-slate-200 text-slate-700 inline-flex items-center gap-1">
+              <Ic i={QrCode} s={13} /> QR কোড
+            </button>
           </div>
-
-          {/* পেছনের পাশ */}
-          <div style={{ ...outer, transform: 'rotateY(180deg)', pointerEvents: flip ? 'auto' : 'none' }}>
-            <div style={ring} />
-            <div style={{ ...plate, padding: '14px 16px 22px' }}>
-              <span style={{ position: 'absolute', top: -50, left: -30, width: 150, height: 150, borderRadius: '50%', background: 'rgba(255,255,255,.08)' }} />
-              <span style={{ position: 'absolute', bottom: -50, right: -20, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,.06)' }} />
-              <div className="relative">
-                <div className="flex items-center justify-between gap-3 pb-2 mb-3"
-                  style={{ borderBottom: `1px solid ${th.acc}40` }}>
-                  <div className="min-w-0">
-                    <p className="text-[10px] leading-tight flex items-center gap-1" style={{ color: th.acc }}>
-                      <Ic i={th.emblem} s={11} />
-                      <span>{roleName} পরিচয়পত্র</span>
-                    </p>
-                    <p className="font-bold leading-tight truncate">{p.full_name}</p>
-                  </div>
-                  <span className="rounded-full px-3 py-0.5 text-xs font-extrabold shrink-0"
-                    style={{ background: th.acc, color: '#1a1205' }}>{p.member_code}</span>
-                </div>
-                {/* পেছনের পাশে শুধু QR কোড — বড় করে মাঝখানে */}
-                <div className="flex flex-col items-center text-center">
-                  <span style={{ background: '#fff', borderRadius: 18, padding: 9, lineHeight: 0, boxShadow: '0 10px 24px -10px rgba(0,0,0,.45)' }}>
-                    <img src={memberQrUrl(p, blood?.blood_group || undefined, 340)} alt="সদস্যের QR কোড" width={158} height={158} style={{ borderRadius: 10 }} loading="lazy" />
-                  </span>
-                  <p className="text-xs font-bold flex items-center gap-1.5 mt-3">
-                    <Ic i={QrCode} s={13} /> সদস্যের QR কোড
-                  </p>
-                  <p className="text-[10px] opacity-75 leading-snug mt-1" style={{ maxWidth: 250 }}>
-                    যেকোনো ফোনের ক্যামেরায় স্ক্যান করলেই নাম, পদবী{hasPrivate ? ', ফোন' : ''} ও রক্তের গ্রুপসহ তথ্য কন্ট্যাক্টে সেভ করা যাবে।
-                  </p>
-                  {!hasPrivate && (
-                    <p className="text-[10px] opacity-70 mt-1.5">
-                      ফোন, ইমেইল ও ব্যক্তিগত তথ্য এখানে প্রকাশ করা হয় না।
-                    </p>
-                  )}
-                </div>
-              </div>
-              <p style={hint} className="inline-flex items-center gap-1">
-                <Ic i={RotateCw} s={11} />
-                <span>আবার ছুঁয়ে সামনে ফিরুন</span>
-              </p>
-              {fx}
-              <div style={shine(true)} />
-            </div>
+          <h2 className="text-xl font-bold leading-tight text-slate-900">{p.full_name}</h2>
+          {th.tag && <p className="text-xs text-slate-500 mt-0.5">{th.tag}</p>}
+          <p className="text-xs text-slate-500 mt-1">
+            আইডি: {p.member_code || '—'}
+            {place ? ' · ' + place : ''}
+            {blood?.blood_group ? ' · রক্ত: ' + blood.blood_group : ''}
+          </p>
+          <div className="flex flex-wrap gap-2 text-[11px] mt-3">
+            {p.is_active === false && (
+              <span className="rounded-full px-2.5 py-1 bg-slate-100 text-slate-600 font-semibold">নিষ্ক্রিয়</span>
+            )}
+            {due !== null && (
+              <span className={'rounded-full px-2.5 py-1 font-semibold inline-flex items-center gap-1 ' +
+                (due === 0 ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600')}>
+                {due === 0 ? <><Ic i={Check} s={12} /><span>ফি হালনাগাদ</span></> : 'বকেয়া ' + bn(due) + ' মাস'}
+              </span>
+            )}
+            {p.joined_at && (
+              <span className="rounded-full px-2.5 py-1 bg-slate-100 text-slate-600">
+                সদস্য হয়েছেন: {new Date(p.joined_at).toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' })}
+              </span>
+            )}
           </div>
+        </div>
+      </div>
+
+      {/* পেছনের পাশ — QR */}
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4"
+        style={{ gridArea: '1 / 1', transform: 'rotateY(180deg)', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', pointerEvents: flip ? 'auto' : 'none' }}>
+        <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-100">
+          <div className="min-w-0">
+            <p className="text-[11px] text-slate-500">{roleName} পরিচয়পত্র</p>
+            <p className="font-bold leading-tight truncate text-slate-900">{p.full_name}</p>
+          </div>
+          <span className="rounded-full px-3 py-0.5 text-xs font-bold shrink-0 text-white" style={{ background: c }}>{p.member_code}</span>
+        </div>
+        <div className="flex flex-col items-center text-center">
+          <img src={memberQrUrl(p, blood?.blood_group || undefined, 340)} alt="সদস্যের QR কোড" width={158} height={158} style={{ borderRadius: 10 }} loading="lazy" />
+          <p className="text-xs font-bold flex items-center gap-1.5 mt-3 text-slate-800">
+            <Ic i={QrCode} s={13} /> সদস্যের QR কোড
+          </p>
+          <p className="text-[11px] text-slate-500 leading-snug mt-1" style={{ maxWidth: 260 }}>
+            যেকোনো ফোনের ক্যামেরায় স্ক্যান করলেই নাম, পদবী{hasPrivate ? ', ফোন' : ''} ও রক্তের গ্রুপসহ তথ্য কন্ট্যাক্টে সেভ করা যাবে।
+          </p>
+          {!hasPrivate && (
+            <p className="text-[11px] text-slate-400 mt-1.5">ফোন, ইমেইল ও ব্যক্তিগত তথ্য এখানে প্রকাশ করা হয় না।</p>
+          )}
+          <button type="button" onClick={() => setFlip(false)}
+            className="mt-3 rounded-full px-3 py-1.5 text-xs font-semibold border border-slate-200 text-slate-700 inline-flex items-center gap-1">
+            <Ic i={RotateCw} s={12} /> সামনে ফিরুন
+          </button>
         </div>
       </div>
     </div>
@@ -439,10 +254,10 @@ export default function MemberView({ supabase, settings, p, selfId, onBack, onNa
   const fundName = (id: string) => d.funds.find((f: any) => f.id === id)?.name || 'অন্যান্য'
 
   const kpi: [string, string, string][] = [
-    [taka(total), 'মোট দান', '#5e35b1'],
-    [bn(d.don.length) + ' বার', 'দানের সংখ্যা', '#1e88e5'],
-    [bn(paidCount) + '/১২', bd(year) + ' সালে ফি', '#16a34a'],
-    [bn(dueCount) + ' মাস', dueAmt > 0 ? 'বকেয়া ' + taka(dueAmt) : 'বকেয়া নেই', dueCount ? '#dc2626' : '#16a34a'],
+    [taka(total), 'মোট দান', '#0f172a'],
+    [bn(d.don.length) + ' বার', 'দানের সংখ্যা', '#0f172a'],
+    [bn(paidCount) + '/১২', bd(year) + ' সালে ফি', '#0f172a'],
+    [bn(dueCount) + ' মাস', dueAmt > 0 ? 'বকেয়া ' + taka(dueAmt) : dueCount ? 'বকেয়া' : 'বকেয়া নেই', dueCount ? '#dc2626' : '#16a34a'],
   ]
 
   const attPct = d.att && d.att.length ? Math.round((d.att.filter((x: any) => x.present).length / d.att.length) * 100) : null
@@ -464,40 +279,10 @@ export default function MemberView({ supabase, settings, p, selfId, onBack, onNa
 
   return (
     <div className="space-y-4">
-      {/* ফেসবুক-স্টাইল প্রোফাইল হেডার: কভার + বড় ছবি */}
-      <div className="pl-card overflow-hidden">
-        <div className="relative h-32 sm:h-40" style={{ background: `linear-gradient(130deg, ${c}, #150A26)` }}>
-          {p.photo_url && (
-            <img src={p.photo_url} alt="" className="absolute inset-0 w-full h-full object-cover opacity-40 scale-110" style={{ filter: 'blur(3px)' }} />
-          )}
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, transparent 30%, rgba(0,0,0,.38))' }} />
-          <span className="absolute top-3 right-3 pl-badge" style={{ background: 'rgba(255,255,255,.85)' }}>
-            {roleLabel(p.role || '')}
-          </span>
-        </div>
-        <div className="relative px-4 pb-4">
-          <div className="-mt-12 mb-2 w-24 h-24">
-            {p.photo_url ? (
-              <img src={p.photo_url} alt={p.full_name} className="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg" />
-            ) : (
-              <span className="w-24 h-24 rounded-full border-4 border-white shadow-lg flex items-center justify-center text-3xl font-extrabold text-white" style={{ background: c }}>
-                {(p.full_name || '?').slice(0, 1)}
-              </span>
-            )}
-          </div>
-          <h2 className="text-[22px] font-extrabold leading-tight">{p.full_name}</h2>
-          <p className="text-xs text-gray-500">
-            আইডি: {p.member_code || '—'}
-            {p.district ? ' · ' + p.district : ''}{p.upazila ? ', ' + p.upazila : ''}
-            {d.blood?.blood_group ? ' · রক্ত: ' + d.blood.blood_group : ''}
-          </p>
-        </div>
-      </div>
-
       <FlipHero p={p} c={c} onBack={onBack} due={curDue} blood={d.blood} own={selfId === null} />
 
       <details className="pl-card p-4">
-        <summary className="font-bold text-sm cursor-pointer">QR দিয়ে তথ্য শেয়ার করুন (ইন্টারনেট ছাড়াই)</summary>
+        <summary className="font-bold text-sm cursor-pointer">QR শেয়ার</summary>
         <div className="pt-3">
           <ShareQR
             title={p.full_name}
@@ -517,13 +302,13 @@ export default function MemberView({ supabase, settings, p, selfId, onBack, onNa
       {selfId === p.id && (
         <button onClick={() => onNav('me')}
           className="w-full rounded-xl py-3 font-semibold text-white" style={{ background: c }}>
-          এটা আপনার প্রোফাইল · আমার সম্পূর্ণ ড্যাশবোর্ড ও আইডি কার্ড ›
+          আমার ড্যাশবোর্ড ›
         </button>
       )}
 
       <div className="grid grid-cols-2 gap-3">
         {kpi.map(([v, l, col]) => (
-          <div key={l} className="bg-white rounded-2xl p-3 shadow-sm" style={{ borderLeft: `4px solid ${col}` }}>
+          <div key={l} className="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
             <p className="text-lg font-bold" style={{ color: col }}>{v}</p>
             <p className="text-[11px] text-gray-500">{l}</p>
           </div>
@@ -558,7 +343,7 @@ export default function MemberView({ supabase, settings, p, selfId, onBack, onNa
             <div key={i} className="flex-1 h-full flex items-end">
               <div className="w-full rounded-t" style={{
                 height: (v / maxM) * 100 + '%', minHeight: v > 0 ? 3 : 0,
-                background: `linear-gradient(to top, ${c}, ${c}88)`,
+                background: c,
               }} />
             </div>
           ))}
@@ -613,7 +398,7 @@ export default function MemberView({ supabase, settings, p, selfId, onBack, onNa
       </Card>
 
       <p className="text-[11px] text-gray-400 text-center pb-2">
-        ফি ও দানের তথ্য সংগঠনের স্বচ্ছতা নীতি অনুযায়ী সব সদস্য দেখতে পান। ফোন, ইমেইল ও ব্যক্তিগত তথ্য এখানে দেখানো হয় না।
+ফোন ও ব্যক্তিগত তথ্য এখানে দেখানো হয় না।
       </p>
     </div>
   )

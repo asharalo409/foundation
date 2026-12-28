@@ -174,13 +174,8 @@ header.sticky {
   box-shadow: var(--prem-shadow-card);
 }
 
-/* Gradient headline text */
-.prem-grad-text {
-  background: linear-gradient(92deg, var(--prem-primary-deep), var(--prem-primary-bright) 55%, var(--prem-gold));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+/* Headline text: flat theme colour */
+.prem-grad-text { color: var(--prem-primary); }
 
 /* Thin premium scrollbar */
 * { scrollbar-width: thin; scrollbar-color: rgba(175, 80, 255, .35) transparent; }
@@ -255,21 +250,12 @@ header.sticky {
    drifting background glows. Overrides the subtler round-1 values.
    ═══════════════════════════════════════════════════════════════════ */
 :root {
-  --prem-shadow-card: 0 2px 3px rgba(15, 34, 51, .06), 0 10px 18px -8px rgba(15, 34, 51, .14), 0 30px 48px -20px rgba(175, 80, 255, .38);
-  --prem-shadow-lift: 0 4px 6px rgba(15, 34, 51, .07), 0 16px 26px -10px rgba(15, 34, 51, .18), 0 38px 58px -22px rgba(175, 80, 255, .48);
-  --prem-shadow-pop: 0 24px 48px -14px rgba(15, 34, 51, .42);
-  --tile-3d-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, .55),
-    inset 0 -10px 16px rgba(0, 0, 0, .18),
-    inset 0 0 0 1px rgba(255, 255, 255, .18),
-    0 3px 5px rgba(15, 34, 51, .18),
-    0 16px 26px -10px rgba(15, 34, 51, .5);
-  --card-3d-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .95),
-    inset 0 -1px 0 rgba(175, 80, 255, .06),
-    0 2px 3px rgba(15, 34, 51, .06),
-    0 12px 20px -8px rgba(15, 34, 51, .15),
-    0 32px 52px -22px rgba(175, 80, 255, .42);
+  /* Flat, restrained shadows (2026-12-28 unslop: no 3D/glow/gloss) */
+  --prem-shadow-card: 0 1px 2px rgba(16, 24, 40, .05);
+  --prem-shadow-lift: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 10px -6px rgba(16, 24, 40, .12);
+  --prem-shadow-pop: 0 8px 20px -10px rgba(16, 24, 40, .25);
+  --tile-3d-shadow: none;
+  --card-3d-shadow: 0 1px 2px rgba(16, 24, 40, .05);
 }
 
 /* ── Keyframes: float / sheen sweep / background drift ── */
@@ -291,8 +277,8 @@ header.sticky {
   50% { transform: translate(-8vw, -5vh) scale(.94) }
 }
 
-.prem-float { animation: prem-float 5s ease-in-out infinite; }
-.prem-float-d { animation: prem-float 6.5s ease-in-out 1.4s infinite; }
+.prem-float { animation: none; }
+.prem-float-d { animation: none; }
 
 /* Light-sheen sweep host — needs position:relative + overflow:hidden on host */
 .sheen-host { position: relative; overflow: hidden; }
@@ -302,9 +288,8 @@ header.sticky {
   top: -12%; bottom: -12%;
   width: 55%;
   left: -70%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .34), transparent);
-  transform: skewX(-18deg);
-  animation: prem-sheen 5.5s ease-in-out infinite;
+  background: none;
+  animation: none;
   pointer-events: none;
   z-index: 3;
 }
@@ -313,31 +298,24 @@ header.sticky {
 .tile-3d {
   position: relative;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 12px;
   color: #fff;
-  box-shadow: var(--tile-3d-shadow);
-  transform: perspective(340px) rotateX(0deg);
-  transition: transform .18s ease, box-shadow .22s ease;
+  box-shadow: none;
+  transition: opacity .15s ease;
 }
 .tile-3d::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(155deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .06) 42%, rgba(0, 0, 0, .10) 100%);
+  background: none;
   pointer-events: none;
 }
-.tile-3d:active {
-  transform: perspective(340px) rotateX(9deg) scale(.94);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, .4),
-    inset 0 -6px 12px rgba(0, 0, 0, .2),
-    0 6px 12px -6px rgba(15, 34, 51, .45);
-}
+.tile-3d:active { opacity: .85; }
 
 /* ── Raised 3D card — pairs with the element's own bg (bg-white etc.) ── */
 .card-3d {
-  border-radius: 26px !important;
-  border: 1px solid rgba(175, 80, 255, .16) !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(16, 24, 40, .08) !important;
   box-shadow: var(--card-3d-shadow) !important;
 }
 
@@ -345,12 +323,8 @@ header.sticky {
 .btn-3d {
   position: relative;
   overflow: hidden;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, .45),
-    inset 0 -8px 14px rgba(0, 0, 0, .16),
-    0 4px 6px rgba(15, 34, 51, .16),
-    0 18px 30px -10px rgba(155, 48, 232, .55) !important;
-  transition: transform .16s ease, box-shadow .2s ease;
+  box-shadow: none !important;
+  transition: opacity .15s ease;
 }
 .btn-3d::after {
   content: '';
@@ -358,14 +332,11 @@ header.sticky {
   top: -12%; bottom: -12%;
   width: 55%;
   left: -70%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .4), transparent);
-  transform: skewX(-18deg);
-  animation: prem-sheen 4.8s ease-in-out infinite;
+  background: none;
+  animation: none;
   pointer-events: none;
 }
-.btn-3d:active {
-  transform: perspective(340px) rotateX(8deg) scale(.96);
-}
+.btn-3d:active { opacity: .88; }
 
 /* ── True flip-clock digit tile ── */
 .flip-tile {
@@ -524,12 +495,7 @@ main .bg-gray-50, main .bg-slate-50 {
   color: #fff;
   padding: 9px 14px;
   border-radius: 14px;
-  background: linear-gradient(120deg, var(--prem-primary-deep), var(--prem-primary) 55%, var(--prem-primary-bright));
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, .45),
-    inset 0 -8px 14px rgba(0, 0, 0, .18),
-    0 12px 22px -10px rgba(155, 48, 232, .55);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  background: var(--prem-primary);
 }
 
 /* ── Colour swatches / toggles: chunky depth ── */
@@ -711,18 +677,11 @@ main .mint-card {
 /* ── Desktop dashboard: Mint-clean overrides inside .mint-desk ── */
 @media (min-width: 1024px) {
   .mint-desk .card-3d {
-    border-radius: 18px !important;
-    border-color: rgba(15, 34, 51, .06) !important;
-    box-shadow:
-      0 1px 2px rgba(16, 24, 40, .05),
-      0 12px 32px -16px rgba(16, 24, 40, .12) !important;
+    border-radius: 16px !important;
+    border-color: rgba(16, 24, 40, .08) !important;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .05) !important;
   }
-  .mint-desk .tile-3d {
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, .35),
-      inset 0 -5px 9px rgba(0, 0, 0, .12),
-      0 6px 14px -6px rgba(15, 34, 51, .35);
-  }
+  .mint-desk .tile-3d { box-shadow: none; }
   .mint-desk .tile-3d:active { transform: scale(.96); }
   /* KPI cards: pure white on desktop, like Mint's stat cards */
   .mint-desk .kpi-card { background: #fff !important; }
@@ -737,11 +696,9 @@ html.dark .mint-desk .kpi-card { background: #101012; }
 
 @media (max-width: 1023.5px) {
   .mint-desk .card-3d {
-    border-radius: 20px !important;
-    border: 1px solid rgba(15, 34, 51, .06) !important;
-    box-shadow:
-      0 1px 2px rgba(16, 24, 40, .05),
-      0 10px 30px -14px rgba(16, 24, 40, .10) !important;
+    border-radius: 16px !important;
+    border: 1px solid rgba(16, 24, 40, .08) !important;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .05) !important;
   }
   html.dark .mint-desk .card-3d {
     border-color: rgba(255, 255, 255, .08) !important;

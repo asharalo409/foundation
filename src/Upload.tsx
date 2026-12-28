@@ -22,11 +22,13 @@ export default function PhotoPicker({
   folder,
   label,
   onDone,
+  className,
 }: {
   supabase: any
   folder: string
   label: string
   onDone: (url: string) => void
+  className?: string
 }) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
@@ -53,7 +55,7 @@ export default function PhotoPicker({
 
   return (
     <div>
-      <label className="inline-block border border-green-700 text-green-700 rounded-lg px-3 py-2 text-sm font-semibold">
+      <label className={className || "inline-block border border-green-700 text-green-700 rounded-lg px-3 py-2 text-sm font-semibold"}>
         {busy ? 'আপলোড হচ্ছে...' : label}
         <input type="file" accept="image/*" className="hidden" onChange={pick} disabled={busy} />
       </label>

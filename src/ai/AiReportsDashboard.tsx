@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Download, Loader2, Printer, Sparkles } from 'lucide-react'
+import { Download, Loader2, Printer, BarChart3 } from 'lucide-react'
 import { feeFor } from '../feeRate'
 import { can } from '../roles'
 import { buildFoundationAiContext } from './aiContext'
@@ -265,9 +265,9 @@ export default function AiReportsDashboard({ supabase, settings, member, user }:
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div className="bg-white rounded-2xl p-3.5 shadow-sm border-l-4 border-emerald-600">
+        <div className="bg-white rounded-2xl p-3.5 shadow-sm border-l-4 border-[var(--prem-primary)]">
           <p className="text-[11px] text-gray-500">সর্বমোট আয়</p>
-          <p className="font-bold text-base text-emerald-700 tabular-nums">{taka(totalInAll)}</p>
+          <p className="font-bold text-base text-[var(--prem-primary)] tabular-nums">{taka(totalInAll)}</p>
         </div>
         <div className="bg-white rounded-2xl p-3.5 shadow-sm border-l-4 border-rose-600">
           <p className="text-[11px] text-gray-500">সর্বমোট ব্যয়</p>
@@ -289,25 +289,25 @@ export default function AiReportsDashboard({ supabase, settings, member, user }:
       </div>
 
       {/* AI Narrative Summary Button */}
-      <div className="bg-white rounded-2xl p-4 shadow-sm space-y-2 border border-emerald-200">
+      <div className="bg-white rounded-2xl p-4 shadow-sm space-y-2 border border-slate-200">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h4 className="font-bold text-sm flex items-center gap-1.5">
-            <Sparkles size={16} className="text-emerald-600" />
+            <BarChart3 size={16} className="text-[var(--prem-primary)]" />
             <span>মানবসেবা AI আর্থিক বিশ্লেষণ</span>
           </h4>
           <button
             type="button"
             disabled={aiBusy}
             onClick={generateAiReport}
-            className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold disabled:opacity-50"
+            className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--prem-primary)] text-white text-xs font-bold disabled:opacity-50"
           >
-            {aiBusy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+            {aiBusy ? <Loader2 size={14} className="animate-spin" /> : <BarChart3 size={14} />}
             <span>{aiBusy ? 'বিশ্লেষণ চলছে...' : 'AI সারসংক্ষেপ তৈরি করুন'}</span>
           </button>
         </div>
         {aiErr && <p className="text-xs text-rose-600">{aiErr}</p>}
         {aiSummary && (
-          <div className="rounded-xl bg-emerald-50/70 p-3 text-xs leading-relaxed whitespace-pre-wrap">
+          <div className="rounded-xl bg-slate-50/70 p-3 text-xs leading-relaxed whitespace-pre-wrap">
             {aiSummary}
           </div>
         )}
@@ -319,7 +319,7 @@ export default function AiReportsDashboard({ supabase, settings, member, user }:
           <h4 className="font-bold text-sm">{year} সালের মাসিক আয় বনাম ব্যয়</h4>
           <div className="flex gap-3 text-[11px]">
             <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600" /> আয়
+              <span className="w-2.5 h-2.5 rounded-xs bg-[var(--prem-primary)]" /> আয়
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-xs bg-rose-500" /> ব্যয়
@@ -331,7 +331,7 @@ export default function AiReportsDashboard({ supabase, settings, member, user }:
             <div key={m} className="h-full flex flex-col justify-end items-center gap-1">
               <div className="w-full flex items-end justify-center gap-0.5 flex-1">
                 <div
-                  className="w-1/2 rounded-t bg-emerald-600"
+                  className="w-1/2 rounded-t bg-[var(--prem-primary)]"
                   title={`${m} আয়: ${taka(monthlyIn[i])}`}
                   style={{ height: `${(monthlyIn[i] / maxMonthVal) * 100}%`, minHeight: monthlyIn[i] > 0 ? 4 : 0 }}
                 />
@@ -350,7 +350,7 @@ export default function AiReportsDashboard({ supabase, settings, member, user }:
       {/* 7 Income Categories & 9 Expense Categories */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="bg-white rounded-2xl p-4 shadow-sm space-y-2">
-          <h4 className="font-bold text-sm text-emerald-700">৭টি খাত অনুযায়ী আয় ({year})</h4>
+          <h4 className="font-bold text-sm text-[var(--prem-primary)]">৭টি খাত অনুযায়ী আয় ({year})</h4>
           <div className="space-y-1.5 text-xs">
             {INCOME_CATEGORIES.map(cat => {
               const val = incomeCatMap[cat] || 0
@@ -362,7 +362,7 @@ export default function AiReportsDashboard({ supabase, settings, member, user }:
                     <b className="tabular-nums">{taka(val)}</b>
                   </div>
                   <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
-                    <div className="h-full bg-emerald-600" style={{ width: `${pct}%` }} />
+                    <div className="h-full bg-[var(--prem-primary)]" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               )
@@ -412,7 +412,7 @@ export default function AiReportsDashboard({ supabase, settings, member, user }:
                 return (
                   <tr key={f.id}>
                     <td className="py-2 pr-2 font-medium">{f.name}</td>
-                    <td className="py-2 px-2 text-right text-emerald-700 tabular-nums">{taka(fIn)}</td>
+                    <td className="py-2 px-2 text-right text-[var(--prem-primary)] tabular-nums">{taka(fIn)}</td>
                     <td className="py-2 px-2 text-right text-rose-600 tabular-nums">{taka(fOut)}</td>
                     <td className="py-2 pl-2 text-right font-bold tabular-nums">{taka(fIn - fOut)}</td>
                   </tr>
@@ -456,13 +456,13 @@ export default function AiReportsDashboard({ supabase, settings, member, user }:
                       <div className="text-[10px] text-gray-400">{m.member_code}</div>
                     </td>
                     <td className="py-2 px-2 text-right tabular-nums">{taka(m.expectedTotal)}</td>
-                    <td className="py-2 px-2 text-right text-emerald-700 font-semibold tabular-nums">
+                    <td className="py-2 px-2 text-right text-[var(--prem-primary)] font-semibold tabular-nums">
                       {taka(m.paidTotal)}
                     </td>
                     <td
                       className={
                         'py-2 px-2 text-right font-bold tabular-nums ' +
-                        (m.dueTotal > 0 ? 'text-rose-600' : 'text-emerald-700')
+                        (m.dueTotal > 0 ? 'text-rose-600' : 'text-[var(--prem-primary)]')
                       }
                     >
                       {taka(m.dueTotal)}
