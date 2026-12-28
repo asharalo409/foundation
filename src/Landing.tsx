@@ -38,6 +38,7 @@ import HeroSlider from './r5/heroslider'
 import DonationGoal from './r5/goalbar'
 import { StepSection, StepsStyle } from './Steps'
 import { can } from './roles'
+import { LOGO_256 } from './logoData'
 
 const bn = (n: number) => Number(n || 0).toLocaleString('bn-BD')
 const taka = (n: number) => '৳' + Math.round(n || 0).toLocaleString('bn-BD')
@@ -55,11 +56,11 @@ const CATS: Record<string, string> = {
 const SVC = ['#AF50FF', '#3EA8F5', '#FFB020', '#C77DFF', '#22B573', '#F4506A']
 const WHY: [LucideIcon, string, string][] = [
   [Eye, 'স্বচ্ছ হিসাব', 'প্রতিটি অনুদান ও খরচ রসিদ-ভাউচারসহ সময় ধরে লেখা থাকে, সদস্যরা পুরো হিসাব দেখতে পান।'],
-  [BadgeCheck, 'যাচাইকৃত কাজ', 'মাঠের প্রতিটি কাজ ছবি ও প্রমাণসহ দায়িত্বশীলরা যাচাই করার পরই প্রকাশ পায়।'],
+  [BadgeCheck, 'যাচাইকৃত কাজ', 'মাঠের কাজ ছবি ও প্রমাণসহ যাচাই করে তারপরই প্রকাশ করা হয়।'],
   [Receipt, 'রসিদসহ অনুদান', 'বিকাশ, নগদ বা ব্যাংকে পাঠিয়ে ট্রানজেকশন নম্বর জমা দিন, যাচাইয়ের পর রসিদ নম্বরসহ হিসাবে যোগ হয়।'],
   [TrendingUp, 'অগ্রগতি সরাসরি', 'প্রতিটি প্রকল্পের লক্ষ্যমাত্রা, সংগৃহীত টাকা ও আপডেট এক জায়গায়।'],
   [Droplet, 'রক্তদাতা নেটওয়ার্ক', 'জরুরি রক্তের আবেদন করুন, সদস্য রক্তদাতারা সাড়া দেন।'],
-  [PhoneCall, 'বিপদে পাশে', 'আবেদন ও হটলাইনের মাধ্যমে প্রয়োজনে যোগাযোগ করুন।'],
+  [PhoneCall, 'বিপদে পাশে', 'প্রয়োজনে আবেদন করুন, বা হটলাইনে ফোন করুন।'],
 ]
 
 // ── হোম পেজের ছোট সহায়ক অংশ ──
@@ -209,7 +210,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
   async function refreshBlood() {
     const [bRes, dRes] = await Promise.all([
       supabase.from('blood_requests').select('*').order('created_at', { ascending: false }).limit(15),
-      supabase.from('blood_donors').select('id, blood_group'),
+      supabase.from('blood_donors_public').select('id, blood_group'),
     ])
     const active = await filterAndCleanupBloodRequests(supabase, bRes?.data || [])
     setBlood(active)
@@ -240,7 +241,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
         .limit(5),
       supabase.from('members').select('id').eq('is_active', true),
       supabase.from('projects').select('id').eq('status', 'active'),
-      supabase.from('blood_donors').select('id, blood_group'),
+      supabase.from('blood_donors_public').select('id, blood_group'),
       supabase.from('events')
         .select('id, title, type, event_date, location')
         .gte('event_date', new Date(Date.now() - 3 * 3600 * 1000).toISOString())
@@ -336,14 +337,14 @@ export default function Landing({ supabase, settings, user, onNav, member, child
     bloodFilter === 'pending' ? pendingBlood : bloodFilter === 'managed' ? managedBlood : blood
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <style>{LP_CSS}</style>
       <StepsStyle />
 
       {/* ধাপ ১ — হিরো */}
-      <StepSection n={1} title="হিরো" sub="স্বাগতম ও পরিচিতি" color={color}>
+      <StepSection n={1} title="হিরো" sub="স্বাগতম ও পরিচিতি" color={color} hideHead>
       {feat('clock') && (
-        <div className="-mt-4">
+        <div>
           <ClockCard settings={settings} onNav={onNav} />
         </div>
       )}
@@ -359,21 +360,13 @@ export default function Landing({ supabase, settings, user, onNav, member, child
             <div className="hero-slider-fill absolute inset-0">
               <HeroSlider supabase={supabase} settings={settings} color={color} onNav={onNav} />
             </div>
-            <span className="absolute top-3.5 right-3.5 rounded-full px-3 py-1.5 text-[11px] font-bold z-10 pointer-events-none"
-              style={{ background: '#f59e0b', color: '#3a2503', boxShadow: '0 10px 20px -8px rgba(245,158,11,.8)' }}>
-              স্বচ্ছ হিসাব
-            </span>
           </div>
           <div className="absolute left-1/2 -bottom-12 -translate-x-1/2">
             <div data-plx="0.03" className="w-28 h-28 sm:w-32 sm:h-32 rounded-[26px] bg-white p-1.5 flex items-center justify-center"
               style={{ boxShadow: '0 18px 34px -14px rgba(6,40,26,.4), 0 0 0 1px rgba(15,34,51,.05)' }}>
-              {settings?.logo_url
-                ? <img src={settings.logo_url} className="w-full h-full object-cover rounded-[20px]" />
-                : (
-                  <span className="w-full h-full rounded-[20px] flex items-center justify-center" style={{ background: `${color}12` }}>
-                    <Ico name="heart" size={52} tint={0.4} />
-                  </span>
-                )}
+              <img src={settings?.logo_url || LOGO_256} alt={org} width={256} height={256}
+                loading="eager" fetchPriority="high" decoding="async"
+                className="w-full h-full object-cover rounded-[20px]" />
             </div>
           </div>
         </div>
@@ -385,7 +378,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
       </StepSection>
 
       {/* ধাপ ২ — আজকের ঝলক */}
-      <StepSection n={2} title="আজকের ঝলক" sub="আজকের আয়াত, হাদিস ও সর্বশেষ ঘোষণা" color={color}>
+      <StepSection n={2} title="আজকের ঝলক" sub="আজকের আয়াত, হাদিস ও সর্বশেষ ঘোষণা" color={color} hideHead>
       <StoryRings supabase={supabase} settings={settings} member={member} go={onNav} color={color} />
 
       {feat('home_daily') && <DailyVerse />}
@@ -428,14 +421,14 @@ export default function Landing({ supabase, settings, user, onNav, member, child
       </StepSection>
 
       {/* ধাপ ৩ — সেবা ও টুলস */}
-      <StepSection n={3} title="সেবা ও টুলস" sub="আবেদন, পছন্দের সেবা ও সব টুলস" color={color}>
+      <StepSection n={3} title="সেবা ও টুলস" sub="আবেদন, পছন্দের সেবা ও সব টুলস" color={color} hideHead>
       {/* ছবির নিচে সরাসরি রক্ত দান, সাহায্য আবেদন ও জরুরি রক্তের তালিকা */}
       {feat('home_actions') && (
         <section className="space-y-4">
           <Head
             tag="রক্ত ও সাহায্য আবেদন"
             title="আমরা পাশে আছি"
-            sub="রক্ত বা সাহায্যের আবেদন সরাসরি করুন — রক্তের আবেদন সাথে সাথেই প্রকাশিত হয়।"
+            sub="রক্ত বা সাহায্য দরকার হলে এখান থেকেই আবেদন করুন। রক্তের আবেদন সাথে সাথেই প্রকাশ পায়।"
           />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
             {actions.map(([Icon, t, d, fn, c]) => (
@@ -541,7 +534,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
                         : 'এখন কোনো সক্রিয় রক্তের আবেদন নেই।'}
                   </p>
                   <p className="text-xs text-slate-500">
-                    কারও জরুরি রক্ত প্রয়োজন হলে উপরের "+ রক্তের আবেদন" বাটনে ক্লিক করে সাথে সাথেই সবার সামনে প্রকাশ করুন।
+                    কারও জরুরি রক্ত দরকার হলে উপরের বাটনে আবেদন করুন — সাথে সাথেই সবাই দেখতে পাবে।
                   </p>
                 </div>
               )}
@@ -571,7 +564,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
       </StepSection>
 
       {/* ধাপ ৪ — সদস্যরা */}
-      <StepSection n={4} title="সদস্যরা" sub="আমাদের পরিবার — মুখ, সংখ্যা ও কমিটি" color={color}>
+      <StepSection n={4} title="সদস্যরা" sub="আমাদের পরিবার — মুখ, সংখ্যা ও কমিটি" color={color} hideHead>
 
       {!isMem && (
         <section className="relative text-center space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-12 lg:gap-y-3 lg:items-center lg:text-left lg:space-y-0">
@@ -584,17 +577,17 @@ export default function Landing({ supabase, settings, user, onNav, member, child
             style={{ width: 24, height: 24, left: 10, top: 74, background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,.95), rgba(13,169,92,.5) 50%, rgba(13,169,92,.06) 78%)', boxShadow: '0 10px 18px -6px rgba(8,122,67,.5)', opacity: .85 }} />
           <span className="relative inline-block rounded-full px-3.5 py-1.5 text-xs font-bold"
             style={{ background: 'linear-gradient(150deg, #f0fdf4, #bbf7d0)', color: '#166534', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.9), inset 0 -4px 8px rgba(8,122,67,.12), 0 10px 18px -8px rgba(8,122,67,.45)', border: '1px solid rgba(8,122,67,.2)' }}>
-            {families > 0 ? bn(families) + '+ পরিবার আমাদের সহায়তা পেয়েছে' : 'সমাজসেবা • মানবতা • স্বেচ্ছাসেবা'}
+            {families > 0 ? bn(families) + '+ পরিবার আমাদের সহায়তা পেয়েছে' : 'মানুষের পাশে, মানবতার পাশে'}
           </span>
           <h1 className="relative text-[38px] font-extrabold tracking-tight leading-[1.15]" style={{ textShadow: '0 2px 0 rgba(255,255,255,.6), 0 10px 24px rgba(8,90,50,.18)' }}>
-            ছোট একটি দান হয়ে ওঠে{' '}
+            ছোট একটি দান,{' '}
             <span className="prem-grad-text" style={{ ['--prem-primary-deep' as any]: color }}>
               কারও
             </span>{' '}
             পুরো আগামীকাল।
           </h1>
           <p className="relative text-sm text-gray-600 max-w-md mx-auto lg:mx-0">
-            {org} অসহায়, সুবিধাবঞ্চিত ও বিপদগ্রস্ত মানুষের পাশে দাঁড়ায়। খাদ্য, শিক্ষা, চিকিৎসা, রক্তদান ও দুর্যোগ সহায়তায়, প্রতিটি টাকার হিসাবসহ।
+            {org} বিপদে পড়া মানুষের পাশে দাঁড়ায়। খাদ্য, শিক্ষা, চিকিৎসা, রক্তদান ও দুর্যোগ সহায়তা — প্রতিটি টাকার হিসাব সবার সামনে খোলা।
           </p>
           <div className="flex flex-wrap justify-center lg:justify-start gap-2.5">
             <button className="mint-cta prem-lift text-white font-bold rounded-full px-8 py-4 text-[15px]"
@@ -627,7 +620,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
           {/* আসল 3D রিং ক্যারোসেল — ছবি নিজে ঘোরে, টেনে ঘোরানো যায় (ডেস্কটপে হিরোর ডান কলামে) */}
           <div className="relative pt-3 lg:pt-0 lg:col-start-2 lg:row-start-1 lg:row-span-6">
             <p className="text-center text-[11px] font-bold tracking-wide text-gray-500 mb-1">
-              আমাদের কার্যক্রম — 3D রিং (টেনে ঘোরান)
+              আমাদের কার্যক্রম (টেনে ঘোরান)
             </p>
             {gallery.length >= 4 ? (
               <RingCarousel
@@ -709,7 +702,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
       </StepSection>
 
       {/* ধাপ ৫ — দান ও তহবিল */}
-      <StepSection n={5} title="দান ও তহবিল" sub="লক্ষ্য, স্বচ্ছ হিসাব ও চলমান প্রকল্প" color={color}>
+      <StepSection n={5} title="দান ও তহবিল" sub="লক্ষ্য, স্বচ্ছ হিসাব ও চলমান প্রকল্প" color={color} hideHead>
       <DonationGoal supabase={supabase} settings={settings} isAdmin={isMem && can(member, '*')} />
 
       {/* এক নজরে ফাউন্ডেশন (FoundationSummaryCard + AI বিশ্লেষণ) ও সংগ্রহ অগ্রগতি */}
@@ -753,7 +746,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
       {topRows.length > 0 && (
         <Reveal>
           <section className="bg-white rounded-2xl p-5 shadow-sm space-y-4">
-            <Head tag="স্বচ্ছতা" title="অনুদান কোন খাতে এসেছে" sub="সবার জন্য উন্মুক্ত হিসাবের সারাংশ।" />
+            <Head tag="স্বচ্ছতা" title="অনুদান কোন খাতে এসেছে" sub="হিসাবটা সবার জন্যই খোলা।" />
             <div className="flex items-center gap-4">
               <div className="relative">
                 <Donut rows={topRows} total={total} />
@@ -786,7 +779,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
                 <span className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold bg-green-100 text-green-800">
                   লাইভ লেনদেন
                 </span>
-                <h2 className="text-lg font-bold mt-1">সাম্প্রতিক অনুদান (Recent Donations)</h2>
+                <h2 className="text-lg font-bold mt-1">সাম্প্রতিক অনুদান</h2>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {isMem && (
@@ -821,7 +814,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
                 )}
 
                 {ready && recentDon.length === 0 && (
-                  <p className="text-sm text-gray-500 text-center py-4">এখনও কোনো অনুদান রেকর্ড হয়নি।</p>
+                  <p className="text-sm text-gray-500 text-center py-4">এখনও কোনো অনুদান জমা হয়নি।</p>
                 )}
 
                 {recentDon.length > 0 && (
@@ -903,7 +896,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
 
       {feat('home_projects') && (
         <section id="campaigns" className="space-y-4">
-          <Head tag="চলমান প্রকল্প" title="যাদের অপেক্ষায় প্রকল্পগুলো"
+          <Head tag="চলমান প্রকল্প" title="এখন যে কাজগুলো চলছে"
             sub="প্রতিটি প্রকল্পের অগ্রগতি নিয়মিত হালনাগাদ হয়।" />
           {!ready && <div className="space-y-4"><Skel /><Skel /></div>}
           {ready && projects.length === 0 && <p className="text-center text-sm text-gray-500">এখনও কোনো চলমান প্রকল্প নেই</p>}
@@ -954,10 +947,10 @@ export default function Landing({ supabase, settings, user, onNav, member, child
       </StepSection>
 
       {/* ধাপ ৬ — গ্যালারি ও কার্যক্রম */}
-      <StepSection n={6} title="গ্যালারি ও কার্যক্রম" sub="ছবি, মাঠের কাজ ও আগামী পরিকল্পনা" color={color}>
+      <StepSection n={6} title="গ্যালারি ও কার্যক্রম" sub="ছবি, মাঠের কাজ ও আগামী পরিকল্পনা" color={color} hideHead>
       {works.length > 0 && (
         <Reveal className="space-y-3">
-          <Head tag="মাঠ থেকে" title="যাচাইকৃত কাজের গল্প" sub="প্রতিটি কাজ ছবি ও প্রমাণসহ দায়িত্বশীলরা যাচাই করেছেন।" />
+          <Head tag="মাঠ থেকে" title="যাচাইকৃত কাজের গল্প" sub="প্রতিটি কাজের ছবি ও প্রমাণ যাচাই করে প্রকাশ করা হয়েছে।" />
           <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2">
             {works.map(w => (
               <div key={w.id} className="snap-center shrink-0 w-[78%] max-w-[300px] bg-white rounded-2xl shadow-sm overflow-hidden">
@@ -1028,7 +1021,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
           </div>
           {upcomingEvents.length === 0 ? (
             <p className="text-xs text-gray-500">
-              আগামী দিনের মিটিং, পরিকল্পনা বা জরুরি কার্যক্রমের তারিখ দেখতে এবং যোগদানের আগ্রহ জানাতে ক্যালেন্ডার দেখুন।
+              মিটিং ও আগামী কার্যক্রমের তারিখ ক্যালেন্ডারে দেখুন।
             </p>
           ) : (
             <div className="divide-y divide-gray-100">
@@ -1079,7 +1072,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
       </StepSection>
 
       {/* ধাপ ৭ — যোগাযোগ ও শেষ আহ্বান */}
-      <StepSection n={7} title="যোগাযোগ ও শেষ আহ্বান" sub="পাশে দাঁড়ান, কথা বলুন" color={color} last>
+      <StepSection n={7} title="যোগাযোগ ও শেষ আহ্বান" sub="পাশে দাঁড়ান, কথা বলুন" color={color} last hideHead>
       {!isMem && (
         <section className="rounded-3xl text-white text-center p-7 space-y-3"
           style={{ background: 'linear-gradient(135deg,#d97706,#4d7c0f)' }}>
@@ -1087,7 +1080,7 @@ export default function Landing({ supabase, settings, user, onNav, member, child
           <h2 className="text-[26px] font-extrabold tracking-tight leading-snug">
             কেউ না কেউ আপনার উদারতার অপেক্ষায় আছে।
           </h2>
-          <p className="text-sm opacity-90">যত ছোটই হোক, প্রতিটি দান আজ একটা সত্যিকারের গল্প এগিয়ে নেয়।</p>
+          <p className="text-sm opacity-90">ছোট হলেও প্রতিটি দান কারও না কারও কাজে লাগে।</p>
           <button className="bg-white rounded-full px-7 py-3 font-bold shadow-lg"
             style={{ color: '#166534' }} onClick={() => setDonate('')}>
             এখনই দান করুন
@@ -1170,13 +1163,12 @@ export default function Landing({ supabase, settings, user, onNav, member, child
       <footer className="-mx-3 -mb-4 sm:mx-0 sm:rounded-3xl px-5 py-7 space-y-4 text-white relative overflow-hidden"
         style={{ background: 'radial-gradient(340px 180px at 90% 0%, rgba(13,169,92,.35), transparent 60%), linear-gradient(170deg, #0d2438, #081826)', boxShadow: '0 24px 44px -22px rgba(4,20,14,.8)' }}>
         <div className="flex items-center gap-3">
-          {settings?.logo_url
-            ? <img src={settings.logo_url} className="w-10 h-10 rounded-xl object-cover" />
-            : <span className="prem-tile w-10 h-10 flex items-center justify-center" style={{ background: `linear-gradient(145deg, ${color}, ${color}b8)`, borderRadius: 13 }}><Ico name="heart" size={20} tint={0.5} /></span>}
+          <img src={settings?.logo_url || LOGO_256} alt={org}
+            className="w-10 h-10 rounded-xl object-cover" />
           <b className="text-lg">{org}</b>
         </div>
         <p className="text-sm text-gray-400">
-          মানবিকতা, স্বচ্ছতা ও দায়িত্ববোধের সঙ্গে সমাজের অসহায় মানুষের পাশে দাঁড়ানো আমাদের অঙ্গীকার।
+          বিপদে পড়া মানুষের পাশে দাঁড়ানোই আমাদের কাজ — আর প্রতিটি টাকার হিসাব সবার জন্য খোলা।
         </p>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
           <div className="space-y-2">

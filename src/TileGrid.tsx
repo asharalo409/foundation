@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { playSound } from './sound'
+import { ArrowLeft, ArrowDown, ArrowUp } from 'lucide-react'
 
 /* ছোট টাইল গ্রিড — রেফারেন্স ইসলামিক অ্যাপের ধাঁচ:
    হালকা পেছনের রঙে সাদা গোল-কোণা ছোট ছোট ঘর, প্রতিটিতে রঙিন আইকন + বাংলা নাম।
@@ -17,7 +18,7 @@ export function TileSection({ title, children }: { title: string; children: Reac
   return (
     <section className="space-y-2.5">
       <h3 className="flex items-center gap-2 text-[16px] font-extrabold tracking-tight text-slate-900 px-0.5">
-        <span className="w-1.5 h-6 rounded-full shrink-0" style={{ background: 'linear-gradient(180deg,#8B66FF,#6349EB)' }} />
+        <span className="w-1.5 h-6 rounded-full shrink-0" style={{ background: '#6349EB' }} />
         {title}
       </h3>
       <div className="grid grid-cols-4 gap-2.5">{children}</div>
@@ -35,10 +36,10 @@ export function TileBtn({ tile, onOpen, edit, onMove }: { tile: Tile; onOpen: (k
         </span>
         <span className="text-[10px] font-bold leading-tight text-center text-slate-700">{tile.label}</span>
         <span className="flex gap-1 mt-0.5">
-          <button type="button" aria-label="আগে নিন" className="w-7 h-7 rounded-lg bg-slate-100 font-extrabold text-slate-600"
-            onClick={() => { playSound('tap'); onMove?.(tile.key, -1) }}>↑</button>
-          <button type="button" aria-label="পরে নিন" className="w-7 h-7 rounded-lg bg-slate-100 font-extrabold text-slate-600"
-            onClick={() => { playSound('tap'); onMove?.(tile.key, 1) }}>↓</button>
+          <button type="button" aria-label="আগে নিন" className="w-11 h-11 rounded-lg bg-slate-100 font-extrabold text-slate-600 flex items-center justify-center"
+            onClick={() => { playSound('tap'); onMove?.(tile.key, -1) }}><ArrowUp size={18} /></button>
+          <button type="button" aria-label="পরে নিন" className="w-11 h-11 rounded-lg bg-slate-100 font-extrabold text-slate-600 flex items-center justify-center"
+            onClick={() => { playSound('tap'); onMove?.(tile.key, 1) }}><ArrowDown size={18} /></button>
         </span>
       </div>
     )
@@ -84,9 +85,9 @@ export function DrillHead({ title, onBack, backLabel }: { title: string; onBack:
       <button
         type="button"
         onClick={() => { playSound('tap'); onBack() }}
-        className="mint-card prem-lift flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-bold text-slate-800 shrink-0"
+        className="mint-card prem-lift flex items-center gap-1.5 px-3.5 min-h-[44px] text-sm font-bold text-slate-800 shrink-0"
       >
-        ← {backLabel}
+        <ArrowLeft size={17} /> {backLabel}
       </button>
       <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">{title}</h2>
     </div>

@@ -8,6 +8,7 @@ import {
   Edit3,
   MapPin,
   Plus,
+  Search,
   Trash2,
   Users,
   X,
@@ -50,6 +51,18 @@ const localInput = (iso?: string) => {
   const d = iso ? new Date(iso) : new Date(Date.now() + 24 * 3600 * 1000)
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+/* আজ / আগামীকাল / কত দিন পর — তারিখের পাশে ছোট করে */
+function relDay(iso: string) {
+  const d = new Date(iso); if (!Number.isFinite(d.getTime())) return ''
+  const a = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const t = new Date(); const b = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime()
+  const diff = Math.round((a - b) / 86400000)
+  if (diff === 0) return 'আজ'
+  if (diff === 1) return 'আগামীকাল'
+  if (diff === -1) return 'গতকাল'
+  return diff > 1 ? bn(diff) + ' দিন পর' : bn(-diff) + ' দিন আগে'
 }
 
 function loadLocalRsvps(): Record<string, boolean> {
@@ -98,6 +111,9 @@ export default function EventCalendar({
   const [att, setAtt] = useState<any[]>([])
   const [localRsvps, setLocalRsvps] = useState<Record<string, boolean>>(loadLocalRsvps)
   const [loading, setLoading] = useState(true)
+  const [loadErr, setLoadErr] = useState(false)
+  const [q, setQ] = useState('')
+  const [showAllPast, setShowAllPast] = useState(false)
   const [msg, setMsg] = useState('')
 
   const [formRow, setFormRow] = useState<any>(null)
@@ -109,6 +125,7 @@ export default function EventCalendar({
       supabase.from('events').select('*').order('event_date', { ascending: true }),
       supabase.from('attendance').select('event_id, member_id, present'),
     ])
+    if (eRes?.error) setLoadErr(true); else setLoadErr(false)
     setEvents(eRes?.data || [])
     setAtt(aRes?.data || [])
     setLoading(false)
@@ -241,8 +258,10 @@ export default function EventCalendar({
   }
 
   const filteredEvents = useMemo(() => {
+    const needle = q.trim().toLowerCase()
     const base = events.filter(ev => {
       if (typeFilter !== 'all' && ev.type !== typeFilter) return false
+      if (needle && ![ev.title, ev.location, ETYPES[ev.type]?.label].join(' ').toLowerCase().includes(needle)) return false
       if (selectedDay) {
         const d = new Date(ev.event_date)
         return Number.isFinite(d.getTime()) && dayKeyOf(d) === selectedDay
@@ -250,19 +269,19 @@ export default function EventCalendar({
       return true
     })
     return base
-  }, [events, typeFilter, selectedDay])
+  }, [events, typeFilter, selectedDay, q])
 
   const nowMs = Date.now() - 2 * 3600 * 1000
   const upcomingList = selectedDay
     ? filteredEvents
     : filteredEvents.filter(ev => new Date(ev.event_date).getTime() >= nowMs)
-  const pastList = selectedDay
+  const pastAll = selectedDay
     ? []
     : filteredEvents
         .filter(ev => new Date(ev.event_date).getTime() < nowMs)
         .slice()
         .reverse()
-        .slice(0, 8)
+  const pastList = showAllPast ? pastAll : pastAll.slice(0, 8)
 
   const monthEventCount = events.filter(ev => {
     const d = new Date(ev.event_date)
@@ -423,15 +442,34 @@ export default function EventCalendar({
         )}
       </div>
 
-      {/* ধরন ফিল্টার */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input type="search" value={q} onChange={e => setQ(e.target.value)}
+          placeholder="ইভেন্টের নাম বা স্থান দিয়ে খুঁজুন..."
+          className="w-full border border-slate-300 rounded-xl pl-9 pr-9 py-2.5 text-sm bg-white outline-none" />
+        {q && (
+          <button type="button" aria-label="খোঁজ মুছুন" onClick={() => setQ('')}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 p-0.5">
+            <X size={16} />
+          </button>
+        )}
+      </div>
+
+      {loadErr && !loading && (
+        <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-800 flex items-center justify-between gap-2">
+          <span>ইভেন্টের তথ্য আনা যায়নি।</span>
+          <button type="button" onClick={load} className="underline font-bold shrink-0">আবার চেষ্টা করুন</button>
+        </div>
+      )}
+
+      {/* ধরন ফিল্টার — যে ধরনের ইভেন্ট আছে শুধু সেগুলো, সংখ্যাসহ */}
       <div className="flex gap-1.5 overflow-x-auto pb-1">
         {(
           [
-            ['all', 'সব'],
-            ['urgent', 'জরুরি'],
-            ['meeting', 'মিটিং'],
-            ['plan', 'পরিকল্পনা'],
-            ['field', 'মাঠ কার্যক্রম'],
+            ['all', `সব (${bn(events.length)})`],
+            ...Object.entries(ETYPES)
+              .filter(([k]) => events.some(ev => ev.type === k))
+              .map(([k, v]) => [k, `${v.label} (${bn(events.filter(ev => ev.type === k).length)})`]),
           ] as [string, string][]
         ).map(([k, lbl]) => (
           <button
@@ -479,9 +517,11 @@ export default function EventCalendar({
           <div className="bg-white rounded-2xl p-6 text-center border border-slate-200/70 space-y-2">
             <CalendarDays size={28} className="mx-auto text-slate-400" />
             <p className="text-sm font-semibold text-slate-600">
-              {selectedDay
-                ? 'নির্বাচিত তারিখে কোনো ইভেন্ট নেই।'
-                : 'আগামী দিনের জন্য এখনও কোনো ইভেন্ট নির্ধারিত নেই।'}
+              {q.trim()
+                ? 'এই খোঁজে কোনো ইভেন্ট মিলল না।'
+                : selectedDay
+                  ? 'নির্বাচিত তারিখে কোনো ইভেন্ট নেই।'
+                  : 'আগামী দিনের জন্য এখনও কোনো ইভেন্ট নির্ধারিত নেই।'}
             </p>
             {canManageEvents && (
               <button
@@ -519,6 +559,7 @@ export default function EventCalendar({
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-bold" style={{ color: meta.color }}>
                         {meta.label}
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600">{relDay(ev.event_date)}</span>
                       </span>
                       {canManageEvents && (
                         <div className="flex items-center gap-1 shrink-0">
@@ -608,7 +649,7 @@ export default function EventCalendar({
       {/* পূর্ববর্তী ইভেন্ট */}
       {pastList.length > 0 && (
         <div className="space-y-2 pt-2">
-          <h3 className="font-bold text-sm text-slate-500">সম্পন্ন / পূর্ববর্তী কার্যক্রম</h3>
+          <h3 className="font-bold text-sm text-slate-500">সম্পন্ন / পূর্ববর্তী কার্যক্রম ({bn(pastAll.length)} টি)</h3>
           <div className="bg-white rounded-2xl divide-y divide-slate-100 border border-slate-200/70">
             {pastList.map(ev => {
               const meta = ETYPES[ev.type] || ETYPES.other
@@ -628,6 +669,12 @@ export default function EventCalendar({
               )
             })}
           </div>
+          {pastAll.length > 8 && (
+            <button type="button" onClick={() => setShowAllPast(v => !v)}
+              className="w-full py-2 text-xs font-bold underline" style={{ color: accent }}>
+              {showAllPast ? 'কম দেখুন' : `আরও ${bn(pastAll.length - 8)} টি দেখুন`}
+            </button>
+          )}
         </div>
       )}
     </div>

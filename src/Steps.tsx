@@ -14,7 +14,7 @@ export function StepsStyle() {
   return (
     <style>{`
 .step-sec{position:relative}
-.step-line{position:absolute;left:19px;top:22px;bottom:-2.75rem;width:2px;border-radius:99px;z-index:0;opacity:.38;background:linear-gradient(180deg,var(--step-c,#AF50FF),color-mix(in srgb,var(--step-c,#AF50FF) 28%,transparent))}
+.step-line{position:absolute;left:19px;top:22px;bottom:-1.6rem;width:2px;border-radius:99px;z-index:0;opacity:.38;background:linear-gradient(180deg,var(--step-c,#AF50FF),color-mix(in srgb,var(--step-c,#AF50FF) 28%,transparent))}
 .step-sec.is-last .step-line{display:none}
 .step-disc{width:40px;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;flex-shrink:0;position:relative;z-index:1;background:linear-gradient(150deg,var(--step-c,#AF50FF),color-mix(in srgb,var(--step-c,#AF50FF) 70%,#150A26));box-shadow:0 8px 18px -6px var(--step-c,#AF50FF),inset 0 1.5px 0 rgba(255,255,255,.5),0 0 0 4px color-mix(in srgb,var(--step-c,#AF50FF) 13%,transparent);transform:scale(.72);transition:transform .5s cubic-bezier(.34,1.45,.4,1)}
 .step-sec.on .step-disc{transform:scale(1)}
@@ -27,7 +27,7 @@ export function StepsStyle() {
   )
 }
 
-export function StepSection({ n, title, sub, color = '#AF50FF', last = false, lite = false, children }: any) {
+export function StepSection({ n, title, sub, color = '#AF50FF', last = false, lite = false, hideHead = false, children }: any) {
   const ref = useRef<HTMLElement>(null)
   const [on, setOn] = useState(
     () => reducedMotion() || typeof IntersectionObserver === 'undefined'
@@ -52,6 +52,7 @@ export function StepSection({ n, title, sub, color = '#AF50FF', last = false, li
       style={{ ['--step-c' as any]: color }}
     >
       <span className="step-line" aria-hidden="true" />
+      {!hideHead && (
       <div className="relative z-[1] flex items-center gap-3 pb-4">
         <span className="step-disc">{bnDigit(n)}</span>
         <div className="min-w-0">
@@ -67,7 +68,8 @@ export function StepSection({ n, title, sub, color = '#AF50FF', last = false, li
           {sub && <p className="text-xs text-gray-500 mt-0.5">{sub}</p>}
         </div>
       </div>
-      <div className={'step-body relative z-[1] ' + (lite ? 'space-y-5' : 'space-y-10')}>
+      )}
+      <div className={'step-body relative z-[1] ' + (lite ? 'space-y-4' : 'space-y-5')}>
         {children}
       </div>
     </section>

@@ -1,13 +1,16 @@
 import { createClient } from '@supabase/supabase-js'
 
-const SB_URL = import.meta.env.VITE_SUPABASE_URL
-const SB_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+const SB_URL = String(import.meta.env.VITE_SUPABASE_URL || '').trim()
+const SB_KEY = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
 
-const hasEnv =
-  typeof SB_URL === 'string' &&
-  SB_URL.startsWith('http') &&
-  typeof SB_KEY === 'string' &&
-  SB_KEY.length > 0
+const hasEnv = SB_URL.startsWith('http') && SB_KEY.length > 20
+
+// মক/ডেমো মোড শুধু ডেভেলপমেন্টে, অথবা স্পষ্টভাবে VITE_DEMO_MODE=true দিলে।
+// প্রোডাকশনে env না থাকলে নীরবে ডেমো অ্যাডমিন হয়ে চালু হওয়া যাবে না।
+const DEMO_OK = import.meta.env.DEV || import.meta.env.VITE_DEMO_MODE === 'true'
+if (!hasEnv && !DEMO_OK) {
+  throw new Error('Supabase configuration missing. Check Vercel env vars (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY).')
+}
 
 function createMockSupabase() {
   const now = new Date()

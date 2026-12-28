@@ -840,3 +840,35 @@ html.dark .mint-desk .kpi-card { background: #101012; }
   .tilt3d::after { display: none; }
   .tilt-back { transition: none !important; }
 }
+
+/* ═══ টোকেন ও অ্যাক্সেসিবিলিটি (যোগ করা, পুরনো ক্লাস বদলায়নি) ═══
+   একই মান বারবার লেখার বদলে টোকেন: কার্ডের প্যাডিং/কোণা, স্পেসিং,
+   টাচ টার্গেট ও ফোকাস রিং। ব্র্যান্ড রং আগের Mint violet-ই। */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --card-pad: 14px;
+  --card-radius: var(--prem-radius, 20px);
+  --touch-min: 44px;
+  --focus-ring: 0 0 0 3px rgba(99, 73, 235, .35);
+}
+
+/* কীবোর্ডে ফোকাস দেখা যাবে — মাউস/টাচে নয় */
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid #6349EB;
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+/* হোভার-লিফট শুধু যেখানে সত্যিকারের হোভার আছে (ফোনে আটকে থাকে না) */
+@media (hover: none) {
+  .prem-lift:hover { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prem-lift, button { transition: none !important; }
+  button:active, .prem-lift:active { transform: none !important; }
+}

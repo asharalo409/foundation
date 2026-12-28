@@ -212,6 +212,9 @@ export default function Members({ supabase, settings, member, onNav }: any) {
   const [cat, setCat] = useState<'all' | 'active' | 'inactive' | 'committee'>('all')
   const [rf, setRf] = useState('all')
   const [grp, setGrp] = useState(0)
+  const [fee, setFee] = useState<'all' | 'paid' | 'due'>('all')
+  const [loadErr, setLoadErr] = useState(false)
+  const [reloadTick, setReloadTick] = useState(0)
 
   useEffect(() => {
     /* অফলাইন/ধীর নেটে আগে ক্যাশ দেখাও, তারপর তাজা তথ্য এলে বদলে যাবে */
@@ -230,7 +233,8 @@ export default function Members({ supabase, settings, member, onNav }: any) {
       supabase.from('donations').select('member_id, amount').not('member_id', 'is', null),
       supabase.from('members').select('id, full_name, phone, photo_url, role, member_code, district, is_active, joined_at'),
     ]).then(([a, b, c, mFull]: any) => {
-      if (a?.error && !(a.data || []).length) { markStaleUsed(); return }
+      if (a?.error && !(a.data || []).length) { markStaleUsed(); setLoadErr(true); return }
+      setLoadErr(false)
       const byId = new Map<string, any>()
       ;(a.data || []).forEach((row: any) => {
         if (row?.id) byId.set(row.id, { ...row })
@@ -264,8 +268,8 @@ export default function Members({ supabase, settings, member, onNav }: any) {
       ;(c.data || []).forEach((x: any) => { t[x.member_id] = (t[x.member_id] || 0) + Number(x.amount) })
       setTotals(t)
       cacheSet('members', { list, paid: [...paidSet], totals: t })
-    })
-  }, [])
+    }).catch(() => { markStaleUsed(); setLoadErr(true) })
+  }, [reloadTick])
 
   useEffect(() => {
     const onOpen = (e: any) => {
@@ -296,13 +300,15 @@ export default function Members({ supabase, settings, member, onNav }: any) {
       if (cat === 'inactive' && p.is_active !== false) return false
       if (cat === 'committee' && (!p.role || p.role === 'member' || p.is_active === false)) return false
       if (rf !== 'all' && p.role !== rf) return false
+      if (fee === 'paid' && !paid.has(p.id)) return false
+      if (fee === 'due' && (paid.has(p.id) || p.is_active === false)) return false
       if (!raw) return true
-      const hay = [p.full_name, p.phone, p.member_code, p.district].join(' ').toLowerCase()
+      const hay = [p.full_name, p.phone, p.member_code, p.district, roleLabel(p.role)].join(' ').toLowerCase()
       if (hay.includes(raw)) return true
       if (digits && String(p.phone || '').replace(/\D/g, '').includes(digits)) return true
       return false
     })
-  }, [all, q, cat, rf])
+  }, [all, q, cat, rf, fee, paid])
 
   function open(id: string) {
     const p = all.find(x => x.id === id)
@@ -354,7 +360,14 @@ export default function Members({ supabase, settings, member, onNav }: any) {
     )
   }
 
-  if (people === null) return <p className="text-center text-sm text-gray-500 py-10">লোড হচ্ছে...</p>
+  if (people === null) return loadErr ? (
+    <div className="bg-white rounded-2xl p-6 text-center space-y-2">
+      <p className="text-sm font-semibold">সদস্য তালিকা আনা যায়নি</p>
+      <p className="text-xs text-gray-500">ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>
+      <button type="button" onClick={() => { setLoadErr(false); setReloadTick(t => t + 1) }}
+        className="px-4 py-2 rounded-xl text-white text-sm font-bold" style={{ background: accent }}>আবার চেষ্টা করুন</button>
+    </div>
+  ) : <p className="text-center text-sm text-gray-500 py-10">সদস্য তালিকা লোড হচ্ছে...</p>
 
   const groups = Math.max(1, Math.ceil(filtered.length / RING_MAX))
   const g = Math.min(grp, groups - 1)
@@ -398,7 +411,7 @@ export default function Members({ supabase, settings, member, onNav }: any) {
         <input
           type="search"
           className="w-full border border-gray-300 rounded-xl pl-9 pr-9 py-2.5 text-sm bg-white outline-none focus:border-green-600 shadow-xs"
-          placeholder="নাম বা মোবাইল নম্বর দিয়ে সদস্য খুঁজুন..."
+          placeholder="নাম, মোবাইল, পদবী বা জেলা দিয়ে খুঁজুন..."
           value={q}
           onChange={e => {
             setQ(e.target.value)
@@ -443,9 +456,31 @@ export default function Members({ supabase, settings, member, onNav }: any) {
         ))}
       </div>
 
+      {/* এ মাসের ফি অনুযায়ী — বাকি থাকলে খুঁজে বের করা সহজ */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {([
+          ['all', 'ফি: সবাই'],
+          ['paid', `ফি দিয়েছেন (${bn(all.filter(p => paid.has(p.id)).length)})`],
+          ['due', `ফি বাকি (${bn(all.filter(p => p.is_active !== false && !paid.has(p.id)).length)})`],
+        ] as ['all' | 'paid' | 'due', string][]).map(([k, label]) => (
+          <button key={k} type="button" onClick={() => { setFee(k); setGrp(0) }}
+            className={'px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap ' + (fee === k ? 'text-white' : 'bg-white border text-gray-700')}
+            style={fee === k ? { background: accent } : undefined}>{label}</button>
+        ))}
+        <span className="ml-auto text-[11px] text-gray-500 whitespace-nowrap self-center">
+          দেখাচ্ছে {bn(filtered.length)} জন
+        </span>
+      </div>
+
+      {loadErr && (
+        <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+          নতুন তথ্য আনা যায়নি, আগের সংরক্ষিত তালিকা দেখানো হচ্ছে।
+        </p>
+      )}
+
       <div className="flex gap-2">
         {([['ring', 'ঘূর্ণি'], ['rise', 'ভাসমান'], ['grid', 'তালিকা']] as [string, string][]).map(([k, l]) => (
-          <button key={k} onClick={() => setMode(k as any)}
+          <button key={k} onClick={() => { setMode(k as any); if (k !== 'grid') setRf('all') }}
             className={'flex-1 py-2 rounded-lg text-sm font-semibold ' + (mode === k ? 'text-white' : 'bg-white border')}
             style={mode === k ? { background: accent } : undefined}>
             {l}
@@ -453,7 +488,18 @@ export default function Members({ supabase, settings, member, onNav }: any) {
         ))}
       </div>
 
-      {mode === 'ring' && (
+      {filtered.length === 0 && (
+        <div className="bg-white rounded-2xl p-6 text-center space-y-2">
+          <p className="text-sm font-semibold">{all.length === 0 ? 'এখনও কোনো সদস্য যোগ করা হয়নি' : 'এই খোঁজে কেউ মিলল না'}</p>
+          {all.length > 0 && <p className="text-xs text-gray-500">নামের বানান দেখুন, অথবা ফিল্টার সরিয়ে সবাইকে দেখুন।</p>}
+          {all.length > 0 && (
+            <button type="button" onClick={() => { setQ(''); setCat('all'); setRf('all'); setFee('all'); setGrp(0) }}
+              className="px-4 py-2 rounded-xl text-white text-sm font-bold" style={{ background: accent }}>সব সদস্য দেখুন</button>
+          )}
+        </div>
+      )}
+
+      {mode === 'ring' && filtered.length > 0 && (
         <div className="space-y-2">
           <Ring key={g + '-' + filtered.length} people={ringPeople} paid={paid} onOpen={open} />
           <p className="text-[11px] text-gray-500 text-center">আঙুল দিয়ে টেনে ঘোরান · কার্ডে ট্যাপ করুন</p>
@@ -469,14 +515,14 @@ export default function Members({ supabase, settings, member, onNav }: any) {
         </div>
       )}
 
-      {mode === 'rise' && (
+      {mode === 'rise' && filtered.length > 0 && (
         <div className="space-y-2">
           <Rise people={filtered} paid={paid} onOpen={open} />
           <p className="text-[11px] text-gray-500 text-center">কার্ডে ট্যাপ করুন · ধরে রাখলে থামবে</p>
         </div>
       )}
 
-      {mode === 'grid' && (
+      {mode === 'grid' && filtered.length > 0 && (
         <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:items-start">
           <div className="flex gap-2 overflow-x-auto pb-1 lg:col-span-full">
             {roleChips.map(([k, l]) => (

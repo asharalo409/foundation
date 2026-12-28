@@ -153,13 +153,14 @@ export function formatGeminiApiError(err: any, defaultMsg?: string): {
     }
   }
 
-  const cleanText = raw && jsonStart < 0 && raw.length < 220 ? raw : ''
+  // কাঁচা আপস্ট্রিম error বার্তা ক্লায়েন্টে পাঠানো হয় না — ভেতরের
+  // বিবরণ (কী/মডেল/পথ) ফাঁস হতে পারে। শুধু নির্দিষ্ট বাংলা বার্তা।
   return {
     status: codeNum >= 400 && codeNum < 600 ? codeNum : 500,
     code: statusStr || 'AI_ERROR',
     isQuota: false,
     retryText: '',
-    message: cleanText || defaultMsg || 'মানবসেবা AI সার্ভার থেকে উত্তর আনতে সমস্যা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
+    message: defaultMsg || 'মানবসেবা AI সার্ভার থেকে উত্তর আনতে সমস্যা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
   }
 }
 
@@ -266,9 +267,12 @@ const DEFAULT_ROLE_PERMS: Record<string, string[]> = {
   public: [],
 }
 
-async function resolveVerifiedActor(accessToken?: string | null, claimedMember?: any): Promise<VerifiedActor> {
-  const sbUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL
-  const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY
+async function resolveVerifiedActor(accessToken?: string | null): Promise<VerifiedActor> {
+  // .trim(): Vercel-এ পেস্ট করা মানে শেষে অদৃশ্য newline থাকলে
+  // Supabase কল ভেঙে যায় (অডিট D-4) — তাই সবসময় ছেঁটে নেওয়া হয়।
+  const sbUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim()
+  const sbKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim()
+  accessToken = accessToken ? String(accessToken).trim() : accessToken
 
   if (sbUrl && sbKey && accessToken) {
     try {
@@ -319,21 +323,6 @@ async function resolveVerifiedActor(accessToken?: string | null, claimedMember?:
     }
   }
 
-  if (claimedMember && claimedMember.is_active !== false) {
-    const r = String(claimedMember.role || 'member')
-    const p = Array.isArray(claimedMember.perms)
-      ? claimedMember.perms
-      : DEFAULT_ROLE_PERMS[r] || []
-    return {
-      verified: false,
-      authUserId: claimedMember.auth_user_id || null,
-      memberId: claimedMember.id || null,
-      fullName: claimedMember.full_name || null,
-      role: r,
-      perms: p,
-      isActive: true,
-    }
-  }
 
   return {
     verified: false,
@@ -558,6 +547,43 @@ function buildDatabaseContextFallbackReply(
   }
 }
 
+
+// ── AI রেট লিমিট (ইন-মেমরি, প্রতি IP প্রতি মিনিটে ১২টি) ──
+const aiHitMap = new Map<string, { count: number; resetAt: number }>()
+function aiRateLimited(req: any): boolean {
+  try {
+    const now = Date.now()
+    const ip = String(req?.headers?.['x-forwarded-for'] || req?.socket?.remoteAddress || 'unknown').split(',')[0].trim()
+    const rec = aiHitMap.get(ip)
+    if (!rec || now > rec.resetAt) {
+      aiHitMap.set(ip, { count: 1, resetAt: now + 60_000 })
+      return false
+    }
+    rec.count += 1
+    return rec.count > 12
+  } catch {
+    return false
+  }
+}
+const RATE_LIMIT_MSG = 'অনেক বেশি অনুরোধ — এক মিনিট পর আবার চেষ্টা করুন।'
+
+// বডি সাইজ সীমা (Vercel-এ Express-এর limit নেই, তাই হ্যান্ডলারেই যাচাই;
+// লোকালে server.ts-এর express.json limit আগেই আটকায়)।
+function bodyTooLarge(req: any, maxBytes: number): boolean {
+  const len = Number(req?.headers?.['content-length'] || 0)
+  return len > maxBytes
+}
+const MB = 1024 * 1024
+
+// ভাঙা JSON হলে throw না করে null — হ্যান্ডলার 400 ফেরত দেয়।
+function parseBody(req: any): any | null {
+  try {
+    return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})
+  } catch {
+    return null
+  }
+}
+
 export async function handleHealth(_req: any, res: any) {
   const keys = getConfiguredGeminiKeys()
   const now = Date.now()
@@ -567,19 +593,18 @@ export async function handleHealth(_req: any, res: any) {
   res.status(200).json({
     ok: true,
     geminiConfigured: keys.length > 0,
-    configuredKeyCount: keys.length,
-    availableKeyCount,
-    model: GEMINI_MODEL,
-    fallbackModel: GEMINI_FALLBACK_MODEL,
   })
 }
 
 export async function handleHealthSummary(req: any, res: any) {
+  if (aiRateLimited(req)) { res.status(429).json({ error: RATE_LIMIT_MSG }); return }
   if (req.method && req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' })
     return
   }
-  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})
+  if (bodyTooLarge(req, 256 * 1024)) { res.status(413).json({ error: 'অনুরোধটি অনেক বড়।' }); return }
+  const body = parseBody(req)
+  if (!body) { res.status(400).json({ error: 'ভুল অনুরোধ।' }); return }
   const {
     orgName = 'মানবসেবা ফাউন্ডেশন',
     totalMembers = 0,
@@ -628,6 +653,7 @@ Tone: warm, inspiring, realistic, objective Bengali (using ৳ and Bengali numer
 }
 
 export async function handleChat(req: any, res: any) {
+  if (aiRateLimited(req)) { res.status(429).json({ error: RATE_LIMIT_MSG }); return }
   if (req.method && req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' })
     return
@@ -646,18 +672,19 @@ export async function handleChat(req: any, res: any) {
   let caps = actorCapabilities(actor)
 
   try {
-    body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})
+    if (bodyTooLarge(req, 4 * MB)) { res.status(413).json({ error: 'অনুরোধটি অনেক বড়।' }); return }
+    body = parseBody(req)
+    if (!body) { res.status(400).json({ error: 'ভুল অনুরোধ।' }); return }
     const {
       messages = [],
       systemContext = {},
-      claimedMember = null,
       lang = 'bn',
       imageBase64 = null,
       mimeType = 'image/jpeg',
       accessToken = null,
     } = body
 
-    actor = await resolveVerifiedActor(accessToken, claimedMember)
+    actor = await resolveVerifiedActor(accessToken)
     if (!actor.isActive) {
       res.status(403).json({
         error: 'আপনার সদস্যপদ বর্তমানে নিষ্ক্রিয় করা হয়েছে। অনুগ্রহ করে ফাউন্ডেশন অ্যাডমিনের সাথে যোগাযোগ করুন।',
@@ -847,6 +874,7 @@ ${JSON.stringify(systemContext, null, 2)}
 }
 
 export async function handleVisionLedger(req: any, res: any) {
+  if (aiRateLimited(req)) { res.status(429).json({ error: RATE_LIMIT_MSG }); return }
   if (req.method && req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' })
     return
@@ -859,14 +887,15 @@ export async function handleVisionLedger(req: any, res: any) {
       return
     }
 
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})
+    if (bodyTooLarge(req, 8 * MB)) { res.status(413).json({ error: 'অনুরোধটি অনেক বড়।' }); return }
+    const body = parseBody(req)
+    if (!body) { res.status(400).json({ error: 'ভুল অনুরোধ।' }); return }
     const {
       imageBase64,
       mimeType = 'image/jpeg',
       knownMembers = [],
       knownFunds = [],
       pageNumber = 1,
-      claimedMember = null,
       accessToken = null,
     } = body
 
@@ -875,7 +904,7 @@ export async function handleVisionLedger(req: any, res: any) {
       return
     }
 
-    const actor = await resolveVerifiedActor(accessToken, claimedMember)
+    const actor = await resolveVerifiedActor(accessToken)
     const caps = actorCapabilities(actor)
     if (!caps.canEditFinance && !caps.canManageMembers) {
       res.status(403).json({
@@ -963,6 +992,7 @@ CRITICAL ACCURACY RULES:
 }
 
 export async function handleLegacyParse(req: any, res: any) {
+  if (aiRateLimited(req)) { res.status(429).json({ error: RATE_LIMIT_MSG }); return }
   if (req.method && req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' })
     return
@@ -975,12 +1005,13 @@ export async function handleLegacyParse(req: any, res: any) {
       return
     }
 
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})
+    if (bodyTooLarge(req, 4 * MB)) { res.status(413).json({ error: 'অনুরোধটি অনেক বড়।' }); return }
+    const body = parseBody(req)
+    if (!body) { res.status(400).json({ error: 'ভুল অনুরোধ।' }); return }
     const {
       rawText = '',
       imageBase64 = null,
       mimeType = 'image/jpeg',
-      claimedMember = null,
       accessToken = null,
     } = body
 
@@ -989,7 +1020,7 @@ export async function handleLegacyParse(req: any, res: any) {
       return
     }
 
-    const actor = await resolveVerifiedActor(accessToken, claimedMember)
+    const actor = await resolveVerifiedActor(accessToken)
     const caps = actorCapabilities(actor)
     if (!caps.canManageMembers && !caps.canEditFinance) {
       res.status(403).json({ error: 'পুরোনো সদস্য ইম্পোর্ট করার অনুমতি নেই।' })

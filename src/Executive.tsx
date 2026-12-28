@@ -269,7 +269,7 @@ export default function Executive({ supabase, settings, member, onNav }: any) {
       supabase.from('public_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('field_reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('testimonials').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-      supabase.from('blood_donors').select('id, available, created_at, total_donations'),
+      supabase.from('blood_donors_public').select('id, available, created_at, total_donations'),
     ])
     const errs = ([['তহবিল', f], ['অনুদান', dn], ['খরচ', ex], ['ফি', fe], ['সদস্য', pm]] as [string, any][])
       .filter(([, r]) => r.error).map(([n]) => n)

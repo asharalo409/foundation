@@ -87,12 +87,14 @@ export function applyCachedBranding() {
 
 export async function applyBranding(s: any) {
   if (!s) return
-  const name = s.org_name || 'ফাউন্ডেশন'
-  const color = s.theme_color || '#AF50FF'
+  const name = s.org_name || 'মানবসেবা ফাউন্ডেশন'
+  const color = s.theme_color || '#6349EB'
 
   if (!s.logo_url) {
     document.title = name
     meta('theme-color', color)
+    link('icon', '/icon.svg', 'image/svg+xml')
+    link('apple-touch-icon', '/icon.svg')
     return
   }
 

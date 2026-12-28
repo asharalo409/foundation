@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 
-function brand() {
+function brand(): { color?: string; name?: string; logo?: string } | null {
   try {
-    const b = JSON.parse(localStorage.getItem('brand-v1') || 'null')
-    return b && typeof b === 'object' ? b : null
+    const b: unknown = JSON.parse(localStorage.getItem('brand-v1') || 'null')
+    return b && typeof b === 'object' ? (b as { color?: string; name?: string; logo?: string }) : null
   } catch { return null }
 }
 

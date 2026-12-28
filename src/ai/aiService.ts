@@ -101,15 +101,6 @@ export async function sendAiChat(params: {
   const payload = {
     messages: params.messages,
     systemContext: params.systemContext,
-    claimedMember: params.member
-      ? {
-          id: params.member.id,
-          auth_user_id: params.member.auth_user_id,
-          full_name: params.member.full_name,
-          role: params.member.role,
-          is_active: params.member.is_active,
-        }
-      : null,
     lang: params.lang,
     imageBase64: params.imageBase64 || null,
     mimeType: params.mimeType || 'image/jpeg',
@@ -149,7 +140,6 @@ export async function analyzeHandwrittenLedger(params: {
       knownMembers: params.knownMembers,
       knownFunds: params.knownFunds,
       pageNumber: params.pageNumber,
-      claimedMember: params.member,
       accessToken,
     }),
   })
@@ -175,7 +165,6 @@ export async function parseLegacyMembers(params: {
       rawText: params.rawText || '',
       imageBase64: params.imageBase64 || null,
       mimeType: params.mimeType || 'image/jpeg',
-      claimedMember: params.member,
       accessToken,
     }),
   })

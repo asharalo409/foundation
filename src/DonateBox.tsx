@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { Check, Copy, X } from 'lucide-react'
 import { fmtDT } from './time'
 import { t } from './i18n'
 import { playSound } from './sound'
@@ -22,6 +22,8 @@ export default function DonateBox({ supabase, settings, member, isMember, onClos
     fund_id: initialFund || '', amount: '', method: 'বিকাশ', trx_id: '', phone: '', name: '', note: '',
   })
   const [msg, setMsg] = useState('')
+  const [fundsState, setFundsState] = useState<'loading' | 'ok' | 'error'>('loading')
+  const [copied, setCopied] = useState(false)
   const [ok, setOk] = useState(false)
   const [busy, setBusy] = useState(false)
   const set = (k: string, v: string) => setF(p => ({ ...p, [k]: v }))
@@ -33,9 +35,18 @@ export default function DonateBox({ supabase, settings, member, isMember, onClos
     setMine(data || [])
   }
 
-  useEffect(() => {
+  function loadFunds() {
+    setFundsState('loading')
     supabase.from('funds').select('id, name').order('name')
-      .then(({ data }: any) => setFunds(data || []))
+      .then(({ data, error }: any) => {
+        if (error) { setFundsState('error'); return }
+        setFunds(data || []); setFundsState('ok')
+      })
+      .catch(() => setFundsState('error'))
+  }
+
+  useEffect(() => {
+    loadFunds()
     supabase.from('projects').select('title, fund_id, status')
       .then(({ data }: any) => setProjects(data || []))
     loadMine()
@@ -46,6 +57,19 @@ export default function DonateBox({ supabase, settings, member, isMember, onClos
     return ps.length ? `${fd.name} — ${ps.join(' / ')}` : fd.name
   }
   const fundName = (id: string) => funds.find(x => x.id === id)?.name || '-'
+  const chosenProjects = f.fund_id
+    ? projects.filter(p => p.fund_id === f.fund_id && p.status === 'active').map(p => p.title)
+    : []
+  const pendingCount = mine.filter(r => r.status === 'pending').length
+  const accent = settings?.theme_color || '#AF50FF'
+
+  async function copyDetails() {
+    try {
+      await navigator.clipboard.writeText(settings.bank_details)
+      setCopied(true); playSound('success')
+      setTimeout(() => setCopied(false), 2000)
+    } catch { playSound('error') }
+  }
 
   async function submit() {
     setOk(false)
@@ -91,8 +115,16 @@ export default function DonateBox({ supabase, settings, member, isMember, onClos
           </button>
         </div>
 
+        <p className="font-bold text-sm"><span style={{ color: accent }}>ধাপ ১ ·</span> এই মাধ্যমে টাকা পাঠান</p>
         {settings?.bank_details ? (
-          <p className="text-sm whitespace-pre-line bg-green-50 rounded-lg p-3">{settings.bank_details}</p>
+          <div className="bg-violet-50 rounded-lg p-3 space-y-2">
+            <p className="text-sm whitespace-pre-line">{settings.bank_details}</p>
+            <button type="button" onClick={copyDetails}
+              className="inline-flex items-center gap-1.5 text-xs font-bold underline" style={{ color: accent }}>
+              {copied ? <Check size={13} /> : <Copy size={13} />}
+              {copied ? 'কপি হয়েছে' : 'তথ্য কপি করুন'}
+            </button>
+          </div>
         ) : (
           <p className="text-sm text-gray-500">এখনও কোনো মাধ্যম যোগ করা হয়নি।</p>
         )}
@@ -119,17 +151,47 @@ export default function DonateBox({ supabase, settings, member, isMember, onClos
         </div>
 
         <div className="border-t pt-3 space-y-2">
-          <p className="font-bold text-sm">দানের তথ্য জমা দিন</p>
+          <p className="font-bold text-sm"><span style={{ color: accent }}>ধাপ ২ ·</span> দানের তথ্য জমা দিন</p>
           <p className="text-[11px] text-gray-500">
-            টাকা পাঠানোর পর নিচের ফর্মে ট্রানজেকশন নম্বরসহ জমা দিন।
+            টাকা পাঠানোর পর ট্রানজেকশন নম্বরসহ জমা দিন। কোষাধ্যক্ষ মিলিয়ে নিলেই দানটি খাতে যোগ হবে, ততক্ষণ ‘অপেক্ষমাণ’ দেখাবে।
           </p>
 
-          <select className={input} value={f.fund_id} onChange={e => set('fund_id', e.target.value)}>
-            <option value="">কোন বিষয়ে দান করছেন? *</option>
-            {funds.map(fd => <option key={fd.id} value={fd.id}>{label(fd)}</option>)}
-          </select>
-          <input className={input} type="number" placeholder="টাকার পরিমাণ *" value={f.amount}
+          {fundsState === 'loading' ? (
+            <p className="text-xs text-gray-500">দানের খাত লোড হচ্ছে...</p>
+          ) : fundsState === 'error' ? (
+            <p className="text-xs text-red-600">
+              দানের খাত আনা যায়নি।{' '}
+              <button type="button" onClick={loadFunds} className="font-bold underline">আবার চেষ্টা করুন</button>
+            </p>
+          ) : funds.length === 0 ? (
+            <p className="text-xs text-gray-500">এখনও কোনো দানের খাত যোগ করা হয়নি।</p>
+          ) : (
+            <select className={input} value={f.fund_id} onChange={e => set('fund_id', e.target.value)}>
+              <option value="">কোন বিষয়ে দান করছেন? *</option>
+              {funds.map(fd => <option key={fd.id} value={fd.id}>{label(fd)}</option>)}
+            </select>
+          )}
+          {f.fund_id && (
+            <p className="text-[11px] text-gray-600 bg-violet-50 rounded-lg px-3 py-2">
+              আপনার দান যাবে: <b>{fundName(f.fund_id)}</b>
+              {chosenProjects.length > 0 && <> · চলমান প্রকল্প: {chosenProjects.join(' / ')}</>}
+            </p>
+          )}
+          <div className="flex gap-1.5 flex-wrap">
+            {[100, 500, 1000, 5000].map(a => (
+              <button key={a} type="button" onClick={() => set('amount', String(a))}
+                className={'px-3 py-1.5 rounded-lg text-xs font-bold ' + (Number(f.amount) === a ? 'text-white' : 'bg-white border')}
+                style={Number(f.amount) === a ? { background: accent } : undefined}>
+                {taka(a)}
+              </button>
+            ))}
+            <span className="text-[11px] text-gray-500 self-center">বা নিজের সামর্থ্য অনুযায়ী লিখুন</span>
+          </div>
+          <input className={input} type="number" min="1" inputMode="numeric" placeholder="টাকার পরিমাণ *" value={f.amount}
             onChange={e => set('amount', e.target.value)} />
+          {Number(f.amount) > 0 && (
+            <p className="text-[11px] text-gray-500">জমা দিচ্ছেন: <b style={{ color: accent }}>{taka(Number(f.amount))}</b></p>
+          )}
           <select className={input} value={f.method} onChange={e => set('method', e.target.value)}>
             {METHODS.map(m => <option key={m}>{m}</option>)}
           </select>
@@ -154,12 +216,15 @@ export default function DonateBox({ supabase, settings, member, isMember, onClos
 
         {isMember && mine.length > 0 && (
           <div className="border-t pt-3 space-y-2">
-            <p className="font-bold text-sm">আমার জমা দেওয়া দান</p>
+            <p className="font-bold text-sm">
+              আমার জমা দেওয়া দান
+              {pendingCount > 0 && <span className="text-xs font-semibold text-amber-600"> · {pendingCount.toLocaleString('bn-BD')} টি যাচাই বাকি</span>}
+            </p>
             {mine.map(r => (
               <div key={r.id} className="rounded-lg bg-gray-50 p-2 text-sm">
                 <div className="flex justify-between">
                   <b>{taka(r.amount)}</b>
-                  <span className={'text-xs font-semibold ' + ST[r.status][1]}>{ST[r.status][0]}</span>
+                  <span className={'text-xs font-semibold ' + (ST[r.status]?.[1] || 'text-gray-500')}>{ST[r.status]?.[0] || r.status}</span>
                 </div>
                 <p className="text-xs text-gray-500">{fundName(r.fund_id)} · {r.method} · {r.trx_id}</p>
                 {r.reject_reason && <p className="text-xs text-red-600">কারণ: {r.reject_reason}</p>}

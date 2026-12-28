@@ -1,6 +1,6 @@
-const SHELL = 'shell-v33'
+const SHELL = 'shell-v36'
 const IMG = 'img-v1'
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png']
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg']
 
 self.addEventListener('install', e => {
   self.skipWaiting()
@@ -82,7 +82,7 @@ self.addEventListener('push', e => {
   e.waitUntil(
     self.registration.showNotification(d.title || 'নতুন বার্তা', {
       body: d.body || '',
-      icon: d.icon || './icon-192.png',
+      icon: d.icon || './icon.svg',
       tag: d.tag || 'push',
       data: { tab: d.tab || 'home' },
       vibrate: d.urgent ? [200, 100, 200, 100, 300] : [120],

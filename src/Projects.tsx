@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, MessageCircle } from 'lucide-react'
+import { CheckCircle2, Clock3, MessageCircle, Search, X } from 'lucide-react'
 import PhotoPicker from './Upload'
 import { fmtDT } from './time'
 
@@ -23,16 +23,21 @@ export default function Projects({ supabase, member, settings }: any) {
   const [exp, setExp] = useState<any[]>([])
   const [ups, setUps] = useState<any[]>([])
   const [cat, setCat] = useState('all')
+  const [st, setSt] = useState<'all' | 'active' | 'done'>('all')
+  const [loading, setLoading] = useState(true)
+  const [loadErr, setLoadErr] = useState(false)
   const [q, setQ] = useState('')
   const [form, setForm] = useState<any>(null)
   const [open, setOpen] = useState<string | null>(null)
-  const [donate, setDonate] = useState(false)
+  const [donate, setDonate] = useState<any>(null)
+  const accent = settings?.theme_color || '#AF50FF'
 
   const role = member?.role
   const editor = ['admin', 'president', 'general_secretary'].includes(role)
   const poster = editor || role === 'publicity'
 
   async function load() {
+    setLoading(true)
     const [p, f, d, e, u] = await Promise.all([
       supabase.from('projects').select('*').order('created_at', { ascending: false }),
       supabase.from('funds').select('*').order('name'),
@@ -40,6 +45,8 @@ export default function Projects({ supabase, member, settings }: any) {
       supabase.from('expenses').select('amount, fund_id'),
       supabase.from('project_updates').select('*').order('created_at', { ascending: false }),
     ])
+    setLoadErr(!!p.error)
+    setLoading(false)
     setProjects(p.data || [])
     setFunds(f.data || [])
     setDon(d.data || [])
@@ -63,9 +70,15 @@ export default function Projects({ supabase, member, settings }: any) {
     }
   }
 
+  const activeCount = projects.filter(p => p.status !== 'done').length
+  const doneCount = projects.length - activeCount
+  const needle = q.trim().toLowerCase()
   const list = projects
     .filter(p => cat === 'all' || p.category === cat)
-    .filter(p => !q || (p.title + ' ' + (p.area || '')).includes(q))
+    .filter(p => st === 'all' || (st === 'done' ? p.status === 'done' : p.status !== 'done'))
+    .filter(p => !needle || [p.title, p.area, p.description, CATS[p.category]].join(' ').toLowerCase().includes(needle))
+    .slice()
+    .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
 
   return (
     <div className="space-y-4">
@@ -75,6 +88,11 @@ export default function Projects({ supabase, member, settings }: any) {
         <p className="text-sm text-gray-500">
           আপনার দান সরাসরি বিপন্ন মানুষের খাদ্য, আশ্রয় ও চিকিৎসায় ব্যয় হয়। প্রতিটি প্রকল্পের আপডেট সময়সহ এখানে প্রকাশিত হয়।
         </p>
+        {projects.length > 0 && (
+          <p className="text-xs font-semibold mt-1" style={{ color: accent }}>
+            চলমান {bn(activeCount)} টি · সম্পন্ন {bn(doneCount)} টি
+          </p>
+        )}
       </div>
 
       {editor && (
@@ -89,8 +107,15 @@ export default function Projects({ supabase, member, settings }: any) {
           onDone={() => { setForm(null); load() }} onCancel={() => setForm(null)} />
       )}
 
-      <input className={input} placeholder="প্রকল্প বা এলাকা খুঁজুন..." value={q}
-        onChange={e => setQ(e.target.value)} />
+      <div className="relative">
+        <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input className={input + ' pl-9 pr-9'} placeholder="প্রকল্প, এলাকা বা খাত খুঁজুন..." value={q}
+          onChange={e => setQ(e.target.value)} />
+        {q && (
+          <button type="button" aria-label="খোঁজ মুছুন" onClick={() => setQ('')}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 p-0.5"><X size={16} /></button>
+        )}
+      </div>
       <div className="flex gap-2 overflow-x-auto pb-1">
         {['all', ...Object.keys(CATS)].map(k => (
           <button key={k} onClick={() => setCat(k)}
@@ -101,11 +126,37 @@ export default function Projects({ supabase, member, settings }: any) {
         ))}
       </div>
 
-      {list.length === 0 && (
-        <p className="text-center text-sm text-gray-500 py-6">এখনও কোনো প্রকল্প নেই</p>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {([
+          ['all', `সব অবস্থা (${bn(projects.length)})`],
+          ['active', `চলমান (${bn(activeCount)})`],
+          ['done', `সম্পন্ন (${bn(doneCount)})`],
+        ] as ['all' | 'active' | 'done', string][]).map(([k, label]) => (
+          <button key={k} type="button" onClick={() => setSt(k)}
+            className={'px-3 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap ' + (st === k ? 'text-white' : 'bg-white border')}
+            style={st === k ? { background: accent } : undefined}>{label}</button>
+        ))}
+      </div>
+
+      {loading ? (
+        <p className="text-center text-sm text-gray-500 py-6">প্রকল্প লোড হচ্ছে...</p>
+      ) : loadErr && projects.length === 0 ? (
+        <div className="bg-white rounded-2xl p-6 text-center space-y-2">
+          <p className="text-sm font-semibold">প্রকল্পের তথ্য আনা যায়নি</p>
+          <p className="text-xs text-gray-500">ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>
+          <button type="button" onClick={load} className="px-4 py-2 rounded-xl text-white text-sm font-bold" style={{ background: accent }}>আবার চেষ্টা করুন</button>
+        </div>
+      ) : list.length === 0 && (
+        <div className="bg-white rounded-2xl p-6 text-center space-y-2">
+          <p className="text-sm font-semibold">{projects.length === 0 ? 'এখনও কোনো প্রকল্প নেই' : 'এই খোঁজে কোনো প্রকল্প মিলল না'}</p>
+          {projects.length > 0 && (
+            <button type="button" onClick={() => { setQ(''); setCat('all'); setSt('all') }}
+              className="px-4 py-2 rounded-xl text-white text-sm font-bold" style={{ background: accent }}>সব প্রকল্প দেখুন</button>
+          )}
+        </div>
       )}
 
-      {list.map(p => {
+      {list.map((p, idx) => {
         const collected = sum(don.filter(d => d.fund_id === p.fund_id && p.fund_id))
         const spent = sum(exp.filter(x => x.fund_id === p.fund_id && p.fund_id))
         const goal = Number(p.goal || 0)
@@ -114,8 +165,15 @@ export default function Projects({ supabase, member, settings }: any) {
         const lastAt = pUps[0]?.created_at || p.updated_at || p.created_at
         const edited = p.updated_at && new Date(p.updated_at).getTime() - new Date(p.created_at).getTime() > 60000
 
+        const showHead = st === 'all' && (idx === 0 || (list[idx - 1].status === 'done') !== (p.status === 'done'))
         return (
-          <div key={p.id} className="bg-white rounded-2xl shadow-sm overflow-hidden">
+          <div key={p.id} className="space-y-2">
+          {showHead && (
+            <h3 className="font-bold text-sm pt-1" style={{ color: accent }}>
+              {p.status === 'done' ? 'সম্পন্ন প্রকল্প' : 'চলমান প্রকল্প'}
+            </h3>
+          )}
+          <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
             <div className="relative h-44 bg-gradient-to-br from-green-700 to-slate-800">
               {p.cover_url && <img src={p.cover_url} className="absolute inset-0 w-full h-full object-cover" />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
@@ -129,9 +187,13 @@ export default function Projects({ supabase, member, settings }: any) {
               </div>
               <div className="absolute bottom-2 left-3 right-3 text-white">
                 <h3 className="font-bold text-lg leading-tight">{p.title}</h3>
-                {p.status === 'done' && (
+                {p.status === 'done' ? (
                   <span className="inline-flex items-center gap-1 text-xs bg-green-600 rounded px-2 py-0.5 mt-1">
                     <CheckCircle2 size={12} /> সম্পন্ন
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-xs rounded px-2 py-0.5 mt-1 text-white" style={{ background: accent }}>
+                    <Clock3 size={12} /> চলমান
                   </span>
                 )}
               </div>
@@ -160,7 +222,7 @@ export default function Projects({ supabase, member, settings }: any) {
 
               <div className="flex gap-2">
                 <button className="flex-1 bg-green-700 text-white rounded-lg py-2.5 text-sm font-semibold"
-                  onClick={() => setDonate(true)}>
+                  onClick={() => setDonate({ title: p.title, goal, collected })}>
                   অনুদানের হাত বাড়ান
                 </button>
                 <button className="border rounded-lg px-4 text-xs font-semibold" onClick={() => share(p)}>শেয়ার</button>
@@ -192,15 +254,23 @@ export default function Projects({ supabase, member, settings }: any) {
               )}
             </div>
           </div>
+          </div>
         )
       })}
 
       {donate && (
         <div className="fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center"
-          onClick={() => setDonate(false)}>
+          onClick={() => setDonate(null)}>
           <div className="bg-white w-full max-w-md mx-auto rounded-t-2xl sm:rounded-2xl p-5 space-y-3"
             onClick={e => e.stopPropagation()}>
-            <h3 className="font-bold">অনূদান পাঠানোর মাধ্যম</h3>
+            <h3 className="font-bold">অনুদান পাঠানোর মাধ্যম</h3>
+            {donate?.title && (
+              <p className="text-sm bg-violet-50 rounded-lg p-3">
+                <b>{donate.title}</b>
+                {donate.goal > 0 && <> · সংগৃহীত {taka(donate.collected)} / লক্ষ্য {taka(donate.goal)}</>}
+                <span className="block text-xs text-gray-500 mt-1">টাকা পাঠানোর সময় নোটে এই প্রকল্পের নাম লিখে দিলে হিসাব মেলাতে সহজ হবে।</span>
+              </p>
+            )}
             {settings?.bank_details ? (
               <p className="text-sm whitespace-pre-line">{settings.bank_details}</p>
             ) : (
@@ -212,7 +282,7 @@ export default function Projects({ supabase, member, settings }: any) {
             <p className="text-xs text-gray-500">
               টাকা পাঠিয়ে কোষাধ্যক্ষকে জানালে আপনার অনুদানের রসিদ ও এন্ট্রি আয়-ব্যয়ে সময়সহ দেখা যাবে।
             </p>
-            <button className="w-full border rounded-lg py-2" onClick={() => setDonate(false)}>বন্ধ করুন</button>
+            <button className="w-full border rounded-lg py-2" onClick={() => setDonate(null)}>বন্ধ করুন</button>
           </div>
         </div>
       )}

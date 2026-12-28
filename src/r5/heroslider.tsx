@@ -3,7 +3,13 @@ import { useEffect, useRef, useState } from 'react'
 type Slide = { img?: string; title: string; sub?: string; kind: 'image' | 'notice'; grad?: string }
 
 export default function HeroSlider({ supabase, settings, color, onNav }: any) {
-  const [slides, setSlides] = useState<Slide[]>([])
+  // কভার ছবি settings থেকেই সঙ্গে সঙ্গে বসে — গ্যালারি/জরুরি ঘোষণার
+  // ডাটাবেস কুয়েরি শেষ হওয়ার অপেক্ষা করে না (আগে এটাই দেরির মূল কারণ ছিল)।
+  const coverSlide = (): Slide[] =>
+    settings?.cover_url
+      ? [{ img: settings.cover_url, title: settings.org_name || '', sub: settings.slogan || '', kind: 'image' }]
+      : []
+  const [slides, setSlides] = useState<Slide[]>(coverSlide)
   const [idx, setIdx] = useState(0)
   const [paused, setPaused] = useState(false)
   const touchX = useRef<number | null>(null)
@@ -12,18 +18,30 @@ export default function HeroSlider({ supabase, settings, color, onNav }: any) {
 
   useEffect(() => {
     let alive = true
+    // কভার ছবি সবার আগে নামতে শুরু করুক
+    if (settings?.cover_url && typeof document !== 'undefined') {
+      const l = document.createElement('link')
+      l.rel = 'preload'; l.as = 'image'; l.href = settings.cover_url
+      ;(l as any).fetchPriority = 'high'
+      document.head.appendChild(l)
+    }
+    // settings পরে এলে কভারটা তখনই সামনে বসিয়ে দাও, কুয়েরির অপেক্ষা ছাড়া
+    setSlides(prev => {
+      const cover = coverSlide()
+      if (!cover.length) return prev
+      const rest = prev.filter(s => s.img !== cover[0].img)
+      return [...cover, ...rest]
+    })
     ;(async () => {
-      const out: Slide[] = []
-      if (settings?.cover_url) out.push({ img: settings.cover_url, title: settings.org_name || '', sub: settings.slogan || '', kind: 'image' })
-      try {
-        const { data } = await supabase.from('notices').select('*').eq('kind', 'gallery').not('media_url', 'is', null).order('created_at', { ascending: false }).limit(5)
-        for (const n of data || []) out.push({ img: n.media_url, title: n.title || '', sub: n.body ? String(n.body).slice(0, 60) : '', kind: 'image' })
-      } catch {}
-      try {
-        const { data } = await supabase.from('notices').select('*').eq('is_urgent', true).order('created_at', { ascending: false }).limit(1)
-        const u = data?.[0]
-        if (u) out.push({ title: u.title || '', sub: 'জরুরি ঘোষণা', kind: 'notice', grad: `linear-gradient(140deg,#7f1d1d,#dc2626 55%,${accent})` })
-      } catch {}
+      const out: Slide[] = [...coverSlide()]
+      // দুই কুয়েরি একসাথে (আগে একটার পর একটা চলত), কভারকে আটকায় না
+      const [gal, urg] = await Promise.all([
+        supabase.from('notices').select('*').eq('kind', 'gallery').not('media_url', 'is', null).order('created_at', { ascending: false }).limit(5).then((r: any) => r, () => ({})),
+        supabase.from('notices').select('*').eq('is_urgent', true).order('created_at', { ascending: false }).limit(1).then((r: any) => r, () => ({})),
+      ])
+      for (const n of gal?.data || []) out.push({ img: n.media_url, title: n.title || '', sub: n.body ? String(n.body).slice(0, 60) : '', kind: 'image' })
+      const u = urg?.data?.[0]
+      if (u) out.push({ title: u.title || '', sub: 'জরুরি ঘোষণা', kind: 'notice', grad: `linear-gradient(140deg,#7f1d1d,#dc2626 55%,${accent})` })
       if (alive) setSlides(out)
     })()
     return () => { alive = false }
@@ -57,6 +75,7 @@ export default function HeroSlider({ supabase, settings, color, onNav }: any) {
           style={{ opacity: i === idx ? 1 : 0, pointerEvents: i === idx ? 'auto' : 'none', background: s.grad || '#1b1440' }}
           onClick={() => onNav?.(s.kind === 'notice' ? 'notices' : 'gallery')}>
           {s.img && <img src={s.img} alt="" className="blur-up absolute inset-0 w-full h-full object-cover"
+            loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'low'} decoding="async"
             onLoad={e => (e.currentTarget as HTMLImageElement).classList.add('loaded')} />}
           <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(10,5,30,.72), rgba(10,5,30,.08) 55%, transparent)' }} />
           <div className="absolute left-3 right-3 bottom-3 sm:left-4 sm:bottom-4">

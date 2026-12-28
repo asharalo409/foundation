@@ -47,7 +47,7 @@ export default function Blood({ supabase, member, user, settings, onNav }: any) 
 
   async function load() {
     const [d, r, s] = await Promise.all([
-      supabase.from('blood_donors').select('*').order('full_name'),
+      (member ? supabase.from('blood_donors') : supabase.from('blood_donors_public')).select('*').order('full_name'),
       supabase.from('blood_requests').select('*').order('created_at', { ascending: false }).limit(20),
       supabase.from('settings').select('sos_phone, oxygen_phone, hotline').eq('id', 1).single(),
     ])
@@ -251,14 +251,22 @@ export default function Blood({ supabase, member, user, settings, onNav }: any) 
             </p>
             <p className="text-[11px] text-gray-400"><Ic i={Clock} s={12} /> তালিকাভুক্ত: {fmtDT(d.created_at)}</p>
             <div className="flex gap-2">
-              <a href={tel(d.phone)}
-                className="flex-1 text-center bg-green-700 text-white rounded-lg py-2 text-xs font-semibold">
-                <Ic i={Phone} /> কল দিন
-              </a>
-              <a href={wa(d.whatsapp || d.phone)} target="_blank" rel="noreferrer"
-                className="flex-1 text-center border border-green-700 text-green-700 rounded-lg py-2 text-xs font-semibold">
-                <Ic i={MessageCircle} /> হোয়াটসঅ্যাপ
-              </a>
+              {d.phone ? (
+                <>
+                  <a href={tel(d.phone)}
+                    className="flex-1 text-center bg-green-700 text-white rounded-lg py-2 text-xs font-semibold">
+                    <Ic i={Phone} /> কল দিন
+                  </a>
+                  <a href={wa(d.whatsapp || d.phone)} target="_blank" rel="noreferrer"
+                    className="flex-1 text-center border border-green-700 text-green-700 rounded-lg py-2 text-xs font-semibold">
+                    <Ic i={MessageCircle} /> হোয়াটসঅ্যাপ
+                  </a>
+                </>
+              ) : (
+                <span className="flex-1 text-center bg-gray-100 text-gray-500 rounded-lg py-2 text-xs font-semibold">
+                  নম্বর দেখতে লগইন করুন
+                </span>
+              )}
               {d.facebook_url && (
                 <a href={fbUrl(d.facebook_url)} target="_blank" rel="noreferrer"
                   className="flex-1 text-center border border-blue-600 text-blue-600 rounded-lg py-2 text-xs font-semibold">

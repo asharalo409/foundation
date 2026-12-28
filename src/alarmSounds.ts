@@ -98,9 +98,13 @@ export async function listDownloadedSounds(): Promise<{ id: string; size: number
 export async function downloadSound(s: AlarmSound, onPct: (p: number) => void): Promise<void> {
   const c = await caches.open(SOUND_CACHE)
   if (s.kind === 'tone') {
-    const res = await fetch('sounds/' + s.file)
-    if (!res.ok) throw new Error('dl')
-    await c.put(cacheKey(s.id), res)
+    const { TONE_DATA } = await import('./toneSoundsData')
+    const b64 = TONE_DATA[s.file]
+    if (!b64) throw new Error('dl')
+    const bin = atob(b64)
+    const bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    await c.put(cacheKey(s.id), new Response(new Blob([bytes], { type: 'audio/mpeg' }), { headers: { 'Content-Type': 'audio/mpeg' } }))
     onPct(100)
     return
   }
@@ -140,7 +144,11 @@ export async function soundPlaySrc(s: AlarmSound): Promise<string> {
     const hit = await c.match(cacheKey(s.id))
     if (hit) return URL.createObjectURL(await hit.blob())
   } catch {}
-  return s.kind === 'tone' ? 'sounds/' + s.file : (s.url || '')
+  if (s.kind === 'tone') {
+    const { TONE_DATA } = await import('./toneSoundsData')
+    return TONE_DATA[s.file] ? 'data:audio/mpeg;base64,' + TONE_DATA[s.file] : ''
+  }
+  return s.url || ''
 }
 
 /* alarm.ts ইন-অ্যাপ ইঞ্জিনের জন্য: বাছাই করা সাউন্ডের src (ক্যাশ অগ্রাধিকার) */
@@ -154,5 +162,9 @@ export async function chosenSoundSrc(): Promise<string | null> {
     const hit = await c.match(cacheKey(id))
     if (hit) return URL.createObjectURL(await hit.blob())
   } catch {}
-  return s.kind === 'tone' ? 'sounds/' + s.file : null
+  if (s.kind === 'tone') {
+    const { TONE_DATA } = await import('./toneSoundsData')
+    return TONE_DATA[s.file] ? 'data:audio/mpeg;base64,' + TONE_DATA[s.file] : null
+  }
+  return null
 }

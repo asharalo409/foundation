@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Phone, MessageCircle, Facebook, Contact, X } from 'lucide-react'
+import { Phone, MessageCircle, Facebook, Contact, Search, X } from 'lucide-react'
 
 type Group = { key: string; label: string; items: any[] }
 
@@ -18,19 +18,46 @@ const fbLink = (u: string) => {
 }
 
 export default function Committee({ supabase, color = '#AF50FF', onNav, isMem }: any) {
-  const [list, setList] = useState<any[]>([])
+  const [list, setList] = useState<any[] | null>(null)
   const [sel, setSel] = useState<any>(null)
+  const [q, setQ] = useState('')
+  const [loadErr, setLoadErr] = useState(false)
+  const [reloadTick, setReloadTick] = useState(0)
 
   useEffect(() => {
     supabase.from('committee_public').select('*')
       .order('rank').order('full_name')
-      .then(({ data }: any) => setList(data || []))
-  }, [])
+      .then(({ data, error }: any) => {
+        if (error) { setLoadErr(true); setList(prev => prev ?? []); return }
+        setLoadErr(false); setList(data || [])
+      })
+      .catch(() => { setLoadErr(true); setList(prev => prev ?? []) })
+  }, [reloadTick])
 
-  if (!list.length) return null
+  if (list === null) return (
+    <section className="rounded-2xl border bg-white p-4 text-center">
+      <h2 className="font-bold text-base">আমাদের কমিটি</h2>
+      <p className="text-xs text-gray-500 mt-1">কমিটির তথ্য লোড হচ্ছে...</p>
+    </section>
+  )
+  if (!list.length) return (
+    <section className="rounded-2xl border bg-white p-4 text-center space-y-2">
+      <h2 className="font-bold text-base">আমাদের কমিটি</h2>
+      <p className="text-xs text-gray-500">{loadErr ? 'কমিটির তথ্য আনা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।' : 'কমিটির তথ্য এখনও যোগ করা হয়নি।'}</p>
+      {loadErr && (
+        <button type="button" onClick={() => { setList(null); setReloadTick(t => t + 1) }}
+          className="px-4 py-2 rounded-xl text-white text-sm font-bold" style={{ background: color }}>আবার চেষ্টা করুন</button>
+      )}
+    </section>
+  )
+
+  const needle = q.trim().toLowerCase()
+  const shown = needle
+    ? list.filter(m => [m.full_name, m.role_label].join(' ').toLowerCase().includes(needle))
+    : list
 
   const groups: Group[] = []
-  list.forEach(m => {
+  shown.forEach(m => {
     let g = groups.find(x => x.key === m.role_key)
     if (!g) {
       g = { key: m.role_key, label: m.role_label, items: [] }
@@ -55,8 +82,29 @@ export default function Committee({ supabase, color = '#AF50FF', onNav, isMem }:
     <section className="rounded-2xl border bg-white p-4 space-y-5">
       <div className="text-center">
         <h2 className="font-bold text-base">আমাদের কমিটি</h2>
-        <p className="text-[11px] text-gray-500">ছবিতে চাপ দিলে পরিচয় ও যোগাযোগ দেখা যাবে</p>
+        <p className="text-[11px] text-gray-500">
+          মোট {list.length.toLocaleString('bn-BD')} জন দায়িত্বশীল · ছবিতে চাপ দিলে পরিচয় ও যোগাযোগ দেখা যাবে
+        </p>
       </div>
+
+      {list.length > 8 && (
+        <div className="relative">
+          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input type="search" value={q} onChange={e => setQ(e.target.value)}
+            placeholder="নাম বা পদবী দিয়ে খুঁজুন..."
+            className="w-full border border-gray-300 rounded-xl pl-9 pr-9 py-2.5 text-sm bg-white outline-none" />
+          {q && (
+            <button type="button" aria-label="খোঁজ মুছুন" onClick={() => setQ('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 p-0.5">
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {shown.length === 0 && (
+        <p className="text-center text-sm text-gray-500 py-4">এই নামে বা পদবীতে কেউ মিলল না।</p>
+      )}
 
       {groups.map((g, gi) => {
         const size = gi === 0 ? 88 : 64
@@ -64,7 +112,7 @@ export default function Committee({ supabase, color = '#AF50FF', onNav, isMem }:
           <div key={g.key}>
             <div className="flex items-center gap-2 mb-3">
               <span className="flex-1 h-px" style={{ background: color + '44' }} />
-              <span className="text-xs font-bold px-2" style={{ color }}>{g.label}</span>
+              <span className="text-xs font-bold px-2 whitespace-nowrap" style={{ color }}>{g.label} · {g.items.length.toLocaleString('bn-BD')} জন</span>
               <span className="flex-1 h-px" style={{ background: color + '44' }} />
             </div>
             <div className="flex flex-wrap justify-center gap-x-4 gap-y-4">
